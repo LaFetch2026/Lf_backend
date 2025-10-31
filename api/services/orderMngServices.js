@@ -6,7 +6,7 @@ const { sequelize } = require("../db/dbConfig");
 const order_items = require("../models/orderItemsModel");
 const users = require("../models/userModel");
 const products = require("../models/productsModel");
-const exchangeOrders = require("../models/exchangeOrders");
+const exchangeOrders = require("../models/exchangeOrdersModel");
 const returnOrders = require("../models/returnOrdersModel");
 const financialLedger = require("../models/financialLedgerModel");
 const settlements = require("../models/settlementsModel");
@@ -16,12 +16,17 @@ const {
   placeShiprocket,
   cancelShiprocketOrder,
   returnShiprocketOrder,
+  checkShiprocketServiceAvailability,
+  fetchIntegratedShiprocketChannels,
+  excahngeShiprocketOrder,
 } = require("../utils/shipRocketAPIs");
 const inventories = require("../models/inventoriesModel");
 const warehouse = require("../models/warehouseModel");
 const brands = require("../models/brandsModel");
 const vendors = require("../models/vendorsModel");
 const productVariants = require("../models/productVariantModel");
+const { generateOrderID } = require("../utils/commonFunc");
+const { returnReason } = require("../utils/dataUtils");
 
 const placeOrderUser = async (payload) => {
   const transaction = await sequelize.transaction();
@@ -64,6 +69,12 @@ const placeOrderUser = async (payload) => {
           throw new Error(`No warehouse found for variant ${item.variantId}`);
         }
 
+        if (variant.inventory.quantity < item.quantity) {
+          throw new Error(
+            `Insufficient stock for variant ${item.variantId} in warehouse ${variant.inventory.warehouse.name}`
+          );
+        }
+
         const warehouseData = variant.inventory.warehouse;
         const productInfo = variant.product;
 
@@ -71,6 +82,7 @@ const placeOrderUser = async (payload) => {
           ...item,
           warehouseId: warehouseData.id,
           pickup_location: warehouseData.name,
+          inventoryId: variant.inventory.id,
           productInfo,
         };
       })
@@ -105,6 +117,25 @@ const placeOrderUser = async (payload) => {
           warehouseId: item.warehouseId,
         },
         { transaction }
+      );
+
+      // Reduce inventory for that variant in that warehouse
+      const inventoryRecord = await inventories.findOne({
+        where: {
+          variantId: item.variantId,
+          warehouseId: item.warehouseId,
+        },
+      });
+
+      // Reduce stock safely (avoid negative values)
+      const updatedStock =
+        inventoryRecord.availableStock - item.quantity >= 0
+          ? inventoryRecord.availableStock - item.quantity
+          : 0;
+
+      await inventories.update(
+        { availableStock: updatedStock },
+        { where: { id: inventoryRecord.id }, transaction }
       );
     }
 
@@ -198,11 +229,7 @@ const placeOrderUser = async (payload) => {
         return successResponse(
           statusCode.SUCCESS.CREATED,
           "Order placed successfully!",
-          {
-            order: newOrder,
-            payment: paymentRecord,
-            shiprocket: shiprocketOrderRes,
-          }
+          itemsWithWarehouse
         );
       } else {
         return rejectResponse(
@@ -315,7 +342,6 @@ const requestReturnUser = async (body) => {
       orderId: orderItem.orderId,
       orderItemId: orderItem.id,
       reason: reason || null,
-      status: "requested",
       requestedAt: new Date(),
     });
 
@@ -355,7 +381,7 @@ const requestReturnUser = async (body) => {
         pickup_pincode: findAddress?.postalCode,
         pickup_email: findAddress?.user?.email,
         pickup_phone: findAddress?.contactPhone,
-        shipping_customer_name: orderItem?.product?.brand?.name,
+        shipping_customer_name: orderItem?.product?.brand?.name || "laFetch",
         shipping_last_name: "",
         shipping_address: findWarehouse?.warehouse?.address,
         shipping_city: findWarehouse?.warehouse?.city,
@@ -371,7 +397,7 @@ const requestReturnUser = async (body) => {
             units: orderItem?.quantity,
             selling_price: orderItem?.product?.sellingAmount,
             discount: 0,
-            qc_enable: true,
+            qc_enable: false,
             hsn: "",
             brand: "",
             qc_size: "",
@@ -391,6 +417,36 @@ const requestReturnUser = async (body) => {
         shiprocketToken
       );
 
+      if (shiprocketOrderRes) {
+        await returnOrders.update(
+          {
+            shiprocketOrderId: shiprocketOrderRes?.order_id || null,
+            shiprocketShipmentId: shiprocketOrderRes?.shipment_id || null,
+            shiprocketChannelId: shiprocketOrderRes?.channel_order_id || null,
+            status: shiprocketOrderRes?.status,
+          },
+          { where: { id: newReturn.id } }
+        );
+
+        if (findWarehouse && orderItem?.variantId) {
+          const inventoryRecord = await inventories.findOne({
+            where: {
+              variantId: orderItem.variantId,
+              warehouseId: findWarehouse.warehouse.id,
+            },
+          });
+
+          if (inventoryRecord) {
+            const newStock =
+              inventoryRecord.availableStock + orderItem.quantity;
+            await inventoryRecord.update({
+              availableStock: newStock,
+              lastSyncedAt: new Date(),
+            });
+          }
+        }
+      }
+
       // 4. Send response
       return successResponse(
         statusCode.SUCCESS.CREATED,
@@ -401,7 +457,7 @@ const requestReturnUser = async (body) => {
   } catch (err) {
     return rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.response?.data?.message || err?.message
+      err?.response?.data || err?.message
     );
   }
 };
@@ -457,6 +513,18 @@ const requestExchangeUser = async (body) => {
           model: orders,
           required: true,
           where: { userId },
+          include: [
+            {
+              model: users,
+              attributes: ["id", "fullName", "email", "phone"],
+            },
+            {
+              model: user_addresses,
+            },
+          ],
+        },
+        {
+          model: products,
         },
       ],
     });
@@ -480,26 +548,204 @@ const requestExchangeUser = async (body) => {
       orderItemId: orderItem.id,
       oldVariantId: orderItem.variantId,
       newVariantId,
-      reason: reason || "Size issue",
+      reason: returnReason[reason] || "Size issue",
       status: "requested",
       requestedAt: new Date(),
       // newOrderId will be filled once replacement order is placed
     });
 
-    await order_items.update(
-      { variantId: newVariantId },
-      { where: { id: orderItemId } }
+    const findOldProductWarehouse = await productVariants.findByPk(
+      orderItem.variantId,
+      {
+        include: [
+          {
+            model: inventories,
+            attributes: ["id", "warehouseId"],
+            include: [
+              {
+                model: warehouse,
+                attributes: ["id", "shiprocketWhId", "name"],
+              },
+            ],
+          },
+        ],
+      }
     );
 
-    return successResponse(
-      statusCode.SUCCESS.CREATED,
-      "Exchange request submitted successfully!",
-      newExchange
+    const findNewProductWarehouse = await productVariants.findByPk(
+      newVariantId,
+      {
+        include: [
+          {
+            model: inventories,
+            attributes: ["id", "warehouseId"],
+            include: [
+              {
+                model: warehouse,
+                attributes: ["id", "shiprocketWhId", "name"],
+              },
+            ],
+          },
+          {
+            model: products,
+            attributes: [
+              "id",
+              "title",
+              "sellingAmount",
+              "sku",
+              "length",
+              "breadth",
+              "height",
+              "weight",
+            ],
+          },
+        ],
+      }
     );
+
+    const loginRes = await authenticateShiprocket();
+    if (loginRes) {
+      const shiprocketToken = loginRes.token;
+      console.log(shiprocketToken, "shiprocketToken")
+      const channelID = await fetchIntegratedShiprocketChannels(
+        shiprocketToken
+      );
+
+      const shiprocketExchangePayload = {
+        order_items: [
+          {
+            name: findNewProductWarehouse?.product?.title,
+            selling_price: findNewProductWarehouse?.product?.sellingAmount,
+            units: "1",
+            sku: findNewProductWarehouse?.sku,
+            exchange_item_id: orderItem?.order?.id,
+            exchange_item_name: orderItem?.product?.title,
+            exchange_item_sku: orderItem?.product?.sku,
+            qc_enable: true,
+            qc_product_name: orderItem?.product?.title,
+            qc_product_image: "",
+            qc_used_check: "1",
+            qc_sealtag_check: "1",
+            qc_brand_box: "1",
+            qc_check_damaged_product: "yes",
+          },
+        ],
+        buyer_pickup_first_name: orderItem?.order?.user?.fullName,
+        buyer_pickup_email: orderItem?.order?.user?.email,
+        buyer_pickup_address: orderItem?.order?.user_address?.line1,
+        buyer_pickup_address_2: orderItem?.order?.user_address?.line2,
+        buyer_pickup_city: orderItem?.order?.user_address?.city,
+        buyer_pickup_state: orderItem?.order?.user_address?.state,
+        buyer_pickup_country: orderItem?.order?.user_address?.country,
+        buyer_pickup_phone: orderItem?.order?.user_address?.contactPhone,
+        buyer_pickup_pincode: orderItem?.order?.user_address?.postalCode,
+        buyer_shipping_first_name: orderItem?.order?.user?.fullName,
+        buyer_shipping_email: orderItem?.order?.user?.email,
+        buyer_shipping_address: orderItem?.order?.user_address?.line1,
+        buyer_shipping_address_2: orderItem?.order?.user_address?.line2,
+        buyer_shipping_city: orderItem?.order?.user_address?.city,
+        buyer_shipping_state: orderItem?.order?.user_address?.state,
+        buyer_shipping_country: orderItem?.order?.user_address?.country,
+        buyer_shipping_phone: orderItem?.order?.user_address?.contactPhone,
+        buyer_shipping_pincode: orderItem?.order?.user_address?.postalCode,
+        seller_pickup_location_id:
+          findOldProductWarehouse?.inventory?.warehouse?.shiprocketWhId,
+        seller_shipping_location_id:
+          findNewProductWarehouse?.inventory?.warehouse?.shiprocketWhId,
+        exchange_order_id: generateOrderID("EXCHANGE"),
+        return_order_id: generateOrderID("RETURN"),
+        payment_method: "prepaid",
+        order_date: orderItem?.order?.createdAt,
+        channel_id: channelID,
+        existing_order_id: "",
+        return_reason: reason,
+        sub_total: orderItem?.total,
+        shipping_charges: "",
+        giftwrap_charges: "",
+        total_discount: "",
+        transaction_charges: "",
+        exchange_length: findNewProductWarehouse?.product?.length,
+        exchange_breadth: findNewProductWarehouse?.product?.breadth,
+        exchange_height: findNewProductWarehouse?.product?.height,
+        exchange_weight: findNewProductWarehouse?.product?.weight,
+        return_length: orderItem?.product?.length,
+        return_breadth: orderItem?.product?.breadth,
+        return_height: orderItem?.product?.height,
+        return_weight: orderItem?.product?.weight,
+        qc_check: "true",
+      };
+
+      const shiprocketOrderRes = await excahngeShiprocketOrder(
+        shiprocketExchangePayload,
+        shiprocketToken
+      );
+      if (shiprocketOrderRes) {
+        await exchangeOrders.update(
+          {
+            shiprocketOrderId:
+              shiprocketOrderRes?.data?.forward_orders?.order_id || null,
+            shiprocketShipmentId:
+              shiprocketOrderRes?.data?.forward_orders?.shipment_id || null,
+            shiprocketAwbCode:
+              shiprocketOrderRes?.data?.forward_orders?.awb_code || null,
+            shiprocketChannelId: channelID || null,
+          },
+          { where: { id: newExchange.id } }
+        );
+
+        if (findOldProductWarehouse && findNewProductWarehouse) {
+          const oldWarehouseId =
+            findOldProductWarehouse?.inventory?.warehouse?.id || null;
+          const newWarehouseId =
+            findNewProductWarehouse?.inventory?.warehouse?.id || null;
+
+          const oldInventory = await inventories.findOne({
+            where: {
+              variantId: orderItem.variantId,
+              warehouseId: oldWarehouseId,
+            },
+          });
+
+          if (oldInventory) {
+            const restockedQty =
+              oldInventory.availableStock + orderItem.quantity;
+            await oldInventory.update({
+              availableStock: restockedQty,
+              lastSyncedAt: new Date(),
+            });
+          }
+
+          // Subtract stock from the new variant (the one being shipped)
+          const newInventory = await inventories.findOne({
+            where: {
+              variantId: newVariantId,
+              warehouseId: newWarehouseId,
+            },
+          });
+
+          if (newInventory) {
+            const deductedQty = Math.max(
+              0,
+              newInventory.availableStock - orderItem.quantity
+            );
+            await newInventory.update({
+              availableStock: deductedQty,
+              lastSyncedAt: new Date(),
+            });
+          }
+        }
+
+        return successResponse(
+          statusCode.SUCCESS.CREATED,
+          "Exchange request submitted successfully!",
+          shiprocketOrderRes
+        );
+      }
+    }
   } catch (err) {
     return rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.response?.data
     );
   }
 };
@@ -571,6 +817,22 @@ const requestCancelUser = async (body) => {
         internalNote: reason || null,
       });
 
+      const inventoryRecord = await inventories.findOne({
+        where: {
+          variantId: orderItem.variantId,
+          warehouseId: orderItem.warehouseId,
+        },
+      });
+
+      if (inventoryRecord) {
+        const newStock = inventoryRecord.availableStock + orderItem.quantity;
+
+        await inventories.update(
+          { availableStock: newStock },
+          { where: { id: inventoryRecord.id } }
+        );
+      }
+
       const loginRes = await authenticateShiprocket();
       if (loginRes) {
         const shiprocketToken = loginRes.token;
@@ -595,7 +857,7 @@ const requestCancelUser = async (body) => {
   } catch (err) {
     return rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.response?.data
     );
   }
 };
@@ -728,6 +990,78 @@ const viewOrderHistoryUser = async (params) => {
   }
 };
 
+const checkServiceAvailabilityUser = async (body) => {
+  try {
+    let payload = `?delivery_postcode=${body?.deliveryPostalCode}&cod=0&order_type=forward`;
+
+    const findWarehouse = await productVariants.findByPk(body.variantId, {
+      include: [
+        {
+          model: inventories,
+          attributes: ["id", "warehouseId"],
+          include: [
+            {
+              model: warehouse,
+              attributes: ["id", "postalCode"],
+            },
+          ],
+        },
+        {
+          model: products,
+          attributes: ["id", "weight"],
+        },
+      ],
+    });
+    if (findWarehouse) {
+      const pickupPostcode = findWarehouse.inventory.warehouse?.postalCode;
+      const productWeight = findWarehouse.product?.weight;
+      if (pickupPostcode) {
+        payload += `&pickup_postcode=${pickupPostcode}`;
+      }
+      if (productWeight) {
+        payload += `&weight=${productWeight}`;
+      }
+    }
+
+    const loginRes = await authenticateShiprocket();
+    if (loginRes) {
+      const shiprocketToken = loginRes.token;
+
+      const result = await checkShiprocketServiceAvailability(
+        payload,
+        shiprocketToken
+      );
+
+      const isDeliverable = result.data.available_courier_companies.length > 0;
+
+      if (isDeliverable) {
+        const fastestCourier = result.data.available_courier_companies.sort(
+          (a, b) => a.etd_hours - b.etd_hours
+        )[0];
+        return successResponse(
+          statusCode.SUCCESS.OK,
+          "Order history fetched successfully!",
+          {
+            courier: fastestCourier.courier_name,
+            estimatedDate: fastestCourier.etd,
+            estimatedDays: fastestCourier.estimated_delivery_days,
+          }
+        );
+      } else {
+        return rejectResponse(
+          statusCode.CLIENT_ERROR.UNPROCESSABLE_ENTITY,
+          "Product is not deliverable to the specified location."
+        );
+      }
+    }
+  } catch (err) {
+    throw rejectResponse(
+      statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
+      err?.message
+    );
+  }
+};
+
 const getFinancialLedgersUser = async () => {
   try {
     const result = await financialLedger.findAll();
@@ -774,4 +1108,5 @@ module.exports = {
   viewOrderHistoryUser,
   getFinancialLedgersUser,
   getSettlementsUser,
+  checkServiceAvailabilityUser,
 };

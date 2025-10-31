@@ -3,6 +3,7 @@ const {
   getWarehousesUser,
   updateWarehouseUser,
   deleteWarehouseUser,
+  syncWarehousesUser,
 } = require("../services/warehouseServices");
 
 const addWarehouse = async (req, res) => {
@@ -46,9 +47,19 @@ const deleteWarehouse = async (req, res) => {
   }
 };
 
+const syncWarehouses = async (req, res) => {
+  try {
+    const result = await syncWarehousesUser();
+    res.status(result.status).json(result);
+  } catch (err) {
+    res.status(err?.status).json(err);
+  }
+};
+
 module.exports = {
   addWarehouse,
   getWarehouses,
   updateWarehouse,
   deleteWarehouse,
+  syncWarehouses,
 };

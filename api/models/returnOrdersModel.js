@@ -8,15 +8,21 @@ const returnOrders = sequelize.define("return_orders", {
   id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
 
   // Relations
-  orderId: { type: DataTypes.INTEGER, allowNull: false },   // original order
+  orderId: { type: DataTypes.INTEGER, allowNull: false }, // original order
+
+  // Shiprocket fields
+  shiprocketOrderId: { type: DataTypes.STRING, allowNull: true },
+  shiprocketShipmentId: { type: DataTypes.STRING, allowNull: true },
+  shiprocketChannelId: { type: DataTypes.STRING, allowNull: true },
+
   orderItemId: { type: DataTypes.INTEGER, allowNull: true }, // partial return
-  paymentId: { type: DataTypes.INTEGER, allowNull: true },   // linked payment (if refund needed)
+  paymentId: { type: DataTypes.INTEGER, allowNull: true }, // linked payment (if refund needed)
   refundPaymentId: { type: DataTypes.STRING, allowNull: true }, // Razorpay refund id
 
   // Details
   reason: { type: DataTypes.STRING, allowNull: true },
   status: {
-    type: DataTypes.ENUM("requested", "approved", "picked_up", "refunded", "completed", "rejected"),
+    type: DataTypes.STRING,
     allowNull: false,
     defaultValue: "requested",
   },

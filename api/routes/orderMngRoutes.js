@@ -13,6 +13,7 @@ const {
   viewOrderHistory,
   getFinancialLedgers,
   getSettlements,
+  checkServiceAvailability,
 } = require("../controllers/orderMngController");
 
 router.post("/place-order", isAuthorized, placeOrder);
@@ -32,8 +33,10 @@ router.post("/request-cancel", isAuthorized, requestCancel);
 router.get("/order-history", isAuthorized, orderHistoryAdmin);
 router.get("/view-order-history/:orderItemId", isAuthorized, viewOrderHistory);
 
+router.post("/check-serviceability", checkServiceAvailability);
+
 // accounting & settlement
-router.get("/get-financial-ledgers", isAuthorized, getFinancialLedgers)
-router.get("/get-settlements", isAuthorized, getSettlements)
+router.get("/get-financial-ledgers", isAuthorized, getFinancialLedgers);
+router.get("/get-settlements", isAuthorized, getSettlements);
 
 module.exports = router;

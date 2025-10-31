@@ -33,6 +33,21 @@ const allowedOrigins = [
 
 const scopes = "https://www.googleapis.com/auth/firebase.messaging";
 
+const returnReason = {
+  25: "Other",
+  26: "Changed my mind",
+  27: "Does not fit",
+  28: "Size not as expected",
+  29: "Item is damaged",
+  30: "Received wrong item",
+  31: "Parcel damaged on arrival",
+  32: "Quality not as expected",
+  33: "Missing item or accessories",
+  34: "Performance not adequate",
+  35: "Not as described",
+  36: "Arrived too late",
+};
+
 module.exports = {
   otpStartRange,
   otpEndRange,
@@ -40,4 +55,5 @@ module.exports = {
   ROLES,
   allowedOrigins,
   scopes,
+  returnReason
 };

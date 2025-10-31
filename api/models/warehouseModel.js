@@ -7,6 +7,11 @@ const warehouse = sequelize.define("warehouse", {
     primaryKey: true,
     autoIncrement: true,
   },
+  shiprocketWhId: {
+    type: DataTypes.STRING,
+    allowNull: true,
+    unique: true,
+  },
   name: {
     type: DataTypes.STRING,
     allowNull: false,

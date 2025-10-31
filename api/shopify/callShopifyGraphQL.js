@@ -14,7 +14,7 @@ const fetchProductQuery = `
           }
         }
       }
-      products(first: 10) {
+      products(first: 100) {
         edges {
           node {
         id

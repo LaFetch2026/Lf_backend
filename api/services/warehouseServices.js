@@ -4,6 +4,10 @@ const warehouse = require("../models/warehouseModel");
 const { fn, col, where } = require("sequelize");
 const vendors = require("../models/vendorsModel");
 const brands = require("../models/brandsModel");
+const {
+  authenticateShiprocket,
+  fetchAllPickupLocations,
+} = require("../utils/shipRocketAPIs");
 
 const addWarehouseUser = async (payload) => {
   try {
@@ -143,9 +147,52 @@ const deleteWarehouseUser = async (params) => {
   }
 };
 
+const syncWarehousesUser = async (params) => {
+  try {
+    const loginRes = await authenticateShiprocket();
+    if (loginRes) {
+      const shiprocketToken = loginRes.token;
+      const locations = await fetchAllPickupLocations(shiprocketToken);
+
+      if (!locations?.data?.shipping_address?.length) {
+        return rejectResponse(
+          statusCode.CLIENT_ERROR.NOT_FOUND,
+          "No pickup locations found from Shiprocket"
+        );
+      }
+
+      // Loop through and create warehouses sequentially
+      for (const item of locations.data.shipping_address) {
+        const payload = {
+          shiprocketWhId: item?.id,
+          name: item?.pickup_location,
+          address: item?.address,
+          city: item?.city,
+          state: item?.state,
+          postalCode: item?.pin_code,
+          country: item?.country,
+          contactNo: item?.phone,
+        };
+
+        await warehouse.upsert(payload);
+      }
+      return successResponse(
+        statusCode.SUCCESS.CREATED,
+        "Warehouses synced successfully!"
+      );
+    }
+  } catch (err) {
+    throw rejectResponse(
+      statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
+      err?.message
+    );
+  }
+};
+
 module.exports = {
   addWarehouseUser,
   getWarehousesUser,
   updateWarehouseUser,
   deleteWarehouseUser,
+  syncWarehousesUser,
 };

@@ -10,6 +10,7 @@ const {
   viewOrderHistoryUser,
   getFinancialLedgersUser,
   getSettlementsUser,
+  checkServiceAvailabilityUser,
 } = require("../services/orderMngServices");
 
 const placeOrder = async (req, res) => {
@@ -102,6 +103,16 @@ const viewOrderHistory = async (req, res) => {
   }
 };
 
+const checkServiceAvailability = async (req, res) => {
+  try {
+    const body = req.body;
+    const result = await checkServiceAvailabilityUser(body);
+    res.status(result.status).json(result);
+  } catch (err) {
+    res.status(err?.status).json(err);
+  }
+};
+
 const getFinancialLedgers = async (req, res) => {
   try {
     const result = await getFinancialLedgersUser();
@@ -131,5 +142,6 @@ module.exports = {
   orderHistoryAdmin,
   viewOrderHistory,
   getFinancialLedgers,
-  getSettlements
+  getSettlements,
+  checkServiceAvailability,
 };

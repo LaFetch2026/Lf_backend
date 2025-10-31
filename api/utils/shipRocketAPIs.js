@@ -62,9 +62,77 @@ const returnShiprocketOrder = async (
   return shiprocketOrderRes;
 };
 
+const checkShiprocketServiceAvailability = async (
+  shiprocketOrderPayload,
+  shiprocketToken
+) => {
+  const { data: shiprocketOrderRes } = await axios.get(
+    `${SHIPROCKET_BASE_URL}/courier/serviceability/${shiprocketOrderPayload}`,
+    {
+      headers: {
+        Authorization: `Bearer ${shiprocketToken}`,
+        "Content-Type": "application/json",
+      },
+    }
+  );
+
+  return shiprocketOrderRes;
+};
+
+const fetchIntegratedShiprocketChannels = async (shiprocketToken) => {
+  const { data: shiprocketOrderRes } = await axios.get(
+    `${SHIPROCKET_BASE_URL}/channels`,
+    {
+      headers: {
+        Authorization: `Bearer ${shiprocketToken}`,
+        "Content-Type": "application/json",
+      },
+    }
+  );
+
+  if (shiprocketOrderRes?.data.length) {
+    return shiprocketOrderRes?.data[0]?.id;
+  }
+};
+
+const excahngeShiprocketOrder = async (
+  shiprocketOrderPayload,
+  shiprocketToken
+) => {
+  const { data: shiprocketOrderRes } = await axios.post(
+    `${SHIPROCKET_BASE_URL}/orders/create/exchange`,
+    shiprocketOrderPayload,
+    {
+      headers: {
+        Authorization: `Bearer ${shiprocketToken}`,
+        "Content-Type": "application/json",
+      },
+    }
+  );
+  return shiprocketOrderRes;
+};
+
+const fetchAllPickupLocations = async (shiprocketToken) => {
+  const { data: shiprocketOrderRes } = await axios.get(
+    `${SHIPROCKET_BASE_URL}/settings/company/pickup`,
+    {
+      headers: {
+        Authorization: `Bearer ${shiprocketToken}`,
+        "Content-Type": "application/json",
+      },
+    }
+  );
+
+  return shiprocketOrderRes;
+};
+
 module.exports = {
   authenticateShiprocket,
   placeShiprocket,
   cancelShiprocketOrder,
   returnShiprocketOrder,
+  checkShiprocketServiceAvailability,
+  fetchIntegratedShiprocketChannels,
+  excahngeShiprocketOrder,
+  fetchAllPickupLocations,
 };

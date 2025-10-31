@@ -103,6 +103,13 @@ const sendPushNotification = async (token, title, body, image, data = {}) => {
   }
 };
 
+const generateOrderID = (type = "RETURN") => {
+  const prefix = type === "EXCHANGE" ? "EX" : "R";
+  const randomNum = Math.floor(100000 + Math.random() * 900000);
+  const uniqueSuffix = Date.now().toString().slice(-4);
+  return `${prefix}_LF${uniqueSuffix}${randomNum}`;
+};
+
 module.exports = {
   getRandomNumber,
   generateToken,
@@ -111,4 +118,5 @@ module.exports = {
   generatePassword,
   encryptText,
   sendPushNotification,
+  generateOrderID,
 };
