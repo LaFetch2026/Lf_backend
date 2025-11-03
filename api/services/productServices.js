@@ -1226,7 +1226,7 @@ const viewProductVariantsUser = async (payload) => {
 
 const sortProductsUser = async (query) => {
   try {
-    const { sort, subCatId, brandId, collectionID } = query;
+    const { sort, catId, brandId, collectionID } = query;
 
     // Default sort (e.g., latest)
     let order = [["createdAt", "DESC"]];
@@ -1260,7 +1260,7 @@ const sortProductsUser = async (query) => {
 
     const where = { status: true };
     // Dynamic filter by page type
-    if (subCatId) where.subCatId = subCatId;
+    if (catId) where.catId = catId;
     else if (brandId) where.brandId = brandId;
     else if (collectionID) where.collectionID = collectionID;
 
@@ -1295,7 +1295,7 @@ const filterProductsUser = async (query) => {
       brandIds,
       minPrice,
       maxPrice,
-      subCatId,
+      catId,
       brandId,
       collectionID,
     } = query;
@@ -1303,7 +1303,7 @@ const filterProductsUser = async (query) => {
       status: true,
     };
 
-    if (subCatId) where.subCatId = subCatId;
+    if (catId) where.catId = catId;
     else if (brandId) where.brandId = brandId;
     else if (collectionID) where.collectionID = collectionID;
 
