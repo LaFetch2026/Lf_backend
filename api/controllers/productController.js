@@ -28,6 +28,7 @@ const {
   getBrandProductsUser,
   viewProductVariantsUser,
   sortProductsUser,
+  filterProductsUser,
 } = require("../services/productServices");
 
 const getProducts = async (req, res) => {
@@ -332,6 +333,16 @@ const sortProducts = async (req, res) => {
   }
 };
 
+const filterProducts = async (req, res) => {
+  try {
+    const body = req.body;
+    const result = await filterProductsUser(body);
+    res.status(result.status).json(result);
+  } catch (err) {
+    res.status(err?.status).json(err);
+  }
+};
+
 module.exports = {
   getProducts,
   getProductById,
@@ -361,5 +372,6 @@ module.exports = {
   productSuggestion,
   getBrandProducts,
   viewProductVariants,
-  sortProducts
+  sortProducts,
+  filterProducts
 };

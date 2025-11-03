@@ -288,7 +288,7 @@ const onboardProductUser = async (body, reqFiles) => {
       lfMsp: body?.lfMsp,
       sellingAmount: body?.sellingAmount,
       netAmount: body?.netAmount,
-      
+
       weight: body?.weight,
       length: body?.length,
       breadth: body?.breadth,
@@ -1127,6 +1127,7 @@ const productSuggestionUser = async (query) => {
         "tags",
       ],
       where: {
+        status: true,
         [Op.or]: [
           { title: { [Op.iLike]: `%${search}%` } },
           sequelize.where(
@@ -1136,7 +1137,6 @@ const productSuggestionUser = async (query) => {
             true
           ),
         ],
-        status: true,
       },
       limit: 10,
     });
@@ -1260,11 +1260,65 @@ const sortProductsUser = async (query) => {
 
     const result = await products.findAll({
       order,
+      where: {
+        status: true,
+      },
     });
 
     return successResponse(
       statusCode.SUCCESS.OK,
       "Products fetched and sorted successfully!",
+      result
+    );
+  } catch (error) {
+    return rejectResponse(
+      statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
+      "Something went wrong!"
+    );
+  }
+};
+
+const filterProductsUser = async (query) => {
+  try {
+    const { brandIds, minPrice, maxPrice } = query;
+    const where = {
+      status: true,
+    };
+
+    if (brandIds) {
+      const brandArray = Array.isArray(brandIds)
+        ? brandIds
+        : brandIds.split(",").filter((id) => id.trim() !== "");
+
+      // Only apply filter if array is not empty
+      if (brandArray.length > 0) {
+        where.brandId = { [Op.in]: brandArray };
+      }
+    }
+
+    if (minPrice && maxPrice) {
+      where.sellingAmount = { [Op.between]: [minPrice, maxPrice] };
+    } else if (minPrice) {
+      where.sellingAmount = { [Op.gte]: minPrice };
+    } else if (maxPrice) {
+      where.sellingAmount = { [Op.lte]: maxPrice };
+    }
+
+    const result = await products.findAll({
+      where,
+      include: [
+        {
+          model: brands,
+          as: "brand",
+          attributes: ["id", "name"],
+        },
+      ],
+      order: [["createdAt", "DESC"]],
+    });
+
+    return successResponse(
+      statusCode.SUCCESS.OK,
+      "Products filtered successfully!",
       result
     );
   } catch (error) {
@@ -1305,4 +1359,5 @@ module.exports = {
   getBrandProductsUser,
   viewProductVariantsUser,
   sortProductsUser,
+  filterProductsUser,
 };

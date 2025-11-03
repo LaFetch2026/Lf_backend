@@ -32,6 +32,7 @@ const {
   getBrandProducts,
   viewProductVariants,
   sortProducts,
+  filterProducts,
 } = require("../controllers/productController");
 
 router.get("/products", getProducts);
@@ -122,5 +123,6 @@ router.get("/view-variants/:productId", isAuthorized, viewProductVariants);
 
 // filter-or-sort-products
 router.get("/sort-products", sortProducts);
+router.post("/filter-products", filterProducts);
 
 module.exports = router;
