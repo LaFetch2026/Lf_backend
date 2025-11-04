@@ -619,7 +619,7 @@ const requestExchangeUser = async (body) => {
     const loginRes = await authenticateShiprocket();
     if (loginRes) {
       const shiprocketToken = loginRes.token;
-      
+
       const channelID = await fetchIntegratedShiprocketChannels(
         shiprocketToken
       );
@@ -1070,7 +1070,7 @@ const checkServiceAvailabilityUser = async (body) => {
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.response?.data
     );
   }
 };
