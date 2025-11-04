@@ -27,6 +27,7 @@ const vendors = require("../models/vendorsModel");
 const productVariants = require("../models/productVariantModel");
 const { generateOrderID } = require("../utils/commonFunc");
 const { returnReason } = require("../utils/dataUtils");
+const CryptoJS = require("crypto-js");
 
 const placeOrderUser = async (payload) => {
   const transaction = await sequelize.transaction();
@@ -44,6 +45,18 @@ const placeOrderUser = async (payload) => {
       paymentInfo,
     } = payload;
 
+    const body = `${paymentInfo.providerOrderId}|${paymentInfo.providerPaymentId}`;
+    const expectedSignature = CryptoJS.HmacSHA256(
+      body,
+      process.env.RAZORPAY_SECRET
+    ).toString(CryptoJS.enc.Hex);
+
+    if (expectedSignature !== paymentInfo.providerSignature) {
+      return rejectResponse(
+        statusCode.CLIENT_ERROR.UNAUTHORIZED,
+        "Invalid Signature!"
+      );
+    }
     const itemsWithWarehouse = await Promise.all(
       items.map(async (item) => {
         const variant = await productVariants.findByPk(item.variantId, {
@@ -144,9 +157,9 @@ const placeOrderUser = async (payload) => {
       paymentRecord = await payments.create(
         {
           orderId: newOrder.id,
-          provider: paymentInfo.provider,
-          method: paymentInfo.method,
-          amount: paymentInfo.amount,
+          provider: "razorpay",
+          method: "prepaid",
+          amount: total,
           currency: "INR",
           status: "success",
           providerPaymentId: paymentInfo.providerPaymentId,
@@ -606,7 +619,7 @@ const requestExchangeUser = async (body) => {
     const loginRes = await authenticateShiprocket();
     if (loginRes) {
       const shiprocketToken = loginRes.token;
-      console.log(shiprocketToken, "shiprocketToken")
+      
       const channelID = await fetchIntegratedShiprocketChannels(
         shiprocketToken
       );
