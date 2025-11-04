@@ -1070,7 +1070,7 @@ const checkServiceAvailabilityUser = async (body) => {
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err
+      err?.response?.data
     );
   }
 };
