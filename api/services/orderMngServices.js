@@ -184,7 +184,15 @@ const placeOrderUser = async (payload) => {
             },
             {
               model: products,
-              attributes: ["id", "weight", "length", "breadth", "height"],
+              attributes: [
+                "id",
+                "title",
+                "sku",
+                "weight",
+                "length",
+                "breadth",
+                "height",
+              ],
             },
           ],
         });
@@ -262,8 +270,8 @@ const placeOrderUser = async (payload) => {
         shipping_is_billing: true,
         order_items: [
           {
-            name: item.productName,
-            sku: item.sku,
+            name: item.productInfo?.title,
+            sku: item.productInfo?.sku,
             units: item.quantity,
             selling_price: item.unitPrice,
             hsn: item.hsn || "",
