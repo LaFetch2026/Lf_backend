@@ -26,6 +26,6 @@ router.put(
   updateCategory
 );
 router.delete("/category/:categoryId", isAuthorized, deleteCategory);
-router.get("/category-hierarchy", isAuthorized, getCategoryHierarchy);
+router.get("/category-hierarchy", getCategoryHierarchy);
 
 module.exports = router;
