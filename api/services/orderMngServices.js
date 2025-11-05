@@ -247,7 +247,7 @@ const placeOrderUser = async (payload) => {
       const shiprocketOrderPayload = {
         order_id: `ORDER-${orderId}-${item.variantId}`,
         order_date: new Date().toISOString().slice(0, 19).replace("T", " "),
-        pickup_location: item.pickup_location,
+        pickup_location: item.pickup_location || "Primary",
         comment: "LaFetch Order",
         billing_customer_name: findAddress?.contactName,
         billing_last_name: "",
