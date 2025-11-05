@@ -14,8 +14,10 @@ const {
   getFinancialLedgers,
   getSettlements,
   checkServiceAvailability,
+  initiatePayment,
 } = require("../controllers/orderMngController");
 
+router.post("/initiate-payment", isAuthorized, initiatePayment);
 router.post("/place-order", isAuthorized, placeOrder);
 router.get("/order-history/:userId", isAuthorized, orderHistory);
 

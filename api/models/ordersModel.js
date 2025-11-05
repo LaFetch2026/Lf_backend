@@ -27,12 +27,12 @@ const orders = sequelize.define("orders", {
   // Status
   status: {
     type: DataTypes.ENUM(
+      "pending",
       "placed",
       "confirmed",
       "shipped",
       "delivered",
       "cancelled",
-      "returned"
     ),
     allowNull: false,
     defaultValue: "placed",

@@ -28,8 +28,9 @@ const productVariants = require("../models/productVariantModel");
 const { generateOrderID } = require("../utils/commonFunc");
 const { returnReason } = require("../utils/dataUtils");
 const CryptoJS = require("crypto-js");
+const Razorpay = require("razorpay");
 
-const placeOrderUser = async (payload) => {
+const initiatePaymentUser = async (payload) => {
   const transaction = await sequelize.transaction();
   try {
     const {
@@ -42,13 +43,111 @@ const placeOrderUser = async (payload) => {
       tax = 0,
       total,
       paymentMethod,
-      paymentInfo,
     } = payload;
 
+    // Create order
+    const newOrder = await orders.create(
+      {
+        userId,
+        shippingAddressId,
+        totalMRP,
+        couponDiscount,
+        shippingCost,
+        tax,
+        total,
+        status: "pending",
+      },
+      { transaction }
+    );
+
+    // Create order items
+    for (const item of items) {
+      await order_items.create(
+        {
+          orderId: newOrder.id,
+          productId: item.productId,
+          variantId: item.variantId || null,
+          quantity: item.quantity,
+          unitPrice: item.unitPrice,
+          discount: item.discount || 0,
+          tax: item.tax || 0,
+          total: item.total,
+        },
+        { transaction }
+      );
+    }
+
+    // Step 3: Create Razorpay order
+    const razorpay = new Razorpay({
+      key_id: process.env.RAZORPAY_KEY_ID,
+      key_secret: process.env.RAZORPAY_KEY_SECRET,
+    });
+
+    const rzpOrder = await razorpay.orders.create({
+      amount: total * 100, // in paise
+      currency: "INR",
+      receipt: `order_rcpt_${newOrder.id}`,
+      payment_capture: 1,
+    });
+
+    // Create payment record (initiated)
+    const paymentRecord = await payments.create(
+      {
+        orderId: newOrder.id,
+        provider: "razorpay",
+        method: paymentMethod,
+        amount: total,
+        currency: "INR",
+        status: "initiated",
+        providerOrderId: rzpOrder.id,
+      },
+      { transaction }
+    );
+
+    await transaction.commit();
+
+    return successResponse(
+      statusCode.SUCCESS.CREATED,
+      "Payment initiated successfully.",
+      {
+        orderId: newOrder.id,
+        paymentId: paymentRecord.id,
+        providerOrderId: rzpOrder.id,
+      }
+    );
+  } catch (err) {
+    await transaction.rollback();
+    throw rejectResponse(
+      statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
+      err?.message
+    );
+  }
+};
+
+const placeOrderUser = async (payload) => {
+  const transaction = await sequelize.transaction();
+  try {
+    const {
+      orderId,
+      paymentInfo, // includes providerPaymentId, providerSignature, providerOrderId
+    } = payload;
+
+    // Fetch order + related items
+    const existingOrder = await orders.findByPk(orderId, {
+      include: [{ model: order_items }],
+    });
+    if (!existingOrder) {
+      return rejectResponse(
+        statusCode.CLIENT_ERROR.NOT_FOUND,
+        "Order not found!"
+      );
+    }
+
+    // Verify Razorpay signature
     const body = `${paymentInfo.providerOrderId}|${paymentInfo.providerPaymentId}`;
     const expectedSignature = CryptoJS.HmacSHA256(
       body,
-      process.env.RAZORPAY_SECRET
+      process.env.RAZORPAY_KEY_SECRET
     ).toString(CryptoJS.enc.Hex);
 
     if (expectedSignature !== paymentInfo.providerSignature) {
@@ -57,19 +156,31 @@ const placeOrderUser = async (payload) => {
         "Invalid Signature!"
       );
     }
+
+    // Update payment status to success
+    await payments.update(
+      {
+        status: "success",
+        providerPaymentId: paymentInfo.providerPaymentId,
+        providerSignature: paymentInfo.providerSignature,
+      },
+      {
+        where: { orderId },
+        transaction,
+      }
+    );
+
+    // Reduce inventory for all items
+    const items = existingOrder.order_items;
+
     const itemsWithWarehouse = await Promise.all(
       items.map(async (item) => {
         const variant = await productVariants.findByPk(item.variantId, {
           include: [
             {
               model: inventories,
-              attributes: ["id", "warehouseId"],
-              include: [
-                {
-                  model: warehouse,
-                  attributes: ["id", "name"],
-                },
-              ],
+              attributes: ["id", "warehouseId", "availableStock"],
+              include: [{ model: warehouse, attributes: ["id", "name"] }],
             },
             {
               model: products,
@@ -82,181 +193,119 @@ const placeOrderUser = async (payload) => {
           throw new Error(`No warehouse found for variant ${item.variantId}`);
         }
 
-        if (variant.inventory.quantity < item.quantity) {
+        if (variant.inventory.availableStock < item.quantity) {
           throw new Error(
             `Insufficient stock for variant ${item.variantId} in warehouse ${variant.inventory.warehouse.name}`
           );
         }
 
-        const warehouseData = variant.inventory.warehouse;
-        const productInfo = variant.product;
+        // Reduce stock
+        const updatedStock =
+          variant.inventory.availableStock - item.quantity >= 0
+            ? variant.inventory.availableStock - item.quantity
+            : 0;
+
+        await inventories.update(
+          { availableStock: updatedStock },
+          { where: { id: variant.inventory.id }, transaction }
+        );
 
         return {
-          ...item,
-          warehouseId: warehouseData.id,
-          pickup_location: warehouseData.name,
-          inventoryId: variant.inventory.id,
-          productInfo,
+          ...item.toJSON(),
+          warehouseId: variant.inventory.warehouse.id,
+          pickup_location: variant.inventory.warehouse.name,
+          productInfo: variant.product,
         };
       })
     );
 
-    // 1. Create Order
-    const newOrder = await orders.create(
-      {
-        userId,
-        shippingAddressId,
-        totalMRP,
-        couponDiscount,
-        shippingCost,
-        tax,
-        total,
-      },
-      { transaction }
+    // Update order status
+    await orders.update(
+      { status: "confirmed" },
+      { where: { id: orderId }, transaction }
     );
-
-    // 2. Create Order Items
-    for (const item of itemsWithWarehouse) {
-      await order_items.create(
-        {
-          orderId: newOrder.id,
-          productId: item.productId,
-          variantId: item.variantId || null,
-          quantity: item.quantity,
-          unitPrice: item.unitPrice,
-          discount: item.discount || 0,
-          tax: item.tax || 0,
-          total: item.total,
-          warehouseId: item.warehouseId,
-        },
-        { transaction }
-      );
-
-      // Reduce inventory for that variant in that warehouse
-      const inventoryRecord = await inventories.findOne({
-        where: {
-          variantId: item.variantId,
-          warehouseId: item.warehouseId,
-        },
-      });
-
-      // Reduce stock safely (avoid negative values)
-      const updatedStock =
-        inventoryRecord.availableStock - item.quantity >= 0
-          ? inventoryRecord.availableStock - item.quantity
-          : 0;
-
-      await inventories.update(
-        { availableStock: updatedStock },
-        { where: { id: inventoryRecord.id }, transaction }
-      );
-    }
-
-    let paymentRecord = null;
-    if (paymentMethod === "prepaid" && paymentInfo) {
-      paymentRecord = await payments.create(
-        {
-          orderId: newOrder.id,
-          provider: "razorpay",
-          method: "prepaid",
-          amount: total,
-          currency: "INR",
-          status: "success",
-          providerPaymentId: paymentInfo.providerPaymentId,
-          providerOrderId: paymentInfo.providerOrderId,
-          providerSignature: paymentInfo.providerSignature,
-        },
-        { transaction }
-      );
-    }
 
     await transaction.commit();
 
+    // Create Shiprocket order
     const loginRes = await authenticateShiprocket();
-    if (loginRes) {
-      const shiprocketToken = loginRes.token;
-
-      const findAddress = await user_addresses.findOne({
-        where: {
-          id: shippingAddressId,
-        },
-        include: [
-          {
-            model: users,
-            attributes: ["id", "email"],
-          },
-        ],
-      });
-
-      let shiprocketOrderRes;
-      for (const item of itemsWithWarehouse) {
-        const shiprocketOrderPayload = {
-          order_id: `ORDER-${newOrder.id}-${item.variantId}`,
-          order_date: new Date().toISOString().slice(0, 19).replace("T", " "),
-          pickup_location: item.pickup_location,
-          comment: "LaFetch Order",
-          billing_customer_name: findAddress?.contactName,
-          billing_last_name: "",
-          billing_address: findAddress?.line1,
-          billing_address_2: findAddress?.line2,
-          billing_city: findAddress?.city,
-          billing_pincode: findAddress?.postalCode,
-          billing_state: findAddress?.state,
-          billing_country: findAddress?.country,
-          billing_email: findAddress?.user?.email,
-          billing_phone: findAddress?.contactPhone,
-          shipping_is_billing: true,
-          order_items: [
-            {
-              name: item.productName,
-              sku: item.sku,
-              units: item.quantity,
-              selling_price: item.unitPrice,
-              hsn: item.hsn || "",
-            },
-          ],
-          payment_method: paymentMethod === "cod" ? "COD" : "Prepaid",
-          sub_total: total,
-          length: item.productInfo.length || 10,
-          breadth: item.productInfo.breadth || 10,
-          height: item.productInfo.height || 5,
-          weight: item.productInfo.weight || 0.5,
-        };
-
-        shiprocketOrderRes = await placeShiprocket(
-          shiprocketOrderPayload,
-          shiprocketToken
-        );
-      }
-
-      // update your DB with Shiprocket IDs if successful
-      if (shiprocketOrderRes?.order_id && shiprocketOrderRes?.shipment_id) {
-        await orders.update(
-          {
-            shiprocketOrderId: shiprocketOrderRes.order_id,
-            shiprocketShipmentId: shiprocketOrderRes.shipment_id,
-          },
-          { where: { id: newOrder.id } }
-        );
-
-        return successResponse(
-          statusCode.SUCCESS.CREATED,
-          "Order placed successfully!",
-          itemsWithWarehouse
-        );
-      } else {
-        return rejectResponse(
-          statusCode.SERVER_ERROR.BAD_GATEWAY,
-          shiprocketOrderRes?.message
-        );
-      }
-    } else {
+    if (!loginRes) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.UNAUTHORIZED,
-        "Error in generating shipRocket token!"
+        "Error generating ShipRocket token!"
+      );
+    }
+
+    const shiprocketToken = loginRes.token;
+    const findAddress = await user_addresses.findOne({
+      where: { id: existingOrder.shippingAddressId },
+      include: [{ model: users, attributes: ["id", "email"] }],
+    });
+
+    let shiprocketOrderRes;
+    for (const item of itemsWithWarehouse) {
+      const shiprocketOrderPayload = {
+        order_id: `ORDER-${orderId}-${item.variantId}`,
+        order_date: new Date().toISOString().slice(0, 19).replace("T", " "),
+        pickup_location: item.pickup_location,
+        comment: "LaFetch Order",
+        billing_customer_name: findAddress?.contactName,
+        billing_last_name: "",
+        billing_address: findAddress?.line1,
+        billing_address_2: findAddress?.line2,
+        billing_city: findAddress?.city,
+        billing_pincode: findAddress?.postalCode,
+        billing_state: findAddress?.state,
+        billing_country: findAddress?.country,
+        billing_email: findAddress?.user?.email,
+        billing_phone: findAddress?.contactPhone,
+        shipping_is_billing: true,
+        order_items: [
+          {
+            name: item.productName,
+            sku: item.sku,
+            units: item.quantity,
+            selling_price: item.unitPrice,
+            hsn: item.hsn || "",
+          },
+        ],
+        payment_method:
+          existingOrder.paymentMethod === "cod" ? "COD" : "Prepaid",
+        sub_total: existingOrder.total,
+        length: item.productInfo.length || 10,
+        breadth: item.productInfo.breadth || 10,
+        height: item.productInfo.height || 5,
+        weight: item.productInfo.weight || 0.5,
+      };
+
+      shiprocketOrderRes = await placeShiprocket(
+        shiprocketOrderPayload,
+        shiprocketToken
+      );
+    }
+
+    if (shiprocketOrderRes?.order_id && shiprocketOrderRes?.shipment_id) {
+      await orders.update(
+        {
+          shiprocketOrderId: shiprocketOrderRes.order_id,
+          shiprocketShipmentId: shiprocketOrderRes.shipment_id,
+        },
+        { where: { id: orderId } }
+      );
+
+      return successResponse(
+        statusCode.SUCCESS.OK,
+        "Order placed successfully!",
+        itemsWithWarehouse
+      );
+    } else {
+      return rejectResponse(
+        statusCode.SERVER_ERROR.BAD_GATEWAY,
+        shiprocketOrderRes?.message
       );
     }
   } catch (err) {
+    await transaction.rollback();
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
       err?.message
@@ -1122,4 +1171,5 @@ module.exports = {
   getFinancialLedgersUser,
   getSettlementsUser,
   checkServiceAvailabilityUser,
+  initiatePaymentUser,
 };
