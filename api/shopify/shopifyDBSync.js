@@ -56,7 +56,6 @@ async function syncShopifyProducts(SHOPIFY_API_URL, ACCESS_TOKEN) {
             hasExchange: true,
             exchangeDays: 2,
             manufacturingAmount: 10.6,
-            sellingAmount: 12.5,
             netAmount: 9.0,
           };
           productRecord = await products.create(productPayload);

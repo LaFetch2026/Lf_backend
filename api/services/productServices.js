@@ -134,7 +134,6 @@ const updateProductUser = async (params, body, reqFiles) => {
         fabrics: JSON.parse(body?.fabrics),
         colorPatterns: JSON.parse(body?.colorPatterns),
 
-        basePrice: body?.basePrice,
         hasCOD: body?.hasCOD,
         hasExchange: body?.hasExchange,
         exchangeDays: body?.exchangeDays,
@@ -142,7 +141,6 @@ const updateProductUser = async (params, body, reqFiles) => {
         mrp: body?.mrp,
         msp: body?.msp,
         lfMsp: body?.lfMsp,
-        sellingAmount: body?.sellingAmount,
         netAmount: body?.netAmount,
         collectionID: body?.collectionID,
 
@@ -280,7 +278,6 @@ const onboardProductUser = async (body, reqFiles) => {
       publishedAt: new Date().toISOString().split(".")[0] + "Z",
       addedFrom: "admin",
       collectionID: body?.collectionID,
-      basePrice: body?.basePrice,
       hasCOD: body?.hasCOD,
       hasExchange: body?.hasExchange,
       exchangeDays: body?.exchangeDays,
@@ -288,7 +285,6 @@ const onboardProductUser = async (body, reqFiles) => {
       mrp: body?.mrp,
       msp: body?.msp,
       lfMsp: body?.lfMsp,
-      sellingAmount: body?.sellingAmount,
       netAmount: body?.netAmount,
 
       weight: body?.weight,
@@ -1235,11 +1231,11 @@ const sortProductsUser = async (query) => {
 
     switch (sort) {
       case "price_asc":
-        order = [[Sequelize.literal('"sellingAmount"'), "ASC"]]; // lowercase matches DB
+        order = [[Sequelize.literal('"basePrice"'), "ASC"]]; // lowercase matches DB
         break;
 
       case "price_desc":
-        order = [[Sequelize.literal('"sellingAmount"'), "DESC"]];
+        order = [[Sequelize.literal('"basePrice"'), "DESC"]];
         break;
 
       case "rating":
@@ -1248,7 +1244,7 @@ const sortProductsUser = async (query) => {
 
       case "discount":
         order = [
-          [Sequelize.literal('((mrp - "sellingAmount") / mrp) * 100'), "DESC"],
+          [Sequelize.literal('((mrp - "basePrice") / mrp) * 100'), "DESC"],
         ];
         break;
 
@@ -1315,11 +1311,11 @@ const filterProductsUser = async (query) => {
     }
 
     if (minPrice && maxPrice) {
-      where.sellingAmount = { [Op.between]: [minPrice, maxPrice] };
+      where.basePrice = { [Op.between]: [minPrice, maxPrice] };
     } else if (minPrice) {
-      where.sellingAmount = { [Op.gte]: minPrice };
+      where.basePrice = { [Op.gte]: minPrice };
     } else if (maxPrice) {
-      where.sellingAmount = { [Op.lte]: maxPrice };
+      where.basePrice = { [Op.lte]: maxPrice };
     }
 
     const result = await products.findAll({

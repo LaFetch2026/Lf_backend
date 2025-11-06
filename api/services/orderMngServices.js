@@ -465,7 +465,7 @@ const requestReturnUser = async (body) => {
             sku: orderItem?.product?.sku,
             name: orderItem?.product?.title,
             units: orderItem?.quantity,
-            selling_price: orderItem?.product?.sellingAmount,
+            selling_price: orderItem?.product?.basePrice,
             discount: 0,
             qc_enable: false,
             hsn: "",
@@ -475,7 +475,7 @@ const requestReturnUser = async (body) => {
         ],
         payment_method: "PREPAID",
         total_discount: "0",
-        sub_total: orderItem?.product?.sellingAmount,
+        sub_total: orderItem?.product?.basePrice,
         length: orderItem?.product?.length,
         breadth: orderItem?.product?.breadth,
         height: orderItem?.product?.height,
@@ -661,7 +661,7 @@ const requestExchangeUser = async (body) => {
             attributes: [
               "id",
               "title",
-              "sellingAmount",
+              "basePrice",
               "sku",
               "length",
               "breadth",
@@ -685,7 +685,7 @@ const requestExchangeUser = async (body) => {
         order_items: [
           {
             name: findNewProductWarehouse?.product?.title,
-            selling_price: findNewProductWarehouse?.product?.sellingAmount,
+            selling_price: findNewProductWarehouse?.product?.basePrice,
             units: "1",
             sku: findNewProductWarehouse?.sku,
             exchange_item_id: orderItem?.order?.id,

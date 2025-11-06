@@ -50,7 +50,6 @@ const products = sequelize.define("products", {
   mrp: { type: DataTypes.FLOAT, allowNull: true },
   msp: { type: DataTypes.FLOAT, allowNull: true },
   lfMsp: { type: DataTypes.FLOAT, allowNull: true },
-  sellingAmount: { type: DataTypes.FLOAT, allowNull: true },
 
   netAmount: { type: DataTypes.FLOAT, allowNull: true },
 

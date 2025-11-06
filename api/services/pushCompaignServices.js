@@ -105,10 +105,13 @@ const deletePushCompaignUser = async (params) => {
       },
     });
     if (isCompaignExist) {
+      await pushCampaignSegment.destroy({
+        where: { campaignId: isCompaignExist.id },
+      });
       await isCompaignExist.destroy();
       return successResponse(
         statusCode.SUCCESS.OK,
-        "Compaign deleted successfully!"
+        "Campaign and related segments deleted successfully!"
       );
     } else {
       return rejectResponse(
