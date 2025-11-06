@@ -388,7 +388,7 @@ const updateProductVariantUser = async (params, body) => {
             warehouseId: body.warehouseId,
             lastSyncedAt: new Date(),
           };
-          await inventories.update(inventoryData);
+          await findInventory.update(inventoryData);
         }
 
         return successResponse(
