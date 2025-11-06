@@ -168,37 +168,39 @@ const updateProductUser = async (params, body, reqFiles) => {
         data.imageUrls = urls;
       }
       const result = await isProductExist.update(data);
-      const variants = JSON.parse(body?.variants);
-      if (variants.length) {
-        let lowestPrice = Number.POSITIVE_INFINITY;
-        for (const variantEdge of variants) {
-          const price = parseFloat(variantEdge.price);
+      if (body?.variants) {
+        const variants = JSON.parse(body?.variants);
+        if (variants.length) {
+          let lowestPrice = Number.POSITIVE_INFINITY;
+          for (const variantEdge of variants) {
+            const price = parseFloat(variantEdge.price);
 
-          if (price && price < lowestPrice) {
-            lowestPrice = price;
+            if (price && price < lowestPrice) {
+              lowestPrice = price;
+            }
+
+            const variantData = {
+              productId: result.id,
+              title: variantEdge.title,
+              sku: variantEdge.sku,
+              price: price,
+              selectedOptions: variantEdge.selectedOptions,
+            };
+            const isVariantAdded = await productVariants.create(variantData);
+
+            let inventoryData = {
+              variantId: isVariantAdded.id,
+              availableStock: variantEdge.inventoryQuantity,
+              warehouseId: variantEdge.warehouseId,
+              lastSyncedAt: new Date(),
+            };
+
+            await inventories.create(inventoryData);
           }
 
-          const variantData = {
-            productId: result.id,
-            title: variantEdge.title,
-            sku: variantEdge.sku,
-            price: price,
-            selectedOptions: variantEdge.selectedOptions,
-          };
-          const isVariantAdded = await productVariants.create(variantData);
-
-          let inventoryData = {
-            variantId: isVariantAdded.id,
-            availableStock: variantEdge.inventoryQuantity,
-            warehouseId: variantEdge.warehouseId,
-            lastSyncedAt: new Date(),
-          };
-
-          await inventories.create(inventoryData);
-        }
-
-        if (lowestPrice !== Number.POSITIVE_INFINITY) {
-          await result.update({ basePrice: lowestPrice });
+          if (lowestPrice !== Number.POSITIVE_INFINITY) {
+            await result.update({ basePrice: lowestPrice });
+          }
         }
       }
       return successResponse(statusCode.SUCCESS.OK, "Success!", result);
@@ -1291,14 +1293,8 @@ const sortProductsUser = async (query) => {
 
 const filterProductsUser = async (query) => {
   try {
-    const {
-      brandIds,
-      minPrice,
-      maxPrice,
-      catId,
-      brandId,
-      collectionID,
-    } = query;
+    const { brandIds, minPrice, maxPrice, catId, brandId, collectionID } =
+      query;
     const where = {
       status: true,
     };
