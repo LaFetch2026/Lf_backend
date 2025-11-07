@@ -80,6 +80,7 @@ const getProductByIdUser = async (params) => {
     if (product) {
       const variants = await productVariants.findAll({
         where: { productId: product.id },
+        include: inventories
       });
       const result = {
         ...product.toJSON(),
