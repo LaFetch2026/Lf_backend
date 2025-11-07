@@ -5,12 +5,23 @@ const {
   deletePushCompaignUser,
   sendCompaignNotificationUser,
   createFCMTokenUser,
+  getPushCompaignByIdUser,
 } = require("../services/pushCompaignServices");
 
 const createPushCompaign = async (req, res) => {
   try {
     const body = req.body;
     const result = await createPushCompaignUser(body);
+    res.status(result.status).json(result);
+  } catch (err) {
+    res.status(err?.status).json(err);
+  }
+};
+
+const getPushCompaignById = async (req, res) => {
+  try {
+    const params = req.params;
+    const result = await getPushCompaignByIdUser(params);
     res.status(result.status).json(result);
   } catch (err) {
     res.status(err?.status).json(err);
@@ -69,6 +80,7 @@ const createFCMToken = async (req, res) => {
 
 module.exports = {
   createPushCompaign,
+  getPushCompaignById,
   updatePushCompaign,
   getPushCompaigns,
   deletePushCompaign,

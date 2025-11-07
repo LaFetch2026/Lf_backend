@@ -44,6 +44,34 @@ const createPushCompaignUser = async (body) => {
   }
 };
 
+const getPushCompaignByIdUser = async (params) => {
+  try {
+    const isCompaignExist = await pushCampaignSegment.findOne({
+      where: {
+        campaignId: params?.id,
+      },
+      include: pushCampaign,
+    });
+    if (isCompaignExist) {
+      return successResponse(
+        statusCode.SUCCESS.OK,
+        "Success!",
+        isCompaignExist
+      );
+    } else {
+      return rejectResponse(
+        statusCode.CLIENT_ERROR.NOT_FOUND,
+        "Compaign not found!"
+      );
+    }
+  } catch (err) {
+    throw rejectResponse(
+      statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
+      err?.message
+    );
+  }
+};
+
 const updatePushCompaignUser = async (params, body) => {
   try {
     const isCompaignExist = await pushCampaign.findOne({
@@ -222,4 +250,5 @@ module.exports = {
   deletePushCompaignUser,
   sendCompaignNotificationUser,
   createFCMTokenUser,
+  getPushCompaignByIdUser,
 };
