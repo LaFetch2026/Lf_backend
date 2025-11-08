@@ -404,7 +404,7 @@ const requestReturnUser = async (body) => {
     }
 
     // 2. Ensure order is delivered
-    if (orderItem.order.status !== "delivered") {
+    if (orderItem.status !== "delivered") {
       return rejectResponse(
         statusCode.CLIENT_ERROR.BAD_REQUEST,
         "Only delivered orders can be returned!"
@@ -630,7 +630,7 @@ const requestExchangeUser = async (body) => {
       );
     }
 
-    if (orderItem.order.status !== "delivered") {
+    if (orderItem.status !== "delivered") {
       return rejectResponse(
         statusCode.CLIENT_ERROR.BAD_REQUEST,
         "Exchange can only be requested for delivered orders!"
