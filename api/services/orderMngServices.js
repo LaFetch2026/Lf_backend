@@ -335,16 +335,14 @@ const orderHistoryUser = async (params) => {
         "User doesn't exist!"
       );
     } else {
-      const userOrders = await orders.findAll({
-        where: { userId: params?.userId },
+      const userOrders = await order_items.findAll({
         include: [
           {
-            model: order_items,
-            include: [
-              {
-                model: products,
-              },
-            ],
+            model: orders,
+            where: { userId: params?.userId },
+          },
+          {
+            model: products,
           },
         ],
       });
