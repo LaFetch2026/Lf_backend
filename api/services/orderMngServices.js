@@ -29,6 +29,7 @@ const { generateOrderID } = require("../utils/commonFunc");
 const { returnReason } = require("../utils/dataUtils");
 const CryptoJS = require("crypto-js");
 const Razorpay = require("razorpay");
+const { Op } = require("sequelize");
 
 const initiatePaymentUser = async (payload) => {
   const transaction = await sequelize.transaction();
