@@ -32,7 +32,9 @@ const orders = sequelize.define("orders", {
       "confirmed",
       "shipped",
       "delivered",
-      "cancelled",
+      "exchanged",
+      "returned",
+      "cancelled"
     ),
     allowNull: false,
     defaultValue: "placed",

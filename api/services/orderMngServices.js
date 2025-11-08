@@ -233,6 +233,11 @@ const placeOrderUser = async (payload) => {
       { where: { id: orderId }, transaction }
     );
 
+    await order_items.update(
+      { status: "confirmed" },
+      { where: { orderId }, transaction }
+    );
+
     await transaction.commit();
 
     // Create Shiprocket order
@@ -413,6 +418,12 @@ const requestReturnUser = async (body) => {
       requestedAt: new Date(),
     });
 
+    await orderItem.update({
+      status: "returned",
+      reason,
+      updatedAt: new Date(),
+    });
+
     const findAddress = await user_addresses.findOne({
       where: {
         id: addressId,
@@ -513,6 +524,20 @@ const requestReturnUser = async (body) => {
             });
           }
         }
+      }
+
+      const remainingNonReturnedItems = await order_items.count({
+        where: {
+          orderId: orderItem.orderId,
+          status: { [Op.not]: "returned" },
+        },
+      });
+
+      if (remainingNonReturnedItems === 0) {
+        await orderItem.order.update({
+          status: "returned",
+          updatedAt: new Date(),
+        });
       }
 
       // 4. Send response
@@ -620,6 +645,11 @@ const requestExchangeUser = async (body) => {
       status: "requested",
       requestedAt: new Date(),
       // newOrderId will be filled once replacement order is placed
+    });
+    await orderItem.update({
+      status: "exchanged",
+      reason,
+      updatedAt: new Date(),
     });
 
     const findOldProductWarehouse = await productVariants.findByPk(
@@ -803,6 +833,20 @@ const requestExchangeUser = async (body) => {
           }
         }
 
+        const remainingNonExchangedItems = await order_items.count({
+          where: {
+            orderId: orderItem.orderId,
+            status: { [Op.not]: "exchanged" },
+          },
+        });
+
+        if (remainingNonExchangedItems === 0) {
+          await orderItem.order.update({
+            status: "exchanged",
+            updatedAt: new Date(),
+          });
+        }
+
         return successResponse(
           statusCode.SUCCESS.CREATED,
           "Exchange request submitted successfully!",
@@ -875,14 +919,15 @@ const requestCancelUser = async (body) => {
         "Order item not found or doesn't belong to this user!"
       );
     }
+
     if (
-      orderItem.order.status === "placed" ||
-      orderItem.order.status === "confirmed"
+      ["placed", "confirmed"].includes(orderItem.status) ||
+      ["placed", "confirmed"].includes(orderItem.order.status)
     ) {
-      await orderItem.order.update({
+      await orderItem.update({
         status: "cancelled",
         cancelledAt: new Date(),
-        internalNote: reason || null,
+        reason,
       });
 
       const inventoryRecord = await inventories.findOne({
@@ -910,6 +955,21 @@ const requestCancelUser = async (body) => {
         };
 
         await cancelShiprocketOrder(cancelPayload, shiprocketToken);
+
+        const remainingActiveItems = await order_items.count({
+          where: {
+            orderId: orderItem.orderId,
+            status: { [Op.not]: "cancelled" },
+          },
+        });
+
+        if (remainingActiveItems === 0) {
+          await orderItem.order.update({
+            status: "cancelled",
+            cancelledAt: new Date(),
+          });
+        }
+
         return successResponse(
           statusCode.SUCCESS.OK,
           "Order cancelled successfully!",

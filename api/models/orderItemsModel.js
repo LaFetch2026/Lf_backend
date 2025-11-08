@@ -8,6 +8,7 @@ const order_items = sequelize.define("order_items", {
   orderId: { type: DataTypes.INTEGER, allowNull: false },
   productId: { type: DataTypes.INTEGER, allowNull: false },
   variantId: { type: DataTypes.INTEGER, allowNull: true },
+  warehouseId: { type: DataTypes.INTEGER, allowNull: true },
 
   // Quantity & Pricing
   quantity: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 1 },
@@ -15,7 +16,26 @@ const order_items = sequelize.define("order_items", {
   discount: { type: DataTypes.DECIMAL(10, 2), defaultValue: 0 },
   tax: { type: DataTypes.DECIMAL(10, 2), defaultValue: 0 },
   total: { type: DataTypes.DECIMAL(10, 2), allowNull: false },
-  warehouseId: { type: DataTypes.INTEGER, allowNull: true },
+
+  // Item-level status
+  status: {
+    type: DataTypes.ENUM(
+      "pending",
+      "placed",
+      "confirmed",
+      "shipped",
+      "delivered",
+      "cancelled",
+      "returned",
+      "exchanged"
+    ),
+    defaultValue: "pending",
+  },
+
+  // Cancellation / Return Tracking
+  cancelledAt: { type: DataTypes.DATE, allowNull: true },
+  internalNote: { type: DataTypes.TEXT, allowNull: true },
+  reason: { type: DataTypes.TEXT, allowNull: true },
 });
 
 // sequelize
