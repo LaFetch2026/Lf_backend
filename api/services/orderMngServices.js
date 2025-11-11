@@ -1047,7 +1047,7 @@ const orderHistoryAdminUser = async (query) => {
           status: query?.order,
         },
         include: [{ model: orders }, { model: products }],
-        order: [["orderedAt", "DESC"]],
+        order: [["createdAt", "DESC"]],
       });
     }
 
