@@ -1,6 +1,4 @@
-// utils/emailTemplates/vendorOnboardTemplate.js
-
-export const vendorOnboardTemplate = (name, email, password) => {
+const vendorOnboardTemplate = (name, email, password) => {
   return `
   <div style="
     font-family: 'Segoe UI', Helvetica, Arial, sans-serif;
@@ -69,4 +67,8 @@ export const vendorOnboardTemplate = (name, email, password) => {
     </div>
   </div>
   `;
+};
+
+module.exports = {
+  vendorOnboardTemplate,
 };
