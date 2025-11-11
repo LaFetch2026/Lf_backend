@@ -262,14 +262,15 @@ const getAllWishlistUser = async () => {
         include: [
           [
             Sequelize.literal(`(
-            SELECT COUNT(*)
-            FROM wishlists AS w
-            WHERE w.boardId = wishlist_boards.id
-          )`),
+        SELECT COUNT(*)
+        FROM wishlists AS w
+        WHERE w."boardId" = "wishlist_boards"."id"
+      )`),
             "productCount",
           ],
         ],
       },
+
       order: [["id", "DESC"]],
     });
 
