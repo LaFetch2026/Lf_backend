@@ -251,18 +251,25 @@ const getAllWishlistUser = async () => {
           include: [
             {
               model: products,
-              // attributes: ["id", "title", "price", "image"], // adjust as needed
+              // attributes: ["id", "title", "price", "image"], // optional
             },
           ],
+          // ✅ use separate: true to avoid join grouping issues
+          separate: true,
         },
       ],
-      attributes: [
-        "id",
-        "name",
-        "userId",
-        [Sequelize.fn("COUNT", Sequelize.col("wishlists.id")), "productCount"],
-      ],
-      group: ["wishlist_boards.id"],
+      attributes: {
+        include: [
+          [
+            Sequelize.literal(`(
+            SELECT COUNT(*)
+            FROM wishlists AS w
+            WHERE w.boardId = wishlist_boards.id
+          )`),
+            "productCount",
+          ],
+        ],
+      },
       order: [["id", "DESC"]],
     });
 
@@ -270,7 +277,7 @@ const getAllWishlistUser = async () => {
       return successResponse(
         statusCode.SUCCESS.OK,
         "Success!",
-        usersWithBoards
+        boardsWithProducts
       );
     }
   } catch (err) {
