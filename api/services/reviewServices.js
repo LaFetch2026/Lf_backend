@@ -1,6 +1,8 @@
 const { statusCode } = require("../utils/statusCode");
 const { successResponse, rejectResponse } = require("../utils/response");
 const reviews = require("../models/reviewsModel");
+const users = require("../models/userModel");
+const productVariants = require("../models/productVariantModel");
 
 const addReviewUser = async (payload) => {
   try {
@@ -20,8 +22,8 @@ const addReviewUser = async (payload) => {
     } else {
       const data = {
         userId: payload?.userId,
-        orderId: payload?.orderId,
-        productId: payload?.productId,
+        orderItemId: payload?.orderItemId,
+        variantId: payload?.variantId,
         rating: payload?.rating,
         comment: payload?.comment,
       };
@@ -43,10 +45,18 @@ const addReviewUser = async (payload) => {
 const getReviewsUser = async (query) => {
   try {
     if (query?.productId) {
-      const isReviewExist = await reviews.findOne({
-        where: {
-          productId: query.productId,
-        },
+      const isReviewExist = await reviews.findAll({
+        include: [
+          {
+            model: users,
+            // attributes: ["id"],
+          },
+          {
+            model: productVariants,
+            // attributes: ["id"],
+            where: { productId: query.productId }, // filter reviews by variant's productId
+          },
+        ],
       });
       return successResponse(statusCode.SUCCESS.OK, "Success!", isReviewExist);
     } else {
