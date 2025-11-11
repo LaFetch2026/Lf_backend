@@ -1046,7 +1046,19 @@ const orderHistoryAdminUser = async (query) => {
         where: {
           status: query?.order,
         },
-        include: [{ model: orders }, { model: products }],
+        include: [
+          {
+            model: orders,
+            include: [
+              {
+                model: payments,
+              },
+            ],
+          },
+          {
+            model: products,
+          },
+        ],
         order: [["createdAt", "DESC"]],
       });
     }
