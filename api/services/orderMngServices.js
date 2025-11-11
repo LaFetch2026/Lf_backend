@@ -1051,7 +1051,7 @@ const orderHistoryAdminUser = async (query) => {
             model: orders,
             include: [
               {
-                model: payments,
+                model: payments, // works now
               },
             ],
           },
