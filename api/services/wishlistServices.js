@@ -6,6 +6,7 @@ const products = require("../models/productsModel");
 const wishlistBoards = require("../models/wishlistBoardsModel");
 const users = require("../models/userModel");
 const { sequelize } = require("../db/dbConfig");
+const { Sequelize } = require("sequelize");
 
 const getWishlistBoardsUser = async (params) => {
   try {
@@ -243,18 +244,29 @@ const removeFromWishlistUser = async (payload) => {
 
 const getAllWishlistUser = async () => {
   try {
-    const usersWithBoards = await users.findAll({
+    const boardsWithProducts = await wishlistBoards.findAll({
       include: [
         {
-          model: wishlistBoards,
-          required: true,
-          attributes: [], // exclude board data from the final output
+          model: wishlist,
+          include: [
+            {
+              model: products,
+              // attributes: ["id", "title", "price", "image"], // adjust as needed
+            },
+          ],
         },
       ],
-      attributes: ["id", "fullName", "email", "isActive", "roleId"],
+      attributes: [
+        "id",
+        "name",
+        "userId",
+        [Sequelize.fn("COUNT", Sequelize.col("wishlists.id")), "productCount"],
+      ],
+      group: ["wishlist_boards.id"],
+      order: [["id", "DESC"]],
     });
 
-    if (usersWithBoards) {
+    if (boardsWithProducts) {
       return successResponse(
         statusCode.SUCCESS.OK,
         "Success!",
