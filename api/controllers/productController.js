@@ -66,7 +66,8 @@ const updateProduct = async (req, res) => {
 const updateProductStatus = async (req, res) => {
   try {
     const params = req.params;
-    const result = await updateProductStatusUser(params);
+    const query = req.query;
+    const result = await updateProductStatusUser(params, query);
     res.status(result.status).json(result);
   } catch (err) {
     res.status(err?.status).json(err);
@@ -373,5 +374,5 @@ module.exports = {
   getBrandProducts,
   viewProductVariants,
   sortProducts,
-  filterProducts
+  filterProducts,
 };

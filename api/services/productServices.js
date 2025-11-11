@@ -216,7 +216,7 @@ const updateProductUser = async (params, body, reqFiles) => {
   }
 };
 
-const updateProductStatusUser = async (params) => {
+const updateProductStatusUser = async (params, query) => {
   try {
     const isProductExist = await products.findOne({
       where: {
@@ -225,7 +225,7 @@ const updateProductStatusUser = async (params) => {
     });
     if (isProductExist) {
       const data = {
-        status: true,
+        status: query?.status,
         updatedAt: new Date(),
       };
       const result = await isProductExist.update(data);
