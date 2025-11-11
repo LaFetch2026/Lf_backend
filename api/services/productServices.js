@@ -1199,7 +1199,7 @@ const viewProductVariantsUser = async (payload) => {
       where: {
         productId: payload?.productId,
       },
-      attributes: ["id", "title", "sku", "price"],
+      attributes: ["id", "title", "price"],
       include: [
         {
           model: inventories,
