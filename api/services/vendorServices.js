@@ -1,11 +1,18 @@
 const banks = require("../models/bankModel");
 const users = require("../models/userModel");
 const vendors = require("../models/vendorsModel");
-const { generatePassword, encryptText } = require("../utils/commonFunc");
+const {
+  generatePassword,
+  encryptText,
+  sendSESEmail,
+} = require("../utils/commonFunc");
 const { responseMessages } = require("../utils/dataUtils");
 const { successResponse, rejectResponse } = require("../utils/response");
 const { uploadToS3 } = require("../utils/s3Uploader");
 const { statusCode } = require("../utils/statusCode");
+const {
+  vendorOnboardTemplate,
+} = require("../utils/templates/vendorOnboardTemplate");
 
 const onboardVendorUser = async (payload) => {
   try {
@@ -48,6 +55,12 @@ const onboardVendorUser = async (payload) => {
     });
 
     if (createUser) {
+      await sendSESEmail({
+        to: email,
+        subject: "Your Vendor Account Credentials",
+        htmlBody: vendorOnboardTemplate(name, email, password),
+      });
+
       return successResponse(
         statusCode.SUCCESS.OK,
         "Vendor onboarded successfully.",

@@ -1042,19 +1042,19 @@ const orderHistoryAdminUser = async (query) => {
         order: [["requestedAt", "DESC"]],
       });
     } else {
-      // All placed orders
-      result = await orders.findAll({
+      // All other orders
+      result = await order_items.findAll({
         where: {
           status: query?.order,
         },
         include: [
           {
-            model: order_items,
-            include: [
-              {
-                model: products,
-              },
-            ],
+            model: orders,
+          },
+        ],
+        include: [
+          {
+            model: products,
           },
         ],
         order: [["orderedAt", "DESC"]],

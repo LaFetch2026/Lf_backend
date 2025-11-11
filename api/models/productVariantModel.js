@@ -6,7 +6,6 @@ const productVariants = sequelize.define("product_variants", {
   productId: { type: DataTypes.INTEGER, allowNull: false },
   shopifyVariantId: { type: DataTypes.STRING, allowNull: true },
   title: { type: DataTypes.STRING },
-  sku: { type: DataTypes.STRING },
   price: { type: DataTypes.FLOAT },
   selectedOptions: { type: DataTypes.JSONB }, // [{ name: "Color", value: "Red" }]
 });

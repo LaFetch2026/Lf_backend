@@ -80,7 +80,7 @@ const getProductByIdUser = async (params) => {
     if (product) {
       const variants = await productVariants.findAll({
         where: { productId: product.id },
-        include: inventories
+        include: inventories,
       });
       const result = {
         ...product.toJSON(),
@@ -181,7 +181,6 @@ const updateProductUser = async (params, body, reqFiles) => {
             const variantData = {
               productId: result.id,
               title: variantEdge.title,
-              sku: variantEdge.sku,
               price: price,
               selectedOptions: variantEdge.selectedOptions,
             };
@@ -321,7 +320,6 @@ const onboardProductUser = async (body, reqFiles) => {
 
         const variantData = {
           title: variantEdge.title.toUpperCase(),
-          sku: variantEdge.sku,
           price: price,
           selectedOptions: variantEdge.selectedOptions,
           productId: result.id,
@@ -365,7 +363,6 @@ const updateProductVariantUser = async (params, body) => {
     if (isVariantExist) {
       const data = {
         title: body?.title,
-        sku: body?.sku,
         price: body?.price,
         selectedOptions: body?.selectedOptions,
         updatedAt: new Date(),
@@ -450,19 +447,19 @@ const deleteProductUser = async (params) => {
       where: { productId: params?.productId },
       attributes: ["id"], // just need IDs
     });
+    if (variants.length) {
+      const variantIds = variants.map((v) => v.id);
+      // delete inventories for these variants
+      if (variantIds.length > 0) {
+        await inventories.destroy({
+          where: { variantId: variantIds },
+        });
 
-    const variantIds = variants.map((v) => v.id);
-
-    // delete inventories for these variants
-    if (variantIds.length > 0) {
-      await inventories.destroy({
-        where: { variantId: variantIds },
-      });
-
-      // delete the variants themselves
-      await productVariants.destroy({
-        where: { id: variantIds },
-      });
+        // delete the variants themselves
+        await productVariants.destroy({
+          where: { id: variantIds },
+        });
+      }
     }
 
     // delete the product

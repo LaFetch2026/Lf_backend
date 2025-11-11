@@ -110,6 +110,37 @@ const generateOrderID = (type = "RETURN") => {
   return `${prefix}_LF${uniqueSuffix}${randomNum}`;
 };
 
+const { SESClient, SendEmailCommand } = require("@aws-sdk/client-ses");
+
+const sesClient = new SESClient({ region: process.env.AWS_REGION });
+
+const sendSESEmail = async ({ to, subject, htmlBody, textBody }) => {
+  const params = {
+    Source: process.env.FROM_EMAIL,
+    Destination: {
+      ToAddresses: [to],
+    },
+    Message: {
+      Subject: {
+        Data: subject,
+      },
+      Body: {
+        Html: {
+          Data: htmlBody,
+        },
+        Text: {
+          Data: textBody || "",
+        },
+      },
+    },
+  };
+
+  try {
+    const command = new SendEmailCommand(params);
+    await sesClient.send(command);
+  } catch (err) {}
+};
+
 module.exports = {
   getRandomNumber,
   generateToken,
@@ -119,4 +150,5 @@ module.exports = {
   encryptText,
   sendPushNotification,
   generateOrderID,
+  sendSESEmail,
 };

@@ -77,7 +77,6 @@ async function syncShopifyProducts(SHOPIFY_API_URL, ACCESS_TOKEN) {
 
           let variantData = {
             title: variant.title,
-            sku: variant.sku,
             price: price,
             selectedOptions: variant.selectedOptions,
           };
