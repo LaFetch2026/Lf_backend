@@ -194,6 +194,19 @@ const placeOrderUser = async (payload) => {
                 "breadth",
                 "height",
               ],
+              include: [
+                {
+                  model: brands,
+                  attributes: ["id", "name"],
+                  include: [
+                    {
+                      model: vendors,
+                      attributes: ["id"], // only vendorId
+                      through: { attributes: [] },
+                    },
+                  ],
+                },
+              ],
             },
           ],
         });
@@ -219,11 +232,14 @@ const placeOrderUser = async (payload) => {
           { where: { id: variant.inventory.id }, transaction }
         );
 
+        const vendorId = variant.product?.brand?.vendors?.[0]?.id || null;
+
         return {
           ...item.toJSON(),
           warehouseId: variant.inventory.warehouse.id,
           pickup_location: variant.inventory.warehouse.name,
           productInfo: variant.product,
+          vendorId,
         };
       })
     );
@@ -260,7 +276,7 @@ const placeOrderUser = async (payload) => {
         {
           orderItemId: item.id,
           brandId: product.brandId,
-          vendorId: product.vendorId,
+          vendorId: item.vendorId,
           totalAmountPaid,
           itemPrice: item.unitPrice,
           deliveryFee,
