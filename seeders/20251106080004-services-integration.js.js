@@ -2,7 +2,7 @@
 
 module.exports = {
   up: async (queryInterface, Sequelize) => {
-    return queryInterface.bulkInsert("users", [
+    return queryInterface.bulkInsert("servicesIntegration", [
       {
         name: "bulkSMS",
         link: "https://www.bulksmsplans.com/v2/",
@@ -39,6 +39,6 @@ module.exports = {
   },
 
   down: async (queryInterface, Sequelize) => {
-    return queryInterface.bulkDelete("users", null, {});
+    return queryInterface.bulkDelete("servicesIntegration", null, {});
   },
 };
