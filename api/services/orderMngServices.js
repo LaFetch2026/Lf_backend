@@ -31,6 +31,11 @@ const CryptoJS = require("crypto-js");
 const Razorpay = require("razorpay");
 const { Op } = require("sequelize");
 
+const razorpay = new Razorpay({
+  key_id: process.env.RAZORPAY_KEY_ID,
+  key_secret: process.env.RAZORPAY_KEY_SECRET,
+});
+
 const initiatePaymentUser = async (payload) => {
   const transaction = await sequelize.transaction();
   try {
@@ -79,11 +84,6 @@ const initiatePaymentUser = async (payload) => {
     }
 
     // Step 3: Create Razorpay order
-    const razorpay = new Razorpay({
-      key_id: process.env.RAZORPAY_KEY_ID,
-      key_secret: process.env.RAZORPAY_KEY_SECRET,
-    });
-
     const rzpOrder = await razorpay.orders.create({
       amount: total * 100, // in paise
       currency: "INR",
@@ -1019,6 +1019,20 @@ const requestCancelUser = async (body) => {
             cancelledAt: new Date(),
           });
         }
+
+        const findPayment = await payments.findOne({
+          where: {
+            orderId: orderItem.order.id,
+          },
+        });
+
+        const refund = await razorpay.payments.refund(
+          findPayment?.providerPaymentId,
+          {
+            amount: findPayment?.amount * 100, // in paise, optional (for partial)
+            speed: "optimum", // or "normal"/"instant"
+          }
+        );
 
         return successResponse(
           statusCode.SUCCESS.OK,
