@@ -329,7 +329,7 @@ const placeOrderUser = async (payload) => {
         order_items: [
           {
             name: item.productInfo?.title,
-            sku: item.productInfo?.sku,
+            sku: item.productInfo?.sku || "laFetch",
             units: item.quantity,
             selling_price: item.unitPrice,
             hsn: item.hsn || "",
@@ -524,7 +524,7 @@ const requestReturnUser = async (body) => {
         shipping_phone: Number(findWarehouse?.warehouse?.contactNo) || "",
         order_items: [
           {
-            sku: orderItem?.product?.sku,
+            sku: orderItem?.product?.sku || "laFetch",
             name: orderItem?.product?.title,
             units: orderItem?.quantity,
             selling_price: orderItem?.product?.basePrice,
@@ -538,10 +538,10 @@ const requestReturnUser = async (body) => {
         payment_method: "PREPAID",
         total_discount: "0",
         sub_total: orderItem?.product?.basePrice,
-        length: orderItem?.product?.length,
-        breadth: orderItem?.product?.breadth,
-        height: orderItem?.product?.height,
-        weight: orderItem?.product?.weight,
+        length: orderItem?.product?.length || 10,
+        breadth: orderItem?.product?.breadth || 10,
+        height: orderItem?.product?.height || 5,
+        weight: orderItem?.product?.weight || 0.5,
       };
 
       const shiprocketOrderRes = await returnShiprocketOrder(
