@@ -239,6 +239,42 @@ const placeOrderUser = async (payload) => {
       { where: { orderId }, transaction }
     );
 
+    // === Create Financial Ledger Entries ===
+    for (const item of itemsWithWarehouse) {
+      const product = item.productInfo;
+
+      // Example commission and tax logic
+      const commissionRate = 10; // 10% platform commission
+      const commissionEarned =
+        (item.unitPrice * item.quantity * commissionRate) / 100;
+      const taxes = item.unitPrice * item.quantity * 0.18; // e.g., 18% GST
+      const deliveryFee = 0; // You can compute from order or config
+      const convenienceFee = 0;
+
+      const totalAmountPaid =
+        parseFloat(item.unitPrice * item.quantity) + taxes;
+      const netPayableToVendor =
+        totalAmountPaid - commissionEarned - convenienceFee - deliveryFee;
+
+      await financialLedger.create(
+        {
+          orderItemId: item.id,
+          brandId: product.brandId,
+          vendorId: product.vendorId,
+          totalAmountPaid,
+          itemPrice: item.unitPrice,
+          deliveryFee,
+          convenienceFee,
+          taxes,
+          commissionRate,
+          commissionEarned,
+          netPayableToVendor,
+          settlementStatus: "pending",
+        },
+        { transaction }
+      );
+    }
+
     await transaction.commit();
 
     // Create Shiprocket order
