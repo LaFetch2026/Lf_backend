@@ -2,7 +2,7 @@
 
 module.exports = {
   up: async (queryInterface, Sequelize) => {
-    return queryInterface.bulkInsert("services_integration", [
+    return queryInterface.bulkInsert("services_integrations", [
       {
         name: "bulkSMS",
         link: "https://www.bulksmsplans.com/v2/",
