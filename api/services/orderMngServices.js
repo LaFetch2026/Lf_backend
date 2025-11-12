@@ -232,14 +232,11 @@ const placeOrderUser = async (payload) => {
           { where: { id: variant.inventory.id }, transaction }
         );
 
-        const vendorId = variant.product?.brand?.vendors?.[0]?.id || null;
-
         return {
           ...item.toJSON(),
           warehouseId: variant.inventory.warehouse.id,
           pickup_location: variant.inventory.warehouse.name,
           productInfo: variant.product,
-          vendorId,
         };
       })
     );
@@ -275,8 +272,8 @@ const placeOrderUser = async (payload) => {
       await financialLedger.create(
         {
           orderItemId: item.id,
-          brandId: product.brandId,
-          vendorId: item.vendorId,
+          brandId: product.brand?.id,
+          vendorId: product.brand?.vendors[0]?.id,
           totalAmountPaid,
           itemPrice: item.unitPrice,
           deliveryFee,
