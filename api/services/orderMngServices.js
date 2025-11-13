@@ -1020,19 +1020,19 @@ const requestCancelUser = async (body) => {
           });
         }
 
-        const findPayment = await payments.findOne({
-          where: {
-            orderId: orderItem.order.id,
-          },
-        });
+        // const findPayment = await payments.findOne({
+        //   where: {
+        //     orderId: orderItem.order.id,
+        //   },
+        // });
 
-        const refund = await razorpay.payments.refund(
-          findPayment?.providerPaymentId,
-          {
-            amount: findPayment?.amount * 100, // in paise, optional (for partial)
-            speed: "instant", // or "normal"/"instant"
-          }
-        );
+        // const refund = await razorpay.payments.refund(
+        //   findPayment?.providerPaymentId,
+        //   {
+        //     amount: findPayment?.amount * 100, // in paise, optional (for partial)
+        //     speed: "instant", // or "normal"/"instant"
+        //   }
+        // );
 
         return successResponse(
           statusCode.SUCCESS.OK,
