@@ -1026,13 +1026,37 @@ const requestCancelUser = async (body) => {
           },
         });
 
-        const refund = await razorpay.payments.refund(
-          findPayment?.providerPaymentId,
-          {
-            amount: findPayment?.amount * 100, // in paise, optional (for partial)
-            speed: "optimum", // or "normal"/"instant"
+        if (findPayment?.providerPaymentId) {
+          const paymentDetails = await razorpay.payments.fetch(
+            findPayment.providerPaymentId
+          );
+
+          if (paymentDetails.status === "captured") {
+            const refund = await razorpay.payments.refund(
+              findPayment.providerPaymentId,
+              {
+                amount: paymentDetails.amount, // full refund
+                speed: "optimum",
+              }
+            );
+            // console.log("Refund successful:", refund);
+            return successResponse(
+              statusCode.SUCCESS.OK,
+              "Refund successful:",
+              refund
+            );
+          } else {
+            return rejectResponse(
+              statusCode.CLIENT_ERROR.BAD_REQUEST,
+              "Payment not captured yet, refund not possible."
+            );
           }
-        );
+        } else {
+          return rejectResponse(
+            statusCode.CLIENT_ERROR.BAD_REQUEST,
+            "No valid providerPaymentId found for this order."
+          );
+        }
 
         return successResponse(
           statusCode.SUCCESS.OK,
