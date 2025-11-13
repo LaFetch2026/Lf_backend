@@ -1024,7 +1024,7 @@ const requestCancelUser = async (body) => {
           where: { orderId: orderItem.order.id },
         });
 
-        if (findPayment?.providerPaymentId) {
+        if (findPayment && findPayment?.providerPaymentId) {
           const paymentDetails = await razorpay.payments.fetch(
             findPayment.providerPaymentId
           );
@@ -1034,7 +1034,7 @@ const requestCancelUser = async (body) => {
               findPayment.providerPaymentId,
               {
                 amount: paymentDetails.amount, // full refund
-                speed: "optimum",
+                // speed: "optimum",
               }
             );
             // console.log("Refund successful:", refund);
