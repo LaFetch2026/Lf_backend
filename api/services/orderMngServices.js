@@ -1021,9 +1021,7 @@ const requestCancelUser = async (body) => {
         }
 
         const findPayment = await payments.findOne({
-          where: {
-            orderId: orderItem.order.id,
-          },
+          where: { orderId: orderItem.order.id },
         });
 
         if (findPayment?.providerPaymentId) {
@@ -1057,12 +1055,6 @@ const requestCancelUser = async (body) => {
             "No valid providerPaymentId found for this order."
           );
         }
-
-        return successResponse(
-          statusCode.SUCCESS.OK,
-          "Order cancelled successfully!",
-          orderItem.order
-        );
       }
     } else {
       return rejectResponse(
