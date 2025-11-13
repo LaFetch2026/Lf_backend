@@ -1279,6 +1279,7 @@ const getFinancialLedgersUser = async () => {
   try {
     const result = await financialLedger.findAll({
       attributes: [
+        "id",
         "totalAmountPaid",
         "itemPrice",
         "deliveryFee",
@@ -1306,6 +1307,10 @@ const getFinancialLedgersUser = async () => {
           include: [
             { model: users, attributes: ["fullName", "email", "phone"] },
           ],
+        },
+        {
+          model: brands,
+          attributes: ["name"],
         },
       ],
     });
