@@ -1065,7 +1065,10 @@ const requestCancelUser = async (body) => {
   } catch (err) {
     return rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.response?.data
+      err?.response?.data?.error?.description ||
+        err?.response?.data ||
+        err?.message ||
+        "Unexpected error during order cancellation."
     );
   }
 };
