@@ -1030,7 +1030,7 @@ const requestCancelUser = async (body) => {
           findPayment?.providerPaymentId,
           {
             amount: findPayment?.amount * 100, // in paise, optional (for partial)
-            speed: "optimum", // or "normal"/"instant"
+            speed: "instant", // or "normal"/"instant"
           }
         );
 
@@ -1258,7 +1258,38 @@ const checkServiceAvailabilityUser = async (body) => {
 
 const getFinancialLedgersUser = async () => {
   try {
-    const result = await financialLedger.findAll();
+    const result = await financialLedger.findAll({
+      attributes: [
+        "totalAmountPaid",
+        "itemPrice",
+        "deliveryFee",
+        "convenienceFee",
+        "taxes",
+        "commissionRate",
+        "commissionEarned",
+        "netPayableToVendor",
+        "settlementStatus",
+        "settlementId",
+      ],
+      include: [
+        {
+          model: order_items,
+
+          include: [
+            {
+              model: orders,
+            },
+          ],
+        },
+        {
+          model: vendors,
+          attributes: ["id", "businessEmail"],
+          include: [
+            { model: users, attributes: ["fullName", "email", "phone"] },
+          ],
+        },
+      ],
+    });
 
     return successResponse(
       statusCode.SUCCESS.OK,
