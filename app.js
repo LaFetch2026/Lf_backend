@@ -9,6 +9,11 @@ const cron = require("node-cron");
 const { testConnection } = require("./api/db/dbConfig");
 const { syncShopifyProducts } = require("./api/shopify/shopifyDBSync");
 const { allowedOrigins } = require("./api/utils/dataUtils");
+const order_items = require("./api/models/orderItemsModel");
+const { Op } = require("sequelize");
+const {
+  updateTrackingForOrderItem,
+} = require("./api/services/orderMngServices");
 testConnection();
 
 app.use(bodyParser.json());
@@ -37,6 +42,16 @@ cron.schedule("* * * * *", async () => {
     console.log(`Task running at ${new Date().toISOString()}`);
     // const result = await syncShopifyProducts();
     // console.log('Sync completed:', result);
+
+    const items = await order_items.findAll({
+      where: {
+        shiprocketShipmentId: { [Op.ne]: null },
+      },
+    });
+
+    for (const item of items) {
+      await updateTrackingForOrderItem(item);
+    }
   } catch (error) {
     console.error("Error during sync:", error);
   }

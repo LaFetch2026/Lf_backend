@@ -29,7 +29,7 @@ const { generateOrderID } = require("../utils/commonFunc");
 const { returnReason } = require("../utils/dataUtils");
 const CryptoJS = require("crypto-js");
 const Razorpay = require("razorpay");
-const { Op } = require("sequelize");
+const { default: axios } = require("axios");
 
 const razorpay = new Razorpay({
   key_id: process.env.RAZORPAY_KEY_ID,
@@ -58,7 +58,6 @@ const initiatePaymentUser = async (payload) => {
         shippingAddressId,
         totalMRP,
         couponDiscount,
-        shippingCost,
         tax,
         total,
         status: "pending",
@@ -1300,6 +1299,53 @@ const getSettlementsUser = async () => {
   }
 };
 
+async function updateTrackingForOrderItem(item) {
+  try {
+    const loginRes = await authenticateShiprocket();
+
+    const shipmentId = item.shiprocketShipmentId;
+
+    const response = await axios.get(
+      `https://apiv2.shiprocket.in/v1/external/courier/track/shipment/${shipmentId}`,
+      {
+        headers: {
+          Authorization: `Bearer ${loginRes.token}`,
+        },
+      }
+    );
+
+    const trackingData =  response.data?.tracking_data;;
+
+    if (!trackingData) {
+      console.log(`No tracking data for shipment ${shipmentId}`);
+      return;
+    }
+
+    // Extract data
+    const awb = trackingData.shipment_track?.[0]?.awb_code || null;
+    const courierName = trackingData.shipment_track?.[0]?.courier_name || null;
+    const shipmentStatus = trackingData.shipment_status || null;
+    const status = trackingData.shipment_track[0]?.current_status || null;
+    const trackURL = trackingData.track_url || null;
+
+    // Update DB
+    await item.update({
+      shiprocketAwbCode: awb,
+      shiprocketCourierName: courierName,
+      shiprocketShipmentStatus: shipmentStatus,
+      status,
+      trackURL,
+    });
+
+    console.log(`Updated shipment ${shipmentId}`);
+  } catch (err) {
+    console.error(
+      `Error updating shipment ${item.shiprocketShipmentId}:`,
+      err.response?.data || err.message
+    );
+  }
+}
+
 module.exports = {
   placeOrderUser,
   orderHistoryUser,
@@ -1314,4 +1360,5 @@ module.exports = {
   getSettlementsUser,
   checkServiceAvailabilityUser,
   initiatePaymentUser,
+  updateTrackingForOrderItem,
 };

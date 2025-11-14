@@ -15,6 +15,11 @@ const order_items = sequelize.define("order_items", {
   unitPrice: { type: DataTypes.DECIMAL(10, 2), allowNull: false },
   discount: { type: DataTypes.DECIMAL(10, 2), defaultValue: 0 },
   tax: { type: DataTypes.DECIMAL(10, 2), defaultValue: 0 },
+  shippingCost: {
+    type: DataTypes.DECIMAL(10, 2),
+    defaultValue: 0,
+    allowNull: true,
+  },
   total: { type: DataTypes.DECIMAL(10, 2), allowNull: false },
 
   // Item-level status
@@ -32,6 +37,7 @@ const order_items = sequelize.define("order_items", {
     type: DataTypes.INTEGER,
     allowNull: true,
   },
+  trackURL: { type: DataTypes.STRING, allowNull: true },
 
   // Refunds
   razorpayRefundId: { type: DataTypes.STRING, allowNull: true },
