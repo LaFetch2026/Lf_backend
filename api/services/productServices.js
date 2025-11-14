@@ -22,6 +22,7 @@ const getProductsUser = async (query) => {
   try {
     const genderParam = Number(query.gender);
     const catId = Number(query.catId);
+    const subCatId = Number(query.subCatId);
     const status = Number(query?.status);
 
     const whereClause = {
@@ -33,6 +34,9 @@ const getProductsUser = async (query) => {
     }
     if (catId) {
       whereClause.catId = catId;
+    }
+    if (subCatId) {
+      whereClause.subCatId = subCatId;
     }
 
     const includeClause = [];
