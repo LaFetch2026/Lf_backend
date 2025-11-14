@@ -37,7 +37,7 @@ const corsOptions = {
 app.use(cors(corsOptions));
 app.use("/api", routes);
 
-cron.schedule("* * * * *", async () => {
+cron.schedule("0 */6 * * *", async () => {
   try {
     console.log(`Task running at ${new Date().toISOString()}`);
     // const result = await syncShopifyProducts();
