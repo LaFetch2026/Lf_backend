@@ -19,18 +19,23 @@ const order_items = sequelize.define("order_items", {
 
   // Item-level status
   status: {
-    type: DataTypes.ENUM(
-      "pending",
-      "placed",
-      "confirmed",
-      "shipped",
-      "delivered",
-      "cancelled",
-      "returned",
-      "exchanged"
-    ),
+    type: DataTypes.STRING,
     defaultValue: "pending",
   },
+
+  // Shiprocket fields
+  shiprocketOrderId: { type: DataTypes.STRING, allowNull: true },
+  shiprocketShipmentId: { type: DataTypes.STRING, allowNull: true },
+  shiprocketAwbCode: { type: DataTypes.STRING, allowNull: true },
+  shiprocketCourierName: { type: DataTypes.STRING, allowNull: true },
+  shiprocketShipmentStatus: {
+    type: DataTypes.INTEGER,
+    allowNull: true,
+  },
+
+  // Refunds
+  razorpayRefundId: { type: DataTypes.STRING, allowNull: true },
+  razorpayRefundResponse: { type: DataTypes.JSON, allowNull: true },
 
   // Cancellation / Return Tracking
   cancelledAt: { type: DataTypes.DATE, allowNull: true },

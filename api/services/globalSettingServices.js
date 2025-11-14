@@ -26,11 +26,13 @@ const updateAdminSettingsUser = async (payload) => {
         "Global settings not found"
       );
     } else {
-      const { quickDeliveryEnabled, defaultOperatingHours } = payload;
+      const { quickDeliveryEnabled, defaultOperatingHours, gstPercent } =
+        payload;
 
       const data = {
         quickDeliveryEnabled,
         defaultOperatingHours,
+        gstPercent,
       };
       const result = await settings.update(data);
       return successResponse(statusCode.SUCCESS.OK, "Success!", result);
@@ -119,8 +121,7 @@ const updateFeesGlobalUser = async (payload) => {
         scope: payload?.scope,
         brandId: payload?.brandId,
         convenienceFeeType: payload?.convenienceFeeType,
-        convenienceFeeValue: payload?.convenienceFeeValue,
-        gstPercent: payload?.gstPercent,
+        commission: payload?.commission,
         deliveryBaseFee: payload?.deliveryBaseFee,
         deliveryPerKm: payload?.deliveryPerKm,
         freeDeliveryThreshold: payload?.freeDeliveryThreshold,

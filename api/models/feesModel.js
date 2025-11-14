@@ -14,8 +14,8 @@ const fees = sequelize.define("fees", {
     type: DataTypes.ENUM("fixed", "percentage"),
     defaultValue: "fixed",
   },
-  convenienceFeeValue: { type: DataTypes.DECIMAL(10, 2), defaultValue: 0 },
-  gstPercent: { type: DataTypes.DECIMAL(5, 2), defaultValue: 0 },
+  commission: { type: DataTypes.DECIMAL(10, 2), defaultValue: 0 },
+  
   deliveryBaseFee: { type: DataTypes.DECIMAL(10, 2), defaultValue: 0 },
   deliveryPerKm: { type: DataTypes.DECIMAL(10, 2), defaultValue: 0 },
   freeDeliveryThreshold: {

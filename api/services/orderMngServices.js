@@ -348,12 +348,12 @@ const placeOrderUser = async (payload) => {
     }
 
     if (shiprocketOrderRes?.order_id && shiprocketOrderRes?.shipment_id) {
-      await orders.update(
+      await order_items.update(
         {
           shiprocketOrderId: shiprocketOrderRes.order_id,
           shiprocketShipmentId: shiprocketOrderRes.shipment_id,
         },
-        { where: { id: orderId } }
+        { where: { orderId } }
       );
 
       return successResponse(
@@ -574,20 +574,6 @@ const requestReturnUser = async (body) => {
             });
           }
         }
-      }
-
-      const remainingNonReturnedItems = await order_items.count({
-        where: {
-          orderId: orderItem.orderId,
-          status: { [Op.not]: "returned" },
-        },
-      });
-
-      if (remainingNonReturnedItems === 0) {
-        await orderItem.order.update({
-          status: "returned",
-          updatedAt: new Date(),
-        });
       }
 
       // 4. Send response
@@ -883,20 +869,6 @@ const requestExchangeUser = async (body) => {
           }
         }
 
-        const remainingNonExchangedItems = await order_items.count({
-          where: {
-            orderId: orderItem.orderId,
-            status: { [Op.not]: "exchanged" },
-          },
-        });
-
-        if (remainingNonExchangedItems === 0) {
-          await orderItem.order.update({
-            status: "exchanged",
-            updatedAt: new Date(),
-          });
-        }
-
         return successResponse(
           statusCode.SUCCESS.CREATED,
           "Exchange request submitted successfully!",
@@ -970,10 +942,7 @@ const requestCancelUser = async (body) => {
       );
     }
 
-    if (
-      ["placed", "confirmed"].includes(orderItem.status) ||
-      ["placed", "confirmed"].includes(orderItem.order.status)
-    ) {
+    if (["placed", "confirmed"].includes(orderItem.status)) {
       await orderItem.update({
         status: "cancelled",
         cancelledAt: new Date(),
@@ -1005,20 +974,6 @@ const requestCancelUser = async (body) => {
         };
 
         await cancelShiprocketOrder(cancelPayload, shiprocketToken);
-
-        const remainingActiveItems = await order_items.count({
-          where: {
-            orderId: orderItem.orderId,
-            status: { [Op.not]: "cancelled" },
-          },
-        });
-
-        if (remainingActiveItems === 0) {
-          await orderItem.order.update({
-            status: "cancelled",
-            cancelledAt: new Date(),
-          });
-        }
 
         const findPayment = await payments.findOne({
           where: { orderId: orderItem.order.id },

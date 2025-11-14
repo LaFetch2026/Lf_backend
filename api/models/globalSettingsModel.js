@@ -11,6 +11,7 @@ const globalSettings = sequelize.define("global_settings", {
     allowNull: false,
     defaultValue: {},
   },
+  gstPercent: { type: DataTypes.DECIMAL(5, 2), defaultValue: 0 },
 });
 
 // sequelize
