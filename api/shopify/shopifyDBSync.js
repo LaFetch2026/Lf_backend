@@ -7,118 +7,135 @@ const inventories = require("../models/inventoriesModel");
 
 async function syncShopifyProducts(SHOPIFY_API_URL, ACCESS_TOKEN) {
   try {
-    const result = await callShopifyGraphQL(SHOPIFY_API_URL, ACCESS_TOKEN);
-    if (result?.edges) {
-      const productsDataResult = result?.edges || [];
+    const allProducts = await callShopifyGraphQL(SHOPIFY_API_URL, ACCESS_TOKEN);
 
-      for (const edge of productsDataResult) {
-        const node = edge.node;
-        let productRecord = await products.findOne({
-          where: { shopifyProductId: node.id },
+    if (!Array.isArray(allProducts)) {
+      return rejectResponse(statusCode.CLIENT_ERROR.CONFLICT, allProducts);
+    }
+
+    // Loop through every product node
+    for (const node of allProducts) {
+      let productRecord = await products.findOne({
+        where: { shopifyProductId: node.id },
+      });
+
+      const genderLabels =
+        node.metafield?.references?.edges?.map(
+          (e) => e.node.fields.find((f) => f.key === "label")?.value
+        ) || [];
+
+      const colorOptions =
+        node.options.find((opt) => opt.name === "Color")?.values || [];
+
+      const fabricOptions =
+        node.options.find((opt) => opt.name === "Fabric")?.values || [];
+
+      const firstVariant = node.variants.edges[0]?.node;
+
+      const baseProductPayload = {
+        type: node.productType,
+        title: node.title,
+        description: node.description,
+        tags: node.tags || [],
+        publishedAt:
+          node.publishedAt || new Date().toISOString().split(".")[0] + "Z",
+        imageUrls: node.images?.edges?.map((img) => img.node.originalSrc) || [],
+
+        shopifyProductId: node.id,
+        shopifyHandle: node.handle,
+        shopifyCreatedAt: node.createdAt,
+        shopifyUpdatedAt: node.updatedAt,
+
+        // Pricing
+        mrp: firstVariant?.compareAtPrice || 1500,
+        manufacturingAmount: firstVariant?.compareAtPrice || 1500,
+        netAmount: firstVariant?.price || 1500,
+
+        // SEO
+        seoTitle: node.seo?.title || null,
+        seoDescription: node.seo?.description || null,
+
+        // Metafields
+        targetGenders: genderLabels,
+        fabrics: fabricOptions,
+        colorPatterns: colorOptions,
+
+        addedFrom: "shopify",
+        hasCOD: true,
+        hasExchange: true,
+        exchangeDays: 2,
+      };
+
+      if (!productRecord) {
+        productRecord = await products.create(baseProductPayload);
+      } else {
+        await productRecord.update(baseProductPayload);
+      }
+
+      // ---------------------------------
+      // VARIANTS + INVENTORY
+      // ---------------------------------
+      let lowestPrice = Number.POSITIVE_INFINITY;
+
+      for (const variantEdge of node.variants.edges) {
+        const variant = variantEdge.node;
+        const price = parseFloat(variant.price);
+
+        if (!isNaN(price) && price < lowestPrice) {
+          lowestPrice = price;
+        }
+
+        let existingVariant = await productVariants.findOne({
+          where: { shopifyVariantId: variant.id },
         });
 
-        if (!productRecord) {
-          const genderLabels =
-            node.metafield?.references?.edges?.map(
-              (e) => e.node.fields.find((f) => f.key === "label")?.value
-            ) || [];
+        const variantPayload = {
+          title: variant.title,
+          price: price,
+          selectedOptions: variant.selectedOptions,
+        };
 
-          const colorOptions =
-            node.options.find((opt) => opt.name === "Color")?.values || [];
-          const fabricOptions =
-            node.options.find((opt) => opt.name === "Fabric")?.values || [];
-
-          const productPayload = {
-            type: node.productType,
-            title: node.title,
-            description: node.description,
-            tags: node.tags || [],
-            publishedAt:
-              node.publishedAt || new Date().toISOString().split(".")[0] + "Z",
-            imageUrls:
-              node.images?.edges?.map((img) => img.node.originalSrc) || [],
-
-            shopifyProductId: node.id,
-            shopifyHandle: node.handle,
-            shopifyCreatedAt: node.createdAt,
-            shopifyUpdatedAt: node.updatedAt,
-
-            mrp: 499,
-
-            seoTitle: node.seo?.title || null,
-            seoDescription: node.seo?.description || null,
-
-            targetGenders: genderLabels,
-            fabrics: fabricOptions,
-            colorPatterns: colorOptions,
-            addedFrom: "shopify",
-            hasCOD: true,
-            hasExchange: true,
-            exchangeDays: 2,
-            manufacturingAmount: 10.6,
-            netAmount: 9.0,
-          };
-          productRecord = await products.create(productPayload);
+        if (!existingVariant) {
+          existingVariant = await productVariants.create({
+            ...variantPayload,
+            productId: productRecord.id,
+            shopifyVariantId: variant.id,
+          });
+        } else {
+          await existingVariant.update(variantPayload);
         }
 
-        let lowestPrice = Number.POSITIVE_INFINITY;
+        // --------------------
+        // INVENTORY UPSERT
+        // --------------------
+        let existingInventory = await inventories.findOne({
+          where: { variantId: existingVariant.id },
+        });
 
-        for (const variantEdge of node.variants.edges) {
-          const variant = variantEdge.node;
-          const price = parseFloat(variant.price);
+        const inventoryPayload = {
+          availableStock: variant.inventoryQuantity,
+          lastSyncedAt: new Date(),
+        };
 
-          if (price && price < lowestPrice) {
-            lowestPrice = price;
-          }
-
-          let existingVariant = await productVariants.findOne({
-            where: { shopifyVariantId: variant.id },
+        if (!existingInventory) {
+          await inventories.create({
+            variantId: existingVariant.id,
+            ...inventoryPayload,
           });
-
-          let variantData = {
-            title: variant.title,
-            price: price,
-            selectedOptions: variant.selectedOptions,
-          };
-
-          if (!existingVariant) {
-            existingVariant = await productVariants.create({
-              ...variantData,
-              productId: productRecord.id,
-              shopifyVariantId: variant.id,
-            });
-          } else {
-            await existingVariant.update(variantData);
-          }
-
-          // Upsert inventory
-          let existingInventory = await inventories.findOne({
-            where: { variantId: existingVariant.id },
-          });
-
-          let inventoryData = {
-            availableStock: variant.inventoryQuantity,
-            lastSyncedAt: new Date(),
-          };
-
-          if (!existingInventory) {
-            await inventories.create({
-              variantId: existingVariant.id,
-              ...inventoryData,
-            });
-          } else {
-            await existingInventory.update(inventoryData);
-          }
-        }
-
-        if (lowestPrice !== Number.POSITIVE_INFINITY) {
-          await productRecord.update({ basePrice: lowestPrice });
+        } else {
+          await existingInventory.update(inventoryPayload);
         }
       }
-      return successResponse(statusCode.SUCCESS.OK, "Product Sync success!");
-    } else {
-      return rejectResponse(statusCode.CLIENT_ERROR.CONFLICT, result);
+
+      // ------------------------------
+      // UPDATE LOWEST BASE PRICE
+      // ------------------------------
+      if (lowestPrice !== Number.POSITIVE_INFINITY) {
+        await productRecord.update({ basePrice: lowestPrice });
+      }
     }
+
+    return successResponse(statusCode.SUCCESS.OK, "Product sync success!");
   } catch (error) {
     throw rejectResponse(
       statusCode.CLIENT_ERROR.CONFLICT,
