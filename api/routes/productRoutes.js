@@ -33,6 +33,7 @@ const {
   viewProductVariants,
   sortProducts,
   filterProducts,
+  fetchSizeChart,
 } = require("../controllers/productController");
 
 router.get("/products", getProducts);
@@ -79,7 +80,8 @@ router.delete("/banner/:bannerId", isAuthorized, deleteBanner);
 router.post("/sync-products", isAuthorized, syncProducts);
 
 // size charts
-router.get("/product-size-charts", isAuthorized, getSizeCharts);
+router.get("/product-size-charts", getSizeCharts);
+router.get("/fetch-size-chart", fetchSizeChart);
 router.post(
   "/product-size-chart",
   isAuthorized,

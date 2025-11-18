@@ -775,6 +775,26 @@ const getSizeChartsUser = async (vendorID) => {
   }
 };
 
+const fetchSizeChartUser = async (query) => {
+  try {
+    const result = await productSizeCharts.findOne({
+      where: {
+        brandId: query?.brandId,
+        superCatId: query?.superCatId,
+        catId: query?.catId,
+        subCatId: query?.subCatId,
+      },
+    });
+
+    return successResponse(statusCode.SUCCESS.OK, "Success!", result);
+  } catch (err) {
+    throw rejectResponse(
+      statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
+      err?.message
+    );
+  }
+};
+
 const addSizeChartUser = async (payload, reqFiles) => {
   try {
     const isSizeChartExist = await productSizeCharts.findOne({
@@ -794,6 +814,7 @@ const addSizeChartUser = async (payload, reqFiles) => {
         superCatId: payload?.superCatId,
         catId: payload?.catId,
         subCatId: payload?.subCatId,
+        clothingType: payload?.clothingType,
         sizeChartData: payload?.sizeChartData,
       };
       if (Object.keys(reqFiles).length) {
@@ -851,6 +872,7 @@ const updateSizeChartUser = async (params, payload, reqFiles) => {
         superCatId: payload?.superCatId,
         catId: payload?.catId,
         subCatId: payload?.subCatId,
+        clothingType: payload?.clothingType,
         sizeChartData: payload?.sizeChartData,
       };
       if (Object.keys(reqFiles).length) {
@@ -1376,4 +1398,5 @@ module.exports = {
   viewProductVariantsUser,
   sortProductsUser,
   filterProductsUser,
+  fetchSizeChartUser,
 };

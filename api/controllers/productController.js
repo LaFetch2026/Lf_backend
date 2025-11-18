@@ -29,6 +29,7 @@ const {
   viewProductVariantsUser,
   sortProductsUser,
   filterProductsUser,
+  fetchSizeChartUser,
 } = require("../services/productServices");
 
 const getProducts = async (req, res) => {
@@ -183,6 +184,16 @@ const getSizeCharts = async (req, res) => {
   try {
     const vendorID = req.user.vendorID;
     const result = await getSizeChartsUser(vendorID);
+    res.status(result.status).json(result);
+  } catch (err) {
+    res.status(err?.status).json(err);
+  }
+};
+
+const fetchSizeChart = async (req, res) => {
+  try {
+    const query = req.query;
+    const result = await fetchSizeChartUser(query);
     res.status(result.status).json(result);
   } catch (err) {
     res.status(err?.status).json(err);
@@ -375,4 +386,5 @@ module.exports = {
   viewProductVariants,
   sortProducts,
   filterProducts,
+  fetchSizeChart
 };
