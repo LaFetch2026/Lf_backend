@@ -1,4 +1,5 @@
 const category = require("../models/categoryModel");
+const products = require("../models/productsModel");
 const { successResponse, rejectResponse } = require("../utils/response");
 const { uploadToS3 } = require("../utils/s3Uploader");
 const { statusCode } = require("../utils/statusCode");
@@ -213,6 +214,68 @@ const getCategoryHierarchyUser = async () => {
   }
 };
 
+const subCategoryProductsUser = async (query) => {
+  try {
+    const { catId } = query;
+
+    if (!catId) {
+      throw new Error("catId is required");
+    }
+
+    // Fetch all categories
+    const allCategories = await category.findAll({ raw: true });
+
+    // Create a lookup map
+    const categoryMap = {};
+    allCategories.forEach((cat) => {
+      categoryMap[cat.id] = { ...cat, children: [] };
+    });
+    
+    // Build hierarchy
+    allCategories.forEach((cat) => {
+      if (cat.parentId && categoryMap[cat.parentId]) {
+        categoryMap[cat.parentId].children.push(categoryMap[cat.id]);
+      }
+    });
+    
+    // Recursive function to get all child category IDs
+    const getAllSubCategoryIds = (parentId) => {
+      let ids = [parentId];
+      const node = categoryMap[parentId];
+      if (!node) return ids;
+
+      for (const child of node.children) {
+        ids = ids.concat(getAllSubCategoryIds(child.id));
+      }
+      return ids;
+    };
+
+    const allCatIds = getAllSubCategoryIds(Number(catId)); // includes root also
+
+
+    // Fetch all products under these categories
+    const allProducts = await products.findAll({
+      where: {
+        catId: allCatIds, // all sub category ids
+      },
+ 
+      order: [["id", "DESC"]],
+    });
+
+    // Return the category tree + products
+    return successResponse(statusCode.SUCCESS.OK, "Success!", {
+      categoryTree: categoryMap[catId],
+      products: allProducts,
+    });
+
+  } catch (err) {
+    throw rejectResponse(
+      statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
+      err?.message
+    );
+  }
+};
+
 module.exports = {
   getCategoriesUser,
   getCategoryByIdUser,
@@ -220,4 +283,5 @@ module.exports = {
   updateCategoryUser,
   deleteCategoryUser,
   getCategoryHierarchyUser,
+  subCategoryProductsUser
 };

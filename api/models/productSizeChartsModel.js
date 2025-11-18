@@ -32,6 +32,10 @@ const productSizeCharts = sequelize.define("product_size_charts", {
     type: DataTypes.BOOLEAN,
     defaultValue: true,
   },
+  clothingType: {
+    type: DataTypes.STRING,
+    allowNull: true,
+  },
 });
 
 productSizeCharts.belongsTo(brands, { foreignKey: "brandId" });

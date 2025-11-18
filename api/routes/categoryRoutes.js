@@ -8,6 +8,7 @@ const {
   deleteCategory,
   getCategoryById,
   getCategoryHierarchy,
+  subCategoryProducts,
 } = require("../controllers/categoryController");
 const { isAuthorized } = require("../middleware/authMiddleware");
 
@@ -27,5 +28,6 @@ router.put(
 );
 router.delete("/category/:categoryId", isAuthorized, deleteCategory);
 router.get("/category-hierarchy", getCategoryHierarchy);
+router.get("/sub-category-products", subCategoryProducts);
 
 module.exports = router;
