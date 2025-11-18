@@ -73,7 +73,7 @@ const updateShopifyAccountUser = async (params, body) => {
     if (isAccountExist) {
       const data = {
         vendorId: body?.vendorId,
-        apiURL: body?.apiURL,
+        apiURL: `https://${body?.apiURL}/admin/api/graphql.json`,
         accessToken: body?.accessToken,
       };
       const result = await isAccountExist.update(data);

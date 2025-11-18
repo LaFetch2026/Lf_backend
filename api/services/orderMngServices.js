@@ -196,7 +196,7 @@ const placeOrderUser = async (payload) => {
               include: [
                 {
                   model: brands,
-                  attributes: ["id", "name"],
+                  attributes: ["id", "name", "commission"],
                   include: [
                     {
                       model: vendors,
@@ -255,8 +255,8 @@ const placeOrderUser = async (payload) => {
     for (const item of itemsWithWarehouse) {
       const product = item.productInfo;
 
-      // Example commission and tax logic
-      const commissionRate = 10; // 10% platform commission
+      // commission and tax logic
+      const commissionRate = product.brand?.commission; // 10% platform commission
       const commissionEarned =
         (item.unitPrice * item.quantity * commissionRate) / 100;
       const taxes = item.unitPrice * item.quantity * 0.18; // e.g., 18% GST
@@ -1267,6 +1267,7 @@ const getFinancialLedgersUser = async () => {
           attributes: ["name"],
         },
       ],
+      order: [["id", "DESC"]],
     });
 
     return successResponse(
@@ -1314,7 +1315,7 @@ async function updateTrackingForOrderItem(item) {
       }
     );
 
-    const trackingData =  response.data?.tracking_data;;
+    const trackingData = response.data?.tracking_data;
 
     if (!trackingData) {
       console.log(`No tracking data for shipment ${shipmentId}`);
