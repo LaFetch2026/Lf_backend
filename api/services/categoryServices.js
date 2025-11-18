@@ -217,57 +217,58 @@ const getCategoryHierarchyUser = async () => {
 const subCategoryProductsUser = async (query) => {
   try {
     const { catId } = query;
-
-    if (!catId) {
-      throw new Error("catId is required");
-    }
+    if (!catId) throw new Error("catId is required");
 
     // Fetch all categories
     const allCategories = await category.findAll({ raw: true });
 
-    // Create a lookup map
+    // Build map
     const categoryMap = {};
     allCategories.forEach((cat) => {
-      categoryMap[cat.id] = { ...cat, children: [] };
+      categoryMap[cat.id] = { ...cat, children: [], products: [] };
     });
-    
+
     // Build hierarchy
     allCategories.forEach((cat) => {
       if (cat.parentId && categoryMap[cat.parentId]) {
         categoryMap[cat.parentId].children.push(categoryMap[cat.id]);
       }
     });
-    
-    // Recursive function to get all child category IDs
+
+    // Get all subcategory IDs recursively
     const getAllSubCategoryIds = (parentId) => {
       let ids = [parentId];
       const node = categoryMap[parentId];
       if (!node) return ids;
-
       for (const child of node.children) {
         ids = ids.concat(getAllSubCategoryIds(child.id));
       }
       return ids;
     };
 
-    const allCatIds = getAllSubCategoryIds(Number(catId)); // includes root also
-
+    const allCatIds = getAllSubCategoryIds(Number(catId));
 
     // Fetch all products under these categories
     const allProducts = await products.findAll({
       where: {
-        catId: allCatIds, // all sub category ids
+        catId: allCatIds, // matches your actual column
       },
- 
-      order: [["id", "DESC"]],
+      raw: true,
     });
 
-    // Return the category tree + products
-    return successResponse(statusCode.SUCCESS.OK, "Success!", {
-      categoryTree: categoryMap[catId],
-      products: allProducts,
+    // Attach products to the correct category node
+    allProducts.forEach((product) => {
+      if (categoryMap[product.catId]) {
+        categoryMap[product.catId].products.push(product);
+      }
     });
 
+    // Return only selected category's tree (with nested products)
+    return successResponse(
+      statusCode.SUCCESS.OK,
+      "Success!",
+      categoryMap[catId]
+    );
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
@@ -283,5 +284,5 @@ module.exports = {
   updateCategoryUser,
   deleteCategoryUser,
   getCategoryHierarchyUser,
-  subCategoryProductsUser
+  subCategoryProductsUser,
 };
