@@ -7,7 +7,7 @@ const {
 
 const getReturnPolicies = async (req, res) => {
   try {
-    const vendorID = req.user.vendorID;
+    const vendorID = req.user?.vendorID;
     const result = await getReturnPoliciesUser(vendorID);
     res.status(result.status).json(result);
   } catch (err) {

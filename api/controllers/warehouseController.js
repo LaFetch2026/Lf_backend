@@ -18,7 +18,7 @@ const addWarehouse = async (req, res) => {
 
 const getWarehouses = async (req, res) => {
   try {
-    const vendorID = req.user.vendorID;
+    const vendorID = req.user?.vendorID;
     const result = await getWarehousesUser(vendorID);
     res.status(result.status).json(result);
   } catch (err) {

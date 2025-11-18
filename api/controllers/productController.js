@@ -182,7 +182,7 @@ const syncProducts = async (req, res) => {
 
 const getSizeCharts = async (req, res) => {
   try {
-    const vendorID = req.user.vendorID;
+    const vendorID = req.user?.vendorID;
     const result = await getSizeChartsUser(vendorID);
     res.status(result.status).json(result);
   } catch (err) {
@@ -256,7 +256,7 @@ const getProductCollections = async (req, res) => {
 const addProductCollection = async (req, res) => {
   try {
     const body = req.body;
-    const vendorID = req.user.vendorID;
+    const vendorID = req.user?.vendorID;
     const result = await addProductCollectionUser(body, vendorID);
     res.status(result.status).json(result);
   } catch (err) {
