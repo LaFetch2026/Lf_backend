@@ -16,6 +16,7 @@ const { sequelize } = require("../db/dbConfig");
 const banner_products = require("../models/bannerProducts");
 const inventories = require("../models/inventoriesModel");
 const vendors = require("../models/vendorsModel");
+const returnPolicies = require("../models/returnPolicyModel");
 
 // products
 const getProductsUser = async (query) => {
@@ -102,9 +103,19 @@ const getProductByIdUser = async (params) => {
         where: { productId: product.id },
         include: inventories,
       });
+
+      const returnPolicy = await returnPolicies.findOne({
+        where: {
+          brandId: product.brandId,
+          isActive: true, // only active policies
+        },
+        attributes: ["id", "name", "description"],
+      });
+
       const result = {
         ...product.toJSON(),
         variants,
+        returnPolicy,
       };
 
       return successResponse(statusCode.SUCCESS.OK, "Success!", result);

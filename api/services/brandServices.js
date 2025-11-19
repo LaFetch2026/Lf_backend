@@ -130,7 +130,7 @@ const brandOnboardUser = async (body, reqFiles) => {
       } else {
         const data = {
           name: body?.name,
-          description: body?.name,
+          description: body?.description,
           businessName: body?.businessName,
           tradeName: body?.tradeName,
           brandEmail: body?.brandEmail,
@@ -287,7 +287,7 @@ const editBrandUser = async (params, body, reqFiles) => {
     } else {
       const data = {
         name: body?.name,
-        description: body?.name,
+        description: body?.description,
         businessName: body?.businessName,
         tradeName: body?.tradeName,
         brandEmail: body?.brandEmail,
