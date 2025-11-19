@@ -47,9 +47,9 @@ async function syncShopifyProducts(SHOPIFY_API_URL, ACCESS_TOKEN) {
         shopifyUpdatedAt: node.updatedAt,
 
         // Pricing
-        mrp: firstVariant?.compareAtPrice || 1500,
-        manufacturingAmount: firstVariant?.compareAtPrice || 1500,
-        netAmount: firstVariant?.price || 1500,
+        mrp: firstVariant?.compareAtPrice,
+        manufacturingAmount: firstVariant?.compareAtPrice ,
+        netAmount: firstVariant?.price,
 
         // SEO
         seoTitle: node.seo?.title || null,
