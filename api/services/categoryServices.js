@@ -258,7 +258,12 @@ const subCategoryProductsUser = async (query) => {
 
     // Attach products to the correct category node
     allProducts.forEach((product) => {
-      if (categoryMap[product.catId]) {
+      // FIRST priority: sub-category
+      if (product.subCatId && categoryMap[product.subCatId]) {
+        categoryMap[product.subCatId].products.push(product);
+      }
+      // ELSE attach to main category
+      else if (categoryMap[product.catId]) {
         categoryMap[product.catId].products.push(product);
       }
     });
