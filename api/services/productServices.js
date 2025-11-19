@@ -26,9 +26,13 @@ const getProductsUser = async (query) => {
     const status = Number(query?.status);
 
     // Pagination inputs
-    const page = Number(query.page) || 1;
-    const limit = 20; // default 20 products
-    const offset = (page - 1) * limit;
+    const hasPagination = query.page !== undefined;
+    let limit, offset, page;
+    if (hasPagination) {
+      page = Number(query.page) || 1;
+      limit = 20;
+      offset = (page - 1) * limit;
+    }
 
     const whereClause = {
       ...(query?.status && { status: status === 1 ? true : false }),
@@ -67,8 +71,7 @@ const getProductsUser = async (query) => {
       where: whereClause,
       include: includeClause,
       order: [["id", "DESC"]],
-      limit,
-      offset,
+      ...(hasPagination && { limit, offset }),
     });
 
     return successResponse(statusCode.SUCCESS.OK, "Success!", {
