@@ -25,6 +25,11 @@ const getProductsUser = async (query) => {
     const subCatId = Number(query.subCatId);
     const status = Number(query?.status);
 
+    // Pagination inputs
+    const page = Number(query.page) || 1;
+    const limit = 20; // default 20 products
+    const offset = (page - 1) * limit;
+
     const whereClause = {
       ...(query?.status && { status: status === 1 ? true : false }),
     };
@@ -58,13 +63,21 @@ const getProductsUser = async (query) => {
       });
     }
 
-    const result = await products.findAll({
+    const result = await products.findAndCountAll({
       where: whereClause,
       include: includeClause,
       order: [["id", "DESC"]],
+      limit,
+      offset,
     });
 
-    return successResponse(statusCode.SUCCESS.OK, "Success!", result);
+    return successResponse(statusCode.SUCCESS.OK, "Success!", {
+      currentPage: page,
+      perPage: limit,
+      totalProducts: result.count,
+      totalPages: Math.ceil(result.count / limit),
+      products: result.rows,
+    });
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
