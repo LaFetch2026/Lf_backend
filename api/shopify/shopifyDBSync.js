@@ -48,7 +48,7 @@ async function syncShopifyProducts(SHOPIFY_API_URL, ACCESS_TOKEN) {
 
         // Pricing
         mrp: firstVariant?.compareAtPrice,
-        manufacturingAmount: firstVariant?.compareAtPrice ,
+        manufacturingAmount: firstVariant?.compareAtPrice,
         netAmount: firstVariant?.price,
 
         // SEO
@@ -61,9 +61,6 @@ async function syncShopifyProducts(SHOPIFY_API_URL, ACCESS_TOKEN) {
         colorPatterns: colorOptions,
 
         addedFrom: "shopify",
-        hasCOD: true,
-        hasExchange: true,
-        exchangeDays: 2,
       };
 
       if (!productRecord) {
@@ -89,10 +86,13 @@ async function syncShopifyProducts(SHOPIFY_API_URL, ACCESS_TOKEN) {
           where: { shopifyVariantId: variant.id },
         });
 
+        const variantImage = variant.image || null;
         const variantPayload = {
           title: variant.title,
           price: price,
           selectedOptions: variant.selectedOptions,
+          imageSrc: variantImage?.originalSrc || null,
+          imageAlt: variantImage?.altText || null,
         };
 
         if (!existingVariant) {
@@ -135,7 +135,7 @@ async function syncShopifyProducts(SHOPIFY_API_URL, ACCESS_TOKEN) {
       }
     }
 
-    return successResponse(statusCode.SUCCESS.OK, "Product sync success!");
+    return successResponse(statusCode.SUCCESS.OK, allProducts);
   } catch (error) {
     throw rejectResponse(
       statusCode.CLIENT_ERROR.CONFLICT,

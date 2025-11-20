@@ -58,6 +58,11 @@ const fetchProductQuery = `
                 price
                 compareAtPrice
                 inventoryQuantity
+                image {
+                    id
+                    altText
+                    originalSrc
+                }
                 inventoryItem {
                   id
                   inventoryLevels(first: 10) {

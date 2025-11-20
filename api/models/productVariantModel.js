@@ -8,6 +8,14 @@ const productVariants = sequelize.define("product_variants", {
   title: { type: DataTypes.STRING },
   price: { type: DataTypes.FLOAT },
   selectedOptions: { type: DataTypes.JSONB }, // [{ name: "Color", value: "Red" }]
+  imageSrc: {
+    type: DataTypes.STRING,
+    allowNull: true
+  },
+  imageAlt: {
+    type: DataTypes.STRING,
+    allowNull: true
+  },
 });
 
 // sequelize
