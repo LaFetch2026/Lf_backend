@@ -247,30 +247,32 @@ const updateProductUser = async (params, body, reqFiles) => {
   }
 };
 
-const updateProductStatusUser = async (params, query) => {
+const updateProductStatusUser = async (body) => {
   try {
-    const isProductExist = await products.findOne({
-      where: {
-        id: params?.productId,
-      },
-    });
-    if (isProductExist) {
-      const data = {
-        status: query?.status,
-        updatedAt: new Date(),
-      };
-      const result = await isProductExist.update(data);
-      if (result)
-        return successResponse(
-          statusCode.SUCCESS.OK,
-          "Product updated successfully!"
-        );
-    } else {
+    const productIds = body?.products;
+    const status = body?.status;
+
+    if (!Array.isArray(productIds) || productIds.length === 0) {
       return rejectResponse(
-        statusCode.CLIENT_ERROR.NOT_FOUND,
-        responseMessages.PRODUCT_NOT_EXIST
+        statusCode.CLIENT_ERROR.BAD_REQUEST,
+        "Products array is required!"
       );
     }
+
+    await products.update(
+      {
+        status,
+        updatedAt: new Date(),
+      },
+      {
+        where: { id: productIds },
+      }
+    );
+
+    return successResponse(
+      statusCode.SUCCESS.OK,
+      "Products updated successfully!"
+    );
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,

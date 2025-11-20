@@ -66,9 +66,8 @@ const updateProduct = async (req, res) => {
 
 const updateProductStatus = async (req, res) => {
   try {
-    const params = req.params;
-    const query = req.query;
-    const result = await updateProductStatusUser(params, query);
+    const body = req.body;
+    const result = await updateProductStatusUser(body);
     res.status(result.status).json(result);
   } catch (err) {
     res.status(err?.status).json(err);

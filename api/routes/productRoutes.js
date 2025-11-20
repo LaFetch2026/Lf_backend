@@ -44,7 +44,7 @@ router.put(
   upload.fields([{ name: "image" }]),
   updateProduct
 );
-router.patch("/product-status/:productId", isAuthorized, updateProductStatus);
+router.patch("/product-status", isAuthorized, updateProductStatus);
 router.delete("/product/:productId", isAuthorized, deleteProduct);
 router.post(
   "/product-onboard",
