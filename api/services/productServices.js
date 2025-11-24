@@ -66,6 +66,11 @@ const getProductsUser = async (query) => {
         ],
         attributes: [],
       });
+    } else {
+      includeClause.push({
+        model: vendors,
+        attributes: ["id"]
+      });
     }
 
     const result = await products.findAndCountAll({
@@ -716,17 +721,18 @@ const deleteBannerUser = async (params) => {
 
 const syncProductsUser = async (query) => {
   try {
-    if (query?.vendorId) {
+    const vendorId = query?.vendorId
+    if (vendorId) {
       const getShopifyCred = await shopifyAccounts.findOne({
         where: {
-          vendorId: query?.vendorId,
+          vendorId,
         },
       });
       if (getShopifyCred) {
         const SHOPIFY_API_URL = getShopifyCred?.apiURL;
         const ACCESS_TOKEN = getShopifyCred?.accessToken;
 
-        const result = await syncShopifyProducts(SHOPIFY_API_URL, ACCESS_TOKEN);
+        const result = await syncShopifyProducts(SHOPIFY_API_URL, ACCESS_TOKEN, vendorId);
 
         return successResponse(result?.status, result?.message);
       } else {

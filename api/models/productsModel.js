@@ -2,6 +2,7 @@ const { DataTypes } = require("sequelize");
 const { sequelize } = require("../db/dbConfig.js");
 const brands = require("./brandsModel.js");
 const category = require("./categoryModel.js");
+const vendors = require("./vendorsModel.js");
 
 const products = sequelize.define("products", {
   id: { type: DataTypes.INTEGER, autoIncrement: true, primaryKey: true },
@@ -63,10 +64,15 @@ const products = sequelize.define("products", {
     type: DataTypes.ENUM("admin", "vendor", "shopify"),
     allowNull: true,
   },
+  vendorId: {
+    type: DataTypes.INTEGER,
+    allowNull: true,
+  },
 });
 
 products.belongsTo(brands, { foreignKey: "brandId" });
 products.belongsTo(category, { foreignKey: "superCatId" });
+products.belongsTo(vendors, { foreignKey: "vendorId" });
 
 // sequelize
 //   .sync({ force: false })

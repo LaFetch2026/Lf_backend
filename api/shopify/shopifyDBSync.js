@@ -5,7 +5,7 @@ const { statusCode } = require("../utils/statusCode");
 const { rejectResponse, successResponse } = require("../utils/response");
 const inventories = require("../models/inventoriesModel");
 
-async function syncShopifyProducts(SHOPIFY_API_URL, ACCESS_TOKEN) {
+async function syncShopifyProducts(SHOPIFY_API_URL, ACCESS_TOKEN, vendorId) {
   try {
     const allProducts = await callShopifyGraphQL(SHOPIFY_API_URL, ACCESS_TOKEN);
 
@@ -61,6 +61,7 @@ async function syncShopifyProducts(SHOPIFY_API_URL, ACCESS_TOKEN) {
         colorPatterns: colorOptions,
 
         addedFrom: "shopify",
+        vendorId
       };
 
       if (!productRecord) {
@@ -135,7 +136,7 @@ async function syncShopifyProducts(SHOPIFY_API_URL, ACCESS_TOKEN) {
       }
     }
 
-    return successResponse(statusCode.SUCCESS.OK, allProducts);
+    return successResponse(statusCode.SUCCESS.OK, "Product sync success!");
   } catch (error) {
     throw rejectResponse(
       statusCode.CLIENT_ERROR.CONFLICT,
