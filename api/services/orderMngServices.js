@@ -39,6 +39,7 @@ const {
 const {
   exchangeRequestTemplate,
 } = require("../utils/templates/orders/exchangeRequestTemplate");
+const { Op } = require("sequelize");
 
 const razorpay = new Razorpay({
   key_id: process.env.RAZORPAY_KEY_ID,
