@@ -1210,7 +1210,7 @@ const viewOrderHistoryUser = async (params) => {
           include: [
             {
               model: user_addresses,
-              as: "shippingAddress", // only if alias used
+              as: "user_address", // only if alias used
               required: true,
             },
           ],
