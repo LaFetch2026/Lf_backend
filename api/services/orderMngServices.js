@@ -407,35 +407,51 @@ const placeOrderUser = async (payload) => {
 
 const orderHistoryUser = async (params) => {
   try {
+    const { userId } = params;
     const isUserExist = await users.findOne({
-      where: {
-        id: params?.userId,
-        isActive: true,
-      },
+      where: { id: userId, isActive: true },
     });
     if (!isUserExist) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
         "User doesn't exist!"
       );
-    } else {
-      const userOrders = await order_items.findAll({
-        include: [
-          {
-            model: orders,
-            where: { userId: params?.userId },
-          },
-          {
-            model: products,
-          },
-        ],
-      });
-      return successResponse(
-        statusCode.SUCCESS.OK,
-        "Order history fetched successfully!",
-        userOrders
-      );
     }
+
+    // Get all orderIds where payment is NOT initiated
+    const paidOrders = await payments.findAll({
+      where: {
+        status: {
+          [Op.ne]: "initiated", // payment completed / failed / refunded
+        },
+      },
+      attributes: ["orderId"],
+      raw: true,
+    });
+
+    const validOrderIds = paidOrders.map((p) => p.orderId);
+
+    // Fetch order items ONLY for these valid orderIds
+    const userOrders = await order_items.findAll({
+      include: [
+        {
+          model: orders,
+          where: {
+            id: validOrderIds,
+            userId: userId,
+          },
+        },
+        {
+          model: products,
+        },
+      ],
+    });
+
+    return successResponse(
+      statusCode.SUCCESS.OK,
+      "Order history fetched successfully!",
+      userOrders
+    );
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
