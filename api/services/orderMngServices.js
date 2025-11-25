@@ -293,7 +293,7 @@ const placeOrderUser = async (payload) => {
       const convenienceFee = 0;
 
       const totalAmountPaid =
-        parseFloat(item.unitPrice * item.quantity) + taxes;
+        parseFloat(item.unitPrice * item.quantity);
       const netPayableToVendor =
         totalAmountPaid - commissionEarned - convenienceFee - deliveryFee;
 
