@@ -1074,7 +1074,7 @@ const requestCancelUser = async (body) => {
             return successResponse(
               statusCode.SUCCESS.OK,
               "Order cancelled successfully!",
-              orderItem.order
+              orderItem
             );
           } else {
             return rejectResponse(
