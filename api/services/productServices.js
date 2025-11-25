@@ -342,60 +342,69 @@ const onboardProductUser = async (body, reqFiles) => {
     }
     const result = await products.create(data);
     if (result) {
-      // Prepare map to store images per variant index
+      // ---------------------------------------
+      // VARIANT IMAGE UPLOAD (variantImage_0…)
+      // ---------------------------------------
       const variantImagesMap = {};
 
-      if (reqFiles && reqFiles.length > 0) {
-        for (const file of reqFiles) {
-          if (file.fieldname.startsWith("variantImage_")) {
-            const index = file.fieldname.split("_")[1]; // extract 0,1,2...
+      // reqFiles may be object or array depending on multer config
+      const allFiles = Array.isArray(reqFiles)
+        ? reqFiles
+        : Object.values(reqFiles).flat();
 
-            const url = await uploadToS3(
-              file.buffer,
-              file.originalname,
-              file.mimetype,
-              "variant-assets"
-            );
+      for (const file of allFiles) {
+        if (file.fieldname?.startsWith("variantImage_")) {
+          const index = file.fieldname.split("_")[1]; // "0", "1", "2"
 
-            if (!variantImagesMap[index]) variantImagesMap[index] = [];
-            variantImagesMap[index].push(url);
-          }
+          const url = await uploadToS3(
+            file.buffer,
+            file.originalname,
+            file.mimetype,
+            "variant-assets"
+          );
+
+          if (!variantImagesMap[index]) variantImagesMap[index] = [];
+          variantImagesMap[index].push(url);
         }
       }
 
+      // --------------------------
+      // HANDLE VARIANTS
+      // --------------------------
       let lowestPrice = Number.POSITIVE_INFINITY;
       const variants = JSON.parse(body?.variants);
-      for (const variantEdge of variants) {
+
+      for (let i = 0; i < variants.length; i++) {
+        const variantEdge = variants[i];
         const price = parseFloat(variantEdge.price);
 
-        if (price && price < lowestPrice) {
-          lowestPrice = price;
-        }
+        if (price && price < lowestPrice) lowestPrice = price;
 
         const variantData = {
           title: variantEdge.title.toUpperCase(),
           price: price,
           selectedOptions: variantEdge.selectedOptions,
           productId: result.id,
-          imageSrc: variantImagesMap[i] || [], // <-- ADD THIS
+
+          // only 1 image per variant
+          imageSrc: variantImagesMap[i]?.[0] || null,
         };
 
         const isVariantAdded = await productVariants.create(variantData);
 
-        let inventoryData = {
+        await inventories.create({
           variantId: isVariantAdded.id,
           availableStock: variantEdge.inventoryQuantity,
           warehouseId: variantEdge.warehouseId,
           lastSyncedAt: new Date(),
-        };
-
-        await inventories.create(inventoryData);
+        });
       }
 
       if (lowestPrice !== Number.POSITIVE_INFINITY) {
         await result.update({ basePrice: lowestPrice });
       }
     }
+
     return successResponse(
       statusCode.SUCCESS.CREATED,
       "Product added successfully!"
