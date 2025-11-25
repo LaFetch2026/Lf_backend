@@ -1059,22 +1059,22 @@ const requestCancelUser = async (body) => {
               }
             );
 
-            // const userEmail = orderItem.order.user.email;
+            const userEmail = orderItem.order.user.email;
 
-            // await sendSESEmail({
-            //   to: userEmail,
-            //   subject: "Your Order Has Been Cancelled",
-            //   htmlBody: orderCancelledTemplate(
-            //     orderItem.product?.title,
-            //     orderItem.id,
-            //     reason
-            //   ),
-            // });
+            await sendSESEmail({
+              to: userEmail,
+              subject: "Your Order Has Been Cancelled",
+              htmlBody: orderCancelledTemplate(
+                orderItem.product?.title,
+                orderItem.id,
+                reason
+              ),
+            });
 
             return successResponse(
               statusCode.SUCCESS.OK,
               "Order cancelled successfully!",
-              orderItem
+              orderItem.order
             );
           } else {
             return rejectResponse(
