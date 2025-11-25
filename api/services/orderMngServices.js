@@ -25,11 +25,20 @@ const warehouse = require("../models/warehouseModel");
 const brands = require("../models/brandsModel");
 const vendors = require("../models/vendorsModel");
 const productVariants = require("../models/productVariantModel");
-const { generateOrderID } = require("../utils/commonFunc");
+const { generateOrderID, sendSESEmail } = require("../utils/commonFunc");
 const { returnReason } = require("../utils/dataUtils");
 const CryptoJS = require("crypto-js");
 const Razorpay = require("razorpay");
 const { default: axios } = require("axios");
+const {
+  orderCancelledTemplate,
+} = require("../utils/templates/orders/orderCancelledTemplate");
+const {
+  returnRequestedTemplate,
+} = require("../utils/templates/orders/returnRequestedTemplate");
+const {
+  exchangeRequestTemplate,
+} = require("../utils/templates/orders/exchangeRequestTemplate");
 
 const razorpay = new Razorpay({
   key_id: process.env.RAZORPAY_KEY_ID,
@@ -45,7 +54,6 @@ const initiatePaymentUser = async (payload) => {
       items,
       totalMRP,
       couponDiscount = 0,
-      shippingCost = 0,
       tax = 0,
       total,
       paymentMethod,
@@ -425,6 +433,12 @@ const requestReturnUser = async (body) => {
         {
           model: orders,
           where: { userId },
+          include: [
+            {
+              model: users,
+              attributes: ["email"],
+            },
+          ],
         },
         {
           model: products,
@@ -574,6 +588,16 @@ const requestReturnUser = async (body) => {
           }
         }
       }
+
+      await sendSESEmail({
+        to: orderItem.order.user.email,
+        subject: "Your Return Request Has Been Submitted",
+        htmlBody: returnRequestedTemplate(
+          orderItem.product.title,
+          orderItem.id,
+          reason
+        ),
+      });
 
       // 4. Send response
       return successResponse(
@@ -868,6 +892,17 @@ const requestExchangeUser = async (body) => {
           }
         }
 
+        await sendSESEmail({
+          to: orderItem.order.user.email,
+          subject: "Your Exchange Request is Received",
+          htmlBody: exchangeRequestTemplate(
+            orderItem.product.title,
+            orderItem.id,
+            findOldProductWarehouse.title,
+            findNewProductWarehouse.title
+          ),
+        });
+
         return successResponse(
           statusCode.SUCCESS.CREATED,
           "Exchange request submitted successfully!",
@@ -930,6 +965,16 @@ const requestCancelUser = async (body) => {
           model: orders,
           required: true,
           where: { userId },
+          include: [
+            {
+              model: users,
+              attributes: ["email"],
+            },
+          ],
+        },
+        {
+          model: products,
+          attributes: ["title"],
         },
       ],
     });
@@ -991,11 +1036,23 @@ const requestCancelUser = async (body) => {
                 // speed: "optimum",
               }
             );
-            // console.log("Refund successful:", refund);
+
+            const userEmail = orderItem.order.user.email;
+
+            await sendSESEmail({
+              to: userEmail,
+              subject: "Your Order Has Been Cancelled",
+              htmlBody: orderCancelledTemplate(
+                orderItem.product?.title,
+                orderItem.id,
+                reason
+              ),
+            });
+
             return successResponse(
               statusCode.SUCCESS.OK,
-              "Refund successful:",
-              refund
+              "Order cancelled successfully!",
+              orderItem.order
             );
           } else {
             return rejectResponse(

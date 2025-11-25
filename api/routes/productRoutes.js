@@ -49,7 +49,7 @@ router.delete("/product/:productId", isAuthorized, deleteProduct);
 router.post(
   "/product-onboard",
   isAuthorized,
-  upload.fields([{ name: "image" }]),
+  upload.any(),
   onboardProduct
 );
 router.put("/product-variant/:variantId", isAuthorized, updateProductVariant);

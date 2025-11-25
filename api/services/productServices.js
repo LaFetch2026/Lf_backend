@@ -66,11 +66,6 @@ const getProductsUser = async (query) => {
         ],
         attributes: [],
       });
-    } else {
-      includeClause.push({
-        model: vendors,
-        attributes: ["id"]
-      });
     }
 
     const result = await products.findAndCountAll({
@@ -347,6 +342,27 @@ const onboardProductUser = async (body, reqFiles) => {
     }
     const result = await products.create(data);
     if (result) {
+      // Prepare map to store images per variant index
+      const variantImagesMap = {};
+
+      if (reqFiles && reqFiles.length > 0) {
+        for (const file of reqFiles) {
+          if (file.fieldname.startsWith("variantImage_")) {
+            const index = file.fieldname.split("_")[1]; // extract 0,1,2...
+
+            const url = await uploadToS3(
+              file.buffer,
+              file.originalname,
+              file.mimetype,
+              "variant-assets"
+            );
+
+            if (!variantImagesMap[index]) variantImagesMap[index] = [];
+            variantImagesMap[index].push(url);
+          }
+        }
+      }
+
       let lowestPrice = Number.POSITIVE_INFINITY;
       const variants = JSON.parse(body?.variants);
       for (const variantEdge of variants) {
@@ -361,6 +377,7 @@ const onboardProductUser = async (body, reqFiles) => {
           price: price,
           selectedOptions: variantEdge.selectedOptions,
           productId: result.id,
+          imageSrc: variantImagesMap[i] || [], // <-- ADD THIS
         };
 
         const isVariantAdded = await productVariants.create(variantData);
@@ -721,7 +738,7 @@ const deleteBannerUser = async (params) => {
 
 const syncProductsUser = async (query) => {
   try {
-    const vendorId = query?.vendorId
+    const vendorId = query?.vendorId;
     if (vendorId) {
       const getShopifyCred = await shopifyAccounts.findOne({
         where: {
@@ -732,7 +749,11 @@ const syncProductsUser = async (query) => {
         const SHOPIFY_API_URL = getShopifyCred?.apiURL;
         const ACCESS_TOKEN = getShopifyCred?.accessToken;
 
-        const result = await syncShopifyProducts(SHOPIFY_API_URL, ACCESS_TOKEN, vendorId);
+        const result = await syncShopifyProducts(
+          SHOPIFY_API_URL,
+          ACCESS_TOKEN,
+          vendorId
+        );
 
         return successResponse(result?.status, result?.message);
       } else {
