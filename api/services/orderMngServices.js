@@ -292,8 +292,7 @@ const placeOrderUser = async (payload) => {
       const deliveryFee = 0; // You can compute from order or config
       const convenienceFee = 0;
 
-      const totalAmountPaid =
-        parseFloat(item.unitPrice * item.quantity);
+      const totalAmountPaid = parseFloat(item.unitPrice * item.quantity);
       const netPayableToVendor =
         totalAmountPaid - commissionEarned - convenienceFee - deliveryFee;
 
@@ -1208,6 +1207,13 @@ const viewOrderHistoryUser = async (params) => {
         {
           model: orders,
           required: true,
+          include: [
+            {
+              model: user_addresses,
+              as: "shippingAddress", // only if alias used
+              required: true,
+            },
+          ],
         },
         {
           model: products,
