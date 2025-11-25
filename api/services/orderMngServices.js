@@ -60,6 +60,7 @@ const initiatePaymentUser = async (payload) => {
     } = payload;
 
     // Create order
+    let orderTotal = 0;
     const newOrder = await orders.create(
       {
         userId,
@@ -73,26 +74,46 @@ const initiatePaymentUser = async (payload) => {
       { transaction }
     );
 
+    let totalTax = 0;
     // Create order items
     for (const item of items) {
+      const basePrice = item.unitPrice;
+      const gstRate = 0.18;
+      const gstAmount = basePrice * gstRate;
+      const priceWithTax = basePrice + gstAmount;
+      const totalWithTax = priceWithTax * item.quantity;
+
+      totalTax += gstAmount * item.quantity;
+      orderTotal += totalWithTax;
+
       await order_items.create(
         {
           orderId: newOrder.id,
           productId: item.productId,
           variantId: item.variantId || null,
           quantity: item.quantity,
-          unitPrice: item.unitPrice,
+          unitPrice: basePrice,
+
           discount: item.discount || 0,
-          tax: item.tax || 0,
-          total: item.total,
+          tax: gstAmount * item.quantity,
+          total: totalWithTax,
         },
         { transaction }
       );
     }
 
+    // Update order with final totals
+    await orders.update(
+      {
+        tax: totalTax,
+        total: orderTotal - couponDiscount,
+      },
+      { where: { id: newOrder.id }, transaction }
+    );
+
     // Step 3: Create Razorpay order
     const rzpOrder = await razorpay.orders.create({
-      amount: total * 100, // in paise
+      amount: (orderTotal - couponDiscount) * 100,
       currency: "INR",
       receipt: `order_rcpt_${newOrder.id}`,
       payment_capture: 1,
@@ -104,7 +125,7 @@ const initiatePaymentUser = async (payload) => {
         orderId: newOrder.id,
         provider: "razorpay",
         method: paymentMethod,
-        amount: total,
+        amount: orderTotal - couponDiscount,
         currency: "INR",
         status: "initiated",
         providerOrderId: rzpOrder.id,
@@ -336,6 +357,7 @@ const placeOrderUser = async (payload) => {
             sku: item.productInfo?.sku || "laFetch",
             units: item.quantity,
             selling_price: item.unitPrice,
+            tax: parseFloat(item.tax).toFixed(2),
             hsn: item.hsn || "",
           },
         ],
