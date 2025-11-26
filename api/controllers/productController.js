@@ -119,7 +119,8 @@ const updateProductVariant = async (req, res) => {
   try {
     const params = req.params;
     const body = req.body;
-    const result = await updateProductVariantUser(params, body);
+    const reqFile = req.file;
+    const result = await updateProductVariantUser(params, body, reqFile);
     res.status(result.status).json(result);
   } catch (err) {
     res.status(err?.status).json(err);

@@ -417,7 +417,7 @@ const onboardProductUser = async (body, reqFiles) => {
   }
 };
 
-const updateProductVariantUser = async (params, body) => {
+const updateProductVariantUser = async (params, body, reqFile) => {
   try {
     const isVariantExist = await productVariants.findOne({
       where: {
@@ -425,10 +425,22 @@ const updateProductVariantUser = async (params, body) => {
       },
     });
     if (isVariantExist) {
+      let imageSrc = isVariantExist.imageSrc;
+
+      if (reqFile) {
+        imageSrc = await uploadToS3(
+          reqFile.buffer,
+          reqFile.originalname,
+          reqFile.mimetype,
+          "variant-assets"
+        );
+      }
+
       const data = {
         title: body?.title,
         price: body?.price,
         selectedOptions: body?.selectedOptions,
+        imageSrc,
         updatedAt: new Date(),
       };
       const result = await isVariantExist.update(data);

@@ -46,13 +46,13 @@ router.put(
 );
 router.patch("/product-status", isAuthorized, updateProductStatus);
 router.delete("/product/:productId", isAuthorized, deleteProduct);
-router.post(
-  "/product-onboard",
+router.post("/product-onboard", isAuthorized, upload.any(), onboardProduct);
+router.put(
+  "/product-variant/:variantId",
   isAuthorized,
-  upload.any(),
-  onboardProduct
+  upload.single("variantImage"),
+  updateProductVariant
 );
-router.put("/product-variant/:variantId", isAuthorized, updateProductVariant);
 router.delete(
   "/product-variant/:variantId",
   isAuthorized,
