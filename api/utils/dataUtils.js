@@ -29,6 +29,7 @@ const allowedOrigins = [
   "http://localhost:3000",
   "http://localhost:3001",
   "http://15.207.223.79:3000",
+  "http://3.111.52.152:3000",
 ];
 
 const scopes = "https://www.googleapis.com/auth/firebase.messaging";
