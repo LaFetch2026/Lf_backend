@@ -551,7 +551,7 @@ const requestReturnUser = async (body) => {
         shipping_country: findWarehouse?.warehouse?.country,
         shipping_pincode: findWarehouse?.warehouse?.postalCode,
         shipping_state: findWarehouse?.warehouse?.state,
-        shipping_email: orderItem?.product?.brand?.vendors[0]?.businessEmail,
+        shipping_email: orderItem?.product?.brand?.vendors[0]?.businessEmail || "admin@la-fetch.com",
         shipping_phone: Number(findWarehouse?.warehouse?.contactNo) || "",
         order_items: [
           {
