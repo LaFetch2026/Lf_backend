@@ -1266,7 +1266,7 @@ const checkServiceAvailabilityUser = async (body) => {
     });
     if (findWarehouse) {
       const pickupPostcode = findWarehouse.inventory.warehouse?.postalCode;
-      const productWeight = findWarehouse.product?.weight || 0;
+      const productWeight = findWarehouse.product?.weight || 0.5;
       if (pickupPostcode) {
         payload += `&pickup_postcode=${pickupPostcode}`;
       }
