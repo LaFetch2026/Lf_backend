@@ -66,6 +66,11 @@ const getProductsUser = async (query) => {
         ],
         attributes: [],
       });
+    } else {
+      includeClause.push({
+        model: brands,
+        attributes: ["name"]
+      });
     }
 
     const result = await products.findAndCountAll({
@@ -516,43 +521,58 @@ const deleteProductVariantUser = async (params) => {
   }
 };
 
-const deleteProductUser = async (params) => {
+const deleteProductUser = async (productIds) => {
   try {
-    // all variants of the product
-    const variants = await productVariants.findAll({
-      where: { productId: params?.productId },
-      attributes: ["id"], // just need IDs
-    });
-    if (variants.length) {
-      const variantIds = variants.map((v) => v.id);
-      // delete inventories for these variants
-      if (variantIds.length > 0) {
-        await inventories.destroy({
-          where: { variantId: variantIds },
-        });
-
-        // delete the variants themselves
-        await productVariants.destroy({
-          where: { id: variantIds },
-        });
-      }
+    console.log(productIds, "productIds")
+    if (!Array.isArray(productIds) || productIds.length === 0) {
+      return rejectResponse(
+        statusCode.CLIENT_ERROR.BAD_REQUEST,
+        "Product IDs array is required"
+      );
     }
 
-    // delete the product
-    const deletedProduct = await products.destroy({
-      where: { id: params?.productId },
-    });
+    const t = await sequelize.transaction();
 
-    if (deletedProduct) {
+    try {
+      // get all variants of products
+      const variants = await productVariants.findAll({
+        where: { productId: productIds },
+        attributes: ["id"],
+        transaction: t,
+      });
+
+      const variantIds = variants.map((v) => v.id);
+
+      if (variantIds.length > 0) {
+        // delete all inventories of these variants
+        await inventories.destroy({
+          where: { variantId: variantIds },
+          transaction: t,
+        });
+
+        // delete the variants
+        await productVariants.destroy({
+          where: { id: variantIds },
+          transaction: t,
+        });
+      }
+
+      // delete the products
+      const deletedProducts = await products.destroy({
+        where: { id: productIds },
+        transaction: t,
+      });
+
+      // commit
+      await t.commit();
+
       return successResponse(
         statusCode.SUCCESS.OK,
-        "Product deleted successfully!"
+        `${deletedProducts} product(s) deleted successfully!`
       );
-    } else {
-      return rejectResponse(
-        statusCode.CLIENT_ERROR.NOT_FOUND,
-        "Product not found"
-      );
+    } catch (err) {
+      await t.rollback();
+      throw err;
     }
   } catch (error) {
     return rejectResponse(

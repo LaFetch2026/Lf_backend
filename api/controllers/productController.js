@@ -76,8 +76,8 @@ const updateProductStatus = async (req, res) => {
 
 const deleteProduct = async (req, res) => {
   try {
-    const params = req.params;
-    const result = await deleteProductUser(params);
+    const productIds = req.body.productIds;
+    const result = await deleteProductUser(productIds);
     res.status(result.status).json(result);
   } catch (err) {
     res.status(err?.status).json(err);
@@ -386,5 +386,5 @@ module.exports = {
   viewProductVariants,
   sortProducts,
   filterProducts,
-  fetchSizeChart
+  fetchSizeChart,
 };

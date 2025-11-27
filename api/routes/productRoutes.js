@@ -45,7 +45,7 @@ router.put(
   updateProduct
 );
 router.patch("/product-status", isAuthorized, updateProductStatus);
-router.delete("/product/:productId", isAuthorized, deleteProduct);
+router.delete("/product", isAuthorized, deleteProduct);
 router.post("/product-onboard", isAuthorized, upload.any(), onboardProduct);
 router.put(
   "/product-variant/:variantId",
