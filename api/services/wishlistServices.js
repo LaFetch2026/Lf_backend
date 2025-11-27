@@ -20,27 +20,34 @@ const getWishlistBoardsUser = async (params) => {
             sequelize.fn("COUNT", sequelize.col("wishlists.id")),
             "productCount",
           ],
+
+          // Pick first product imageUrl
+          [
+            sequelize.literal(`(
+              SELECT p."imageUrls"[1]
+              FROM wishlists w
+              JOIN products p ON p.id = w."productId"
+              WHERE w."boardId" = wishlist_boards.id
+              LIMIT 1
+            )`),
+            "thumbnail",
+          ],
         ],
       },
+
       include: [
         {
           model: wishlist,
-          attributes: [],
           as: "wishlists",
+          attributes: [],
           required: false,
         },
       ],
+
       group: ["wishlist_boards.id"],
     });
 
-    if (result) {
-      return successResponse(statusCode.SUCCESS.OK, "Success!", result);
-    } else {
-      return rejectResponse(
-        statusCode.CLIENT_ERROR.NOT_FOUND,
-        responseMessages.USER_NOT_EXIST
-      );
-    }
+    return successResponse(statusCode.SUCCESS.OK, "Success!", result);
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
