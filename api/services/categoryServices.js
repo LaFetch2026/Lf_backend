@@ -1,3 +1,4 @@
+const brands = require("../models/brandsModel");
 const category = require("../models/categoryModel");
 const products = require("../models/productsModel");
 const { successResponse, rejectResponse } = require("../utils/response");
@@ -248,22 +249,27 @@ const subCategoryProductsUser = async (query) => {
 
     const allCatIds = getAllSubCategoryIds(Number(catId));
 
-    // Fetch all products under these categories
+    // Fetch all products with JOIN on brand
     const allProducts = await products.findAll({
       where: {
-        catId: allCatIds, // matches your actual column
+        catId: allCatIds,
       },
+      include: [
+        {
+          model: brands,
+          attributes: ["name"],
+          required: false,
+        },
+      ],
       raw: true,
+      nest: true,
     });
 
-    // Attach products to the correct category node
+        // Attach products to the correct category node
     allProducts.forEach((product) => {
-      // FIRST priority: sub-category
       if (product.subCatId && categoryMap[product.subCatId]) {
         categoryMap[product.subCatId].products.push(product);
-      }
-      // ELSE attach to main category
-      else if (categoryMap[product.catId]) {
+      } else if (categoryMap[product.catId]) {
         categoryMap[product.catId].products.push(product);
       }
     });
