@@ -99,7 +99,7 @@ router.delete(
   isAuthorized,
   deleteSizeChart
 );
-router.get("/product-size-chart/:sizeChartId", isAuthorized, getSizeChartById);
+router.get("/product-size-chart/:sizeChartId", getSizeChartById);
 
 // product collection
 router.get("/product-collections", getProductCollections);
@@ -117,8 +117,8 @@ router.delete(
 router.get("/collection-with-products", getCollectionWithProducts);
 
 // search-product
-router.post("/product-search", isAuthorized, productSearch);
-router.post("/product-suggestion", isAuthorized, productSuggestion);
+router.post("/product-search", productSearch);
+router.post("/product-suggestion", productSuggestion);
 
 router.get("/brand-products/:brandId", isAuthorized, getBrandProducts);
 router.get("/view-variants/:productId", isAuthorized, viewProductVariants);
