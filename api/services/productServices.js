@@ -69,7 +69,7 @@ const getProductsUser = async (query) => {
     } else {
       includeClause.push({
         model: brands,
-        attributes: ["name"]
+        attributes: ["name"],
       });
     }
 
@@ -523,7 +523,6 @@ const deleteProductVariantUser = async (params) => {
 
 const deleteProductUser = async (productIds) => {
   try {
-    console.log(productIds, "productIds")
     if (!Array.isArray(productIds) || productIds.length === 0) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.BAD_REQUEST,
@@ -1169,6 +1168,11 @@ const getCollectionWithProductsUser = async (query) => {
       model: products,
       as: "products",
       required: false,
+      include: [
+        {
+          model: brands, // <-- include brand
+        },
+      ],
     };
 
     if (genderParam) {
