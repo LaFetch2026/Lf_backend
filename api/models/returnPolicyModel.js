@@ -6,7 +6,7 @@ const brands = require("./brandsModel.js");
 const returnPolicies = sequelize.define("return_policies", {
   id: { type: DataTypes.INTEGER, autoIncrement: true, primaryKey: true },
   name: { type: DataTypes.STRING, allowNull: false },
-  description: { type: DataTypes.STRING, allowNull: false },
+  description: { type: DataTypes.TEXT, allowNull: false },
   vendorId: { type: DataTypes.INTEGER, allowNull: false },
   brandId: { type: DataTypes.INTEGER, allowNull: false },
   isActive: {

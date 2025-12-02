@@ -47,6 +47,10 @@ const order_items = sequelize.define("order_items", {
   cancelledAt: { type: DataTypes.DATE, allowNull: true },
   internalNote: { type: DataTypes.TEXT, allowNull: true },
   reason: { type: DataTypes.TEXT, allowNull: true },
+  invoiceUrl: {
+    type: DataTypes.STRING,
+    allowNull: true,
+  },
 });
 
 // sequelize

@@ -13,7 +13,7 @@ const brands = sequelize.define("brands", {
     unique: true,
   },
   description: {
-    type: DataTypes.STRING,
+    type: DataTypes.TEXT,
     allowNull: true,
   },
   logo: {
