@@ -32,13 +32,15 @@ const Razorpay = require("razorpay");
 const { default: axios } = require("axios");
 const {
   orderCancelledTemplate,
-} = require("../utils/templates/orders/orderCancelledTemplate");
+} = require("../utils/templates/email/orders/orderCancelledTemplate");
 const {
   returnRequestedTemplate,
-} = require("../utils/templates/orders/returnRequestedTemplate");
+} = require("../utils/templates/email/orders/returnRequestedTemplate");
 const {
   exchangeRequestTemplate,
-} = require("../utils/templates/orders/exchangeRequestTemplate");
+} = require("../utils/templates/email/orders/exchangeRequestTemplate");
+const generateInvoiceBuffer = require("../utils/templates/pdf/orderInvoice");
+const { uploadToS3 } = require("../utils/s3Uploader");
 
 const razorpay = new Razorpay({
   key_id: process.env.RAZORPAY_KEY_ID,
@@ -209,7 +211,20 @@ const placeOrderUser = async (payload) => {
             {
               model: inventories,
               attributes: ["id", "warehouseId", "availableStock"],
-              include: [{ model: warehouse, attributes: ["id", "name"] }],
+              include: [
+                {
+                  model: warehouse,
+                  attributes: [
+                    "id",
+                    "name",
+                    "address",
+                    "city",
+                    "state",
+                    "postalCode",
+                    "country",
+                  ],
+                },
+              ],
             },
             {
               model: products,
@@ -265,6 +280,8 @@ const placeOrderUser = async (payload) => {
           warehouseId: variant.inventory.warehouse.id,
           pickup_location: variant.inventory.warehouse.name,
           productInfo: variant.product,
+          tax: item.unitPrice * item.quantity * 0.18,
+          warehouse: variant.inventory.warehouse,
         };
       })
     );
@@ -333,7 +350,44 @@ const placeOrderUser = async (payload) => {
     });
 
     let shiprocketOrderRes;
+    let charges = {
+      convenienceFee: 0,
+      convenienceGST: 0,
+      platformFee: 0,
+      platformGST: 0,
+      shipping: 0,
+      shippingGST: 0,
+      gstTotal: 0, // if needed
+    };
     for (const item of itemsWithWarehouse) {
+      const { buffer, invoiceNo } = await generateInvoiceBuffer(
+        {
+          ...existingOrder.toJSON(),
+          address: findAddress,
+          seller: {
+            name: item?.productInfo?.brand?.name,
+            gstin: "",
+            address: `${item?.warehouse?.address}, ${item?.warehouse?.city}, ${item?.warehouse?.state}, ${item?.warehouse?.postalCode}, ${item?.warehouse?.country}`,
+          },
+        },
+        [item], // only this single order item
+        charges,
+        paymentInfo
+      );
+
+      // Upload invoice PDF
+      const s3Url = await uploadToS3(
+        buffer,
+        `${invoiceNo}.pdf`,
+        "application/pdf",
+        "invoices"
+      );
+
+      await order_items.update(
+        { invoiceUrl: s3Url },
+        { where: { orderId: existingOrder.id, variantId: item.variantId } }
+      );
+
       const shiprocketOrderPayload = {
         order_id: `ORDER-${orderId}-${item.variantId}`,
         order_date: new Date().toISOString().slice(0, 19).replace("T", " "),
@@ -551,7 +605,9 @@ const requestReturnUser = async (body) => {
         shipping_country: findWarehouse?.warehouse?.country,
         shipping_pincode: findWarehouse?.warehouse?.postalCode,
         shipping_state: findWarehouse?.warehouse?.state,
-        shipping_email: orderItem?.product?.brand?.vendors[0]?.businessEmail || "admin@la-fetch.com",
+        shipping_email:
+          orderItem?.product?.brand?.vendors[0]?.businessEmail ||
+          "admin@la-fetch.com",
         shipping_phone: Number(findWarehouse?.warehouse?.contactNo) || "",
         order_items: [
           {

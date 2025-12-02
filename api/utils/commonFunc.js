@@ -141,6 +141,10 @@ const sendSESEmail = async ({ to, subject, htmlBody, textBody }) => {
   } catch (err) {}
 };
 
+const generateInvoiceNumber = (orderId) => {
+  return `INV-${new Date().getFullYear()}-${orderId}`;
+};
+
 module.exports = {
   getRandomNumber,
   generateToken,
@@ -151,4 +155,5 @@ module.exports = {
   sendPushNotification,
   generateOrderID,
   sendSESEmail,
+  generateInvoiceNumber,
 };
