@@ -1164,22 +1164,25 @@ const getCollectionWithProductsUser = async (query) => {
   try {
     const genderParam = Number(query.gender);
 
+    const productWhere = {
+      status: true,
+    };
+
+    if (genderParam) {
+      productWhere.superCatId = genderParam;
+    }
+
     const includeProducts = {
       model: products,
       as: "products",
       required: false,
+      where: productWhere,
       include: [
         {
-          model: brands, // <-- include brand
+          model: brands,
         },
       ],
     };
-
-    if (genderParam) {
-      includeProducts.where = {
-        superCatId: genderParam,
-      };
-    }
 
     const getAllCollections = await productCollection.findAll({
       include: [includeProducts],
