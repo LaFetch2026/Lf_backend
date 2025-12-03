@@ -253,6 +253,7 @@ const subCategoryProductsUser = async (query) => {
     const allProducts = await products.findAll({
       where: {
         catId: allCatIds,
+        status: true,
       },
       include: [
         {
@@ -265,7 +266,7 @@ const subCategoryProductsUser = async (query) => {
       nest: true,
     });
 
-        // Attach products to the correct category node
+    // Attach products to the correct category node
     allProducts.forEach((product) => {
       if (product.subCatId && categoryMap[product.subCatId]) {
         categoryMap[product.subCatId].products.push(product);
