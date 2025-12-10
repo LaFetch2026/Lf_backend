@@ -32,8 +32,8 @@ const allowedOrigins = [
   "http://13.202.244.30:3000",
   "https://la-fetch.com",
   "http://la-fetch.com",
-  "https://www.la-fetch.com/",
-  "http://www.la-fetch.com/",
+  "https://www.la-fetch.com",
+  "http://www.la-fetch.com",
 ];
 
 const scopes = "https://www.googleapis.com/auth/firebase.messaging";
