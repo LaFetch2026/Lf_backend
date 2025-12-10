@@ -29,7 +29,11 @@ const allowedOrigins = [
   "http://localhost:3000",
   "http://localhost:3001",
   "http://15.207.223.79:3000",
-  "http://13.201.133.114:3000",
+  "http://13.202.244.30:3000",
+  "https://la-fetch.com",
+  "http://la-fetch.com",
+  "https://www.la-fetch.com/",
+  "http://www.la-fetch.com/",
 ];
 
 const scopes = "https://www.googleapis.com/auth/firebase.messaging";
@@ -56,5 +60,5 @@ module.exports = {
   ROLES,
   allowedOrigins,
   scopes,
-  returnReason
+  returnReason,
 };
