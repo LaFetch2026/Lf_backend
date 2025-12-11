@@ -124,7 +124,6 @@ router.get("/brand-products/:brandId", isAuthorized, getBrandProducts);
 router.get("/view-variants/:productId", isAuthorized, viewProductVariants);
 
 // filter-or-sort-products
-router.get("/sort-products", sortProducts);
 router.post("/filter-products", filterProducts);
 
 module.exports = router;

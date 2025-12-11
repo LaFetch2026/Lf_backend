@@ -1350,16 +1350,51 @@ const viewProductVariantsUser = async (payload) => {
   }
 };
 
-const sortProductsUser = async (query) => {
+const filterProductsUser = async (query) => {
   try {
-    const { sort, catId, brandId, collectionID } = query;
+    const {
+      sort,
+      brandIds,
+      minPrice,
+      maxPrice,
+      superCatId,
+      catId,
+      subCatId,
+      brandId,
+      collectionID,
+    } = query;
 
-    // Default sort (e.g., latest)
+    const where = { status: true };
+
+    if (superCatId) where.superCatId = superCatId;
+    if (catId) where.catId = catId;
+    if (subCatId) where.subCatId = subCatId;
+    if (brandId) where.brandId = brandId;
+    if (collectionID) where.collectionID = collectionID;
+
+    if (brandIds) {
+      const brandArray = Array.isArray(brandIds)
+        ? brandIds
+        : brandIds.split(",").filter((id) => id.trim() !== "");
+
+      if (brandArray.length > 0) {
+        where.brandId = { [Op.in]: brandArray };
+      }
+    }
+
+    if (minPrice && maxPrice) {
+      where.basePrice = { [Op.between]: [minPrice, maxPrice] };
+    } else if (minPrice) {
+      where.basePrice = { [Op.gte]: minPrice };
+    } else if (maxPrice) {
+      where.basePrice = { [Op.lte]: maxPrice };
+    }
+
     let order = [["createdAt", "DESC"]];
 
     switch (sort) {
       case "price_asc":
-        order = [[Sequelize.literal('"basePrice"'), "ASC"]]; // lowercase matches DB
+        order = [[Sequelize.literal('"basePrice"'), "ASC"]];
         break;
 
       case "price_desc":
@@ -1379,20 +1414,11 @@ const sortProductsUser = async (query) => {
       case "whats_new":
         order = [["createdAt", "DESC"]];
         break;
-
-      default:
-        order = [["createdAt", "DESC"]];
     }
 
-    const where = { status: true };
-    // Dynamic filter by page type
-    if (catId) where.catId = catId;
-    else if (brandId) where.brandId = brandId;
-    else if (collectionID) where.collectionID = collectionID;
-
     const result = await products.findAll({
+      where,
       order,
-      where,
       include: [
         {
           model: brands,
@@ -1404,63 +1430,7 @@ const sortProductsUser = async (query) => {
 
     return successResponse(
       statusCode.SUCCESS.OK,
-      "Products fetched and sorted successfully!",
-      result
-    );
-  } catch (error) {
-    return rejectResponse(
-      statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      "Something went wrong!"
-    );
-  }
-};
-
-const filterProductsUser = async (query) => {
-  try {
-    const { brandIds, minPrice, maxPrice, catId, brandId, collectionID } =
-      query;
-    const where = {
-      status: true,
-    };
-
-    if (catId) where.catId = catId;
-    else if (brandId) where.brandId = brandId;
-    else if (collectionID) where.collectionID = collectionID;
-
-    if (brandIds) {
-      const brandArray = Array.isArray(brandIds)
-        ? brandIds
-        : brandIds.split(",").filter((id) => id.trim() !== "");
-
-      // Only apply filter if array is not empty
-      if (brandArray.length > 0) {
-        where.brandId = { [Op.in]: brandArray };
-      }
-    }
-
-    if (minPrice && maxPrice) {
-      where.basePrice = { [Op.between]: [minPrice, maxPrice] };
-    } else if (minPrice) {
-      where.basePrice = { [Op.gte]: minPrice };
-    } else if (maxPrice) {
-      where.basePrice = { [Op.lte]: maxPrice };
-    }
-
-    const result = await products.findAll({
-      where,
-      include: [
-        {
-          model: brands,
-          as: "brand",
-          attributes: ["id", "name"],
-        },
-      ],
-      order: [["createdAt", "DESC"]],
-    });
-
-    return successResponse(
-      statusCode.SUCCESS.OK,
-      "Products filtered successfully!",
+      "Products fetched successfully!",
       result
     );
   } catch (error) {
@@ -1500,7 +1470,6 @@ module.exports = {
   productSuggestionUser,
   getBrandProductsUser,
   viewProductVariantsUser,
-  sortProductsUser,
   filterProductsUser,
   fetchSizeChartUser,
 };

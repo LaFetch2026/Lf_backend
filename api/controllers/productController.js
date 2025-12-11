@@ -335,20 +335,10 @@ const viewProductVariants = async (req, res) => {
   }
 };
 
-const sortProducts = async (req, res) => {
-  try {
-    const query = req.query;
-    const result = await sortProductsUser(query);
-    res.status(result.status).json(result);
-  } catch (err) {
-    res.status(err?.status).json(err);
-  }
-};
-
 const filterProducts = async (req, res) => {
   try {
-    const body = req.body;
-    const result = await filterProductsUser(body);
+    const query = req.query;
+    const result = await filterProductsUser(query);
     res.status(result.status).json(result);
   } catch (err) {
     res.status(err?.status).json(err);
@@ -384,7 +374,6 @@ module.exports = {
   productSuggestion,
   getBrandProducts,
   viewProductVariants,
-  sortProducts,
   filterProducts,
   fetchSizeChart,
 };
