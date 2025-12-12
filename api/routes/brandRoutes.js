@@ -9,10 +9,12 @@ const {
   editBrand,
   deleteBrand,
   getBrandLinkedWarehouses,
+  updateBrandStatus,
 } = require("../controllers/brandController");
 const { isAuthorized } = require("../middleware/authMiddleware");
 
 router.get("/brands", getBrands);
+router.patch("/brand-status", isAuthorized, updateBrandStatus);
 router.get("/view-brand/:brandId", viewBrand);
 router.patch("/brand/:brandId", isAuthorized, makeBrandFeatured);
 router.post(
