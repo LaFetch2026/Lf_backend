@@ -96,8 +96,40 @@ const removeCartItemUser = async (body) => {
   }
 };
 
+const cartSyncUser = async (body) => {
+  try {
+    const userId = body.userId;
+    const items = body.items;
+    for (const item of items) {
+      const exists = await cart.findOne({
+        where: {
+          userId,
+          productId: item.productId,
+          variantId: item.variantId,
+        },
+      });
+
+      if (!exists) {
+        await cart.create({
+          userId,
+          productId: item.productId,
+          variantId: item.variantId,
+        });
+      }
+    }
+
+    return successResponse(statusCode.SUCCESS.OK, "Cart synced successfully");
+  } catch (err) {
+    throw rejectResponse(
+      statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
+      err?.message
+    );
+  }
+};
+
 module.exports = {
   addToCartUser,
   getCartItemsUser,
   removeCartItemUser,
+  cartSyncUser,
 };
