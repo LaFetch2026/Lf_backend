@@ -10,6 +10,8 @@ const warehouse = require("../models/warehouseModel");
 const brandWarehouses = require("../models/brandWarehouses");
 const { sequelize } = require("../db/dbConfig");
 const users = require("../models/userModel");
+const productVariants = require("../models/productVariantModel");
+const inventories = require("../models/inventoriesModel");
 
 const getBrandsUser = async (query) => {
   try {
@@ -460,6 +462,55 @@ const getBrandLinkedWarehousesUser = async (params) => {
   }
 };
 
+const assignWarehouseToBrandUser = async (brandId, warehouseId) => {
+  try {
+    // all products of brand
+    const productsOfBrand = await products.findAll({
+      where: { brandId: brandId },
+      attributes: ["id"],
+    });
+
+    if (!productsOfBrand.length)
+      return rejectResponse(
+        statusCode.CLIENT_ERROR.NOT_FOUND,
+        "No products found for this brand"
+      );
+
+    const productIds = productsOfBrand.map((p) => p.id);
+
+    // all variants of these products
+    const variants = await productVariants.findAll({
+      where: { productId: productIds },
+      attributes: ["id"],
+    });
+
+    if (!variants.length) {
+      return rejectResponse(
+        statusCode.CLIENT_ERROR.NOT_FOUND,
+        "No variants found for products of this brand"
+      );
+    }
+    const variantIds = variants.map((v) => v.id);
+
+    // update inventories
+    await inventories.update(
+      { warehouseId },
+      { where: { variantId: variantIds } }
+    );
+
+    return successResponse(
+      statusCode.SUCCESS.OK,
+      "Success!",
+      `Warehouse updated for ${variantIds.length} variants`
+    );
+  } catch (err) {
+    throw rejectResponse(
+      statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
+      err?.message
+    );
+  }
+};
+
 module.exports = {
   getBrandsUser,
   viewBrandUser,
@@ -468,4 +519,5 @@ module.exports = {
   editBrandUser,
   deleteBrandUser,
   getBrandLinkedWarehousesUser,
+  assignWarehouseToBrandUser,
 };

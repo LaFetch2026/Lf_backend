@@ -9,6 +9,7 @@ const {
   editBrand,
   deleteBrand,
   getBrandLinkedWarehouses,
+  assignWarehouseToBrand,
 } = require("../controllers/brandController");
 const { isAuthorized } = require("../middleware/authMiddleware");
 
@@ -52,6 +53,12 @@ router.get(
   "/brand-linked-warehouses/:brandId",
   isAuthorized,
   getBrandLinkedWarehouses
+);
+
+router.post(
+  "/assign-warehouse-to-brand/:brandId",
+  isAuthorized,
+  assignWarehouseToBrand
 );
 
 module.exports = router;
