@@ -7,6 +7,7 @@ const {
   deleteBrandUser,
   getBrandLinkedWarehousesUser,
   assignWarehouseToBrandUser,
+  unlinkWarehouseFromBrandUser,
 } = require("../services/brandServices");
 
 const getBrands = async (req, res) => {
@@ -94,6 +95,16 @@ const assignWarehouseToBrand = async (req, res) => {
   }
 };
 
+const unlinkWarehouseFromBrand = async (req, res) => {
+  try {
+    const { brandId } = req.params;
+    const result = await unlinkWarehouseFromBrandUser(brandId);
+    res.status(result.status).json(result);
+  } catch (err) {
+    res.status(err?.status).json(err);
+  }
+};
+
 module.exports = {
   getBrands,
   viewBrand,
@@ -103,4 +114,5 @@ module.exports = {
   deleteBrand,
   getBrandLinkedWarehouses,
   assignWarehouseToBrand,
+  unlinkWarehouseFromBrand,
 };

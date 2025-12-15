@@ -511,6 +511,57 @@ const assignWarehouseToBrandUser = async (brandId, warehouseId) => {
   }
 };
 
+const unlinkWarehouseFromBrandUser = async (brandId) => {
+  try {
+    // find products of brand
+    const productsOfBrand = await products.findAll({
+      where: { brandId },
+      attributes: ["id"],
+    });
+
+    if (!productsOfBrand.length) {
+      return rejectResponse(
+        statusCode.CLIENT_ERROR.NOT_FOUND,
+        "No products found for this brand"
+      );
+    }
+
+    const productIds = productsOfBrand.map((p) => p.id);
+
+    // find variants
+    const variants = await productVariants.findAll({
+      where: { productId: productIds },
+      attributes: ["id"],
+    });
+
+    if (!variants.length) {
+      return rejectResponse(
+        statusCode.CLIENT_ERROR.NOT_FOUND,
+        "No variants found for this brand"
+      );
+    }
+
+    const variantIds = variants.map((v) => v.id);
+
+    // unlink warehouse (set NULL)
+    await inventories.update(
+      { warehouseId: null },
+      { where: { variantId: variantIds } }
+    );
+
+    return successResponse(
+      statusCode.SUCCESS.OK,
+      "Success!",
+      `Warehouse unlinked from ${variantIds.length} variants`
+    );
+  } catch (err) {
+    throw rejectResponse(
+      statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
+      err?.message
+    );
+  }
+};
+
 module.exports = {
   getBrandsUser,
   viewBrandUser,
@@ -520,4 +571,5 @@ module.exports = {
   deleteBrandUser,
   getBrandLinkedWarehousesUser,
   assignWarehouseToBrandUser,
+  unlinkWarehouseFromBrandUser
 };
