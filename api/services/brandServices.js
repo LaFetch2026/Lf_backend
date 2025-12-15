@@ -1,3 +1,4 @@
+
 const { successResponse, rejectResponse } = require("../utils/response");
 const { statusCode } = require("../utils/statusCode");
 const brands = require("../models/brandsModel");
@@ -435,6 +436,40 @@ const deleteBrandUser = async (params) => {
   }
 };
 
+const updateBrandStatusUser = async (body) => {
+  try {
+    const brandIds = body?.brands;
+    const isActive = body?.isActive;
+
+    if (!Array.isArray(brandIds) || brandIds.length === 0) {
+      return rejectResponse(
+        statusCode.CLIENT_ERROR.BAD_REQUEST,
+        "Brands array is required!"
+      );
+    }
+
+    await brands.update(
+      {
+        isActive,
+        updatedAt: new Date(),
+      },
+      {
+        where: { id: brandIds },
+      }
+    );
+
+    return successResponse(
+      statusCode.SUCCESS.OK,
+      "Brands updated successfully!"
+    );
+  } catch (err) {
+    throw rejectResponse(
+      statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
+      err?.message
+    );
+  }
+};
+
 const getBrandLinkedWarehousesUser = async (params) => {
   try {
     const result = await brands.findOne({
@@ -569,6 +604,7 @@ module.exports = {
   brandOnboardUser,
   editBrandUser,
   deleteBrandUser,
+  updateBrandStatusUser,
   getBrandLinkedWarehousesUser,
   assignWarehouseToBrandUser,
   unlinkWarehouseFromBrandUser

@@ -6,6 +6,7 @@ const {
   getCategoryByIdUser,
   getCategoryHierarchyUser,
   subCategoryProductsUser,
+  updateCategoryStatusUser
 } = require("../services/categoryServices");
 
 const getCategories = async (req, res) => {
@@ -80,6 +81,16 @@ const subCategoryProducts = async (req, res) => {
   }
 };
 
+const updateCategoryStatus = async (req, res) => {
+  try {
+    const body = req.body;
+    const result = await updateCategoryStatusUser(body);
+    res.status(result.status).json(result);
+  } catch (err) {
+    res.status(err?.status).json(err);
+  }
+};
+
 module.exports = {
   getCategories,
   getCategoryById,
@@ -88,4 +99,5 @@ module.exports = {
   deleteCategory,
   getCategoryHierarchy,
   subCategoryProducts,
+  updateCategoryStatus
 };

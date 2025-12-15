@@ -289,6 +289,40 @@ const subCategoryProductsUser = async (query) => {
   }
 };
 
+const updateCategoryStatusUser = async (body) => {
+  try {
+    const categoryIds = body?.category;
+    const isActive = body?.isActive;
+
+    if (!Array.isArray(categoryIds) || categoryIds.length === 0) {
+      return rejectResponse(
+        statusCode.CLIENT_ERROR.BAD_REQUEST,
+        "Categories array is required!"
+      );
+    }
+
+    await category.update(
+      {
+        isActive,
+        updatedAt: new Date(),
+      },
+      {
+        where: { id: categoryIds },
+      }
+    );
+
+    return successResponse(
+      statusCode.SUCCESS.OK,
+      "Categories updated successfully!"
+    );
+  } catch (err) {
+    throw rejectResponse(
+      statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
+      err?.message
+    );
+  }
+};
+
 module.exports = {
   getCategoriesUser,
   getCategoryByIdUser,
@@ -297,4 +331,5 @@ module.exports = {
   deleteCategoryUser,
   getCategoryHierarchyUser,
   subCategoryProductsUser,
+  updateCategoryStatusUser
 };

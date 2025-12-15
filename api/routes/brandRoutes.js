@@ -11,6 +11,7 @@ const {
   getBrandLinkedWarehouses,
   assignWarehouseToBrand,
   unlinkWarehouseFromBrand,
+  updateBrandStatus,
 } = require("../controllers/brandController");
 const { isAuthorized } = require("../middleware/authMiddleware");
 
@@ -50,6 +51,9 @@ router.put(
   editBrand
 );
 router.delete("/brand/:brandId", isAuthorized, deleteBrand);
+
+router.patch("/brand-status", isAuthorized, updateBrandStatus);
+
 router.get(
   "/brand-linked-warehouses/:brandId",
   isAuthorized,

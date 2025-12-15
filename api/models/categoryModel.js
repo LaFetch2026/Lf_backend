@@ -33,6 +33,11 @@ const category = sequelize.define("category", {
     type: DataTypes.STRING,
     allowNull: true,
   },
+  isActive: {
+    type: DataTypes.BOOLEAN,
+    defaultValue: true,
+    allowNull: false,
+  },
 });
 
 category.belongsTo(category, {

@@ -9,10 +9,12 @@ const {
   getCategoryById,
   getCategoryHierarchy,
   subCategoryProducts,
+  updateCategoryStatus
 } = require("../controllers/categoryController");
 const { isAuthorized } = require("../middleware/authMiddleware");
 
 router.get("/categories", getCategories);
+router.patch("/category-status", isAuthorized, updateCategoryStatus);
 router.get("/category/:categoryId", getCategoryById);
 router.post(
   "/category",
