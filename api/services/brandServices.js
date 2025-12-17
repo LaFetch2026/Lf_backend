@@ -44,7 +44,38 @@ const getBrandsUser = async (query) => {
       include: includeClause,
     });
 
-    return successResponse(statusCode.SUCCESS.OK, "Success!", result);
+    const brandWarehouses = await sequelize.query(
+      `
+        SELECT DISTINCT
+        p."brandId",
+        w.id   AS warehouse_id,
+        w.name AS warehouse_name
+        FROM products p
+        JOIN product_variants pv ON pv."productId" = p.id
+        JOIN inventories i ON i."variantId" = pv.id
+        JOIN warehouses w ON w.id = i."warehouseId";
+        `,
+      { type: sequelize.QueryTypes.SELECT }
+    );
+    const warehouseMap = {};
+
+    brandWarehouses.forEach((row) => {
+      if (!warehouseMap[row.brandId]) {
+        warehouseMap[row.brandId] = [];
+      }
+
+      warehouseMap[row.brandId].push({
+        id: row.warehouse_id,
+        name: row.warehouse_name,
+      });
+    });
+
+    const finalResult = result.map((brand) => ({
+      ...brand.toJSON(),
+      warehouses: warehouseMap[brand.id] || [],
+    }));
+
+    return successResponse(statusCode.SUCCESS.OK, "Success!", finalResult);
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
