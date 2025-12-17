@@ -1163,6 +1163,7 @@ const deleteProductCollectionUser = async (params) => {
 const getCollectionWithProductsUser = async (query) => {
   try {
     const genderParam = Number(query.gender);
+    const limitProducts = query?.limit === "true";
 
     const productWhere = {
       status: true,
@@ -1182,6 +1183,11 @@ const getCollectionWithProductsUser = async (query) => {
           model: brands,
         },
       ],
+      ...(limitProducts && {
+        separate: true,
+        limit: 12,
+        order: [["createdAt", "DESC"]],
+      }),
     };
 
     const getAllCollections = await productCollection.findAll({

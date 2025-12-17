@@ -1,4 +1,3 @@
-
 const { successResponse, rejectResponse } = require("../utils/response");
 const { statusCode } = require("../utils/statusCode");
 const brands = require("../models/brandsModel");
@@ -17,11 +16,16 @@ const inventories = require("../models/inventoriesModel");
 const getBrandsUser = async (query) => {
   try {
     let whereClause = {};
+    const status = query.status;
 
     if (query?.isFeatured === "true") {
       whereClause.isFeatured = true;
     } else if (query?.isFeatured === "false") {
       whereClause.isFeatured = false;
+    }
+
+    if (status) {
+      whereClause.isActive = status === "true";
     }
 
     const includeClause = [];
@@ -607,5 +611,5 @@ module.exports = {
   updateBrandStatusUser,
   getBrandLinkedWarehousesUser,
   assignWarehouseToBrandUser,
-  unlinkWarehouseFromBrandUser
+  unlinkWarehouseFromBrandUser,
 };

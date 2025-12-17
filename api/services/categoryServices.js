@@ -9,6 +9,7 @@ const getCategoriesUser = async (query) => {
   try {
     const gender = Number(query.gender);
     const catType = query.type;
+    const status = query.status;
 
     const whereClause = {};
 
@@ -18,6 +19,9 @@ const getCategoriesUser = async (query) => {
 
     if (catType) {
       whereClause.type = catType;
+    }
+    if (status) {
+      whereClause.isActive = status === "true";
     }
 
     const result = await category.findAll({
@@ -331,5 +335,5 @@ module.exports = {
   deleteCategoryUser,
   getCategoryHierarchyUser,
   subCategoryProductsUser,
-  updateCategoryStatusUser
+  updateCategoryStatusUser,
 };
