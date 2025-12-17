@@ -501,7 +501,7 @@ const assignWarehouseToBrandUser = async (brandId, warehouseId) => {
   try {
     // all products of brand
     const productsOfBrand = await products.findAll({
-      where: { brandId: brandId },
+      where: { brandId },
       attributes: ["id"],
     });
 

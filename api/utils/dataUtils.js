@@ -28,13 +28,13 @@ const ROLES = Object.freeze({
 const allowedOrigins = [
   "http://localhost:3000",
   "http://localhost:3001",
-  "http://13.202.244.30:3000", //web
+  "http://13.203.53.202:3000", //web
   "https://la-fetch.com",
   "http://la-fetch.com",
   "https://www.la-fetch.com",
   "http://www.la-fetch.com",
   "https://admin.la-fetch.com",
-  "http://65.1.29.122:3000", //admin
+  "http://65.1.203.229:3000", //admin
 ];
 
 const scopes = "https://www.googleapis.com/auth/firebase.messaging";
