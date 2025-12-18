@@ -77,6 +77,12 @@ const getProductsUser = async (query) => {
       model: productVariants,
       as: "variants",
       attributes: ["id", "selectedOptions"],
+      include: [
+        {
+          model: inventories,
+          attributes: ["availableStock", "reservedStock"],
+        },
+      ],
     });
 
     const result = await products.findAndCountAll({
