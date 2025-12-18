@@ -1,5 +1,6 @@
 const productCollection = require("./productCollectionModel");
 const products = require("./productsModel");
+const productVariants = require("./productVariantModel");
 const vendors = require("./vendorsModel");
 
 const associateProductCollection = () => {
@@ -18,6 +19,15 @@ const associateProductCollection = () => {
   productCollection.belongsTo(vendors, {
     foreignKey: "vendorId",
     as: "vendor",
+  });
+
+  products.hasMany(productVariants, {
+    foreignKey: "productId",
+    as: "variants",
+  });
+
+  productVariants.belongsTo(products, {
+    foreignKey: "productId",
   });
 };
 

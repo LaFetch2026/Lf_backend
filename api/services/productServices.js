@@ -73,6 +73,12 @@ const getProductsUser = async (query) => {
       });
     }
 
+    includeClause.push({
+      model: productVariants,
+      as: "variants",
+      attributes: ["id", "selectedOptions"],
+    });
+
     const result = await products.findAndCountAll({
       where: whereClause,
       include: includeClause,
@@ -1368,6 +1374,7 @@ const filterProductsUser = async (query) => {
       subCatId,
       brandId,
       collectionID,
+      key,
     } = query;
 
     const where = { status: true };
@@ -1377,6 +1384,13 @@ const filterProductsUser = async (query) => {
     if (subCatId) where.subCatId = subCatId;
     if (brandId) where.brandId = brandId;
     if (collectionID) where.collectionID = collectionID;
+
+    if (key && key.trim() !== "") {
+      where[Op.or] = [
+        { title: { [Op.iLike]: `%${key}%` } },
+        { tags: { [Op.contains]: [key] } },
+      ];
+    }
 
     if (brandIds) {
       const brandArray = Array.isArray(brandIds)
