@@ -17,6 +17,7 @@ const banner_products = require("../models/bannerProducts");
 const inventories = require("../models/inventoriesModel");
 const vendors = require("../models/vendorsModel");
 const returnPolicies = require("../models/returnPolicyModel");
+const ProductCollectionMap = require("../models/productCollectionMapModel");
 
 // products
 const getProductsUser = async (query) => {
@@ -179,7 +180,6 @@ const updateProductUser = async (params, body, reqFiles) => {
         msp: body?.msp,
         lfMsp: body?.lfMsp,
         netAmount: body?.netAmount,
-        collectionID: body?.collectionID,
 
         weight: body?.weight,
         length: body?.length,
@@ -203,6 +203,30 @@ const updateProductUser = async (params, body, reqFiles) => {
         data.imageUrls = urls;
       }
       const result = await isProductExist.update(data);
+
+      if (body?.collectionIds) {
+        const collectionIds = Array.isArray(body.collectionIds)
+          ? body.collectionIds
+          : JSON.parse(body.collectionIds);
+
+        // Remove old mappings
+        await ProductCollectionMap.destroy({
+          where: { productId: result.id },
+        });
+
+        // Add new mappings
+        if (collectionIds.length) {
+          const mappings = collectionIds.map((collectionId) => ({
+            productId: result.id,
+            collectionId,
+          }));
+
+          await ProductCollectionMap.bulkCreate(mappings, {
+            ignoreDuplicates: true,
+          });
+        }
+      }
+
       if (body?.variants) {
         const variants = JSON.parse(body?.variants);
         if (variants.length) {
@@ -315,7 +339,6 @@ const onboardProductUser = async (body, reqFiles) => {
 
       publishedAt: new Date().toISOString().split(".")[0] + "Z",
       addedFrom: "admin",
-      collectionID: body?.collectionID,
       hasCOD: body?.hasCOD,
       hasExchange: body?.hasExchange,
       exchangeDays: body?.exchangeDays,
@@ -347,6 +370,23 @@ const onboardProductUser = async (body, reqFiles) => {
     }
     const result = await products.create(data);
     if (result) {
+      if (body?.collectionIds) {
+        const collectionIds = Array.isArray(body.collectionIds)
+          ? body.collectionIds
+          : JSON.parse(body.collectionIds);
+
+        if (collectionIds.length) {
+          const mappings = collectionIds.map((collectionId) => ({
+            productId: result.id,
+            collectionId,
+          }));
+
+          await ProductCollectionMap.bulkCreate(mappings, {
+            ignoreDuplicates: true, // safety for unique index
+          });
+        }
+      }
+
       // ---------------------------------------
       // VARIANT IMAGE UPLOAD (variantImage_0…)
       // ---------------------------------------
@@ -1165,44 +1205,47 @@ const getCollectionWithProductsUser = async (query) => {
     const genderParam = Number(query.gender);
     const limitProducts = query?.limit === "true";
 
-    const productWhere = {
-      status: true,
-    };
+    const productWhere = { status: true };
+    if (genderParam) productWhere.superCatId = genderParam;
 
-    if (genderParam) {
-      productWhere.superCatId = genderParam;
-    }
-
-    const includeProducts = {
-      model: products,
-      as: "products",
-      required: false,
-      where: productWhere,
-      include: [
-        {
-          model: brands,
-        },
-      ],
-      through: { attributes: [] },
-      ...(limitProducts && {
-        separate: true,
-        limit: 12,
-        order: [["createdAt", "DESC"]],
-      }),
-    };
-
-    const getAllCollections = await productCollection.findAll({
-      include: [includeProducts],
+    const collections = await productCollection.findAll({
+      attributes: ["id", "name", "desc", "vendorId"],
     });
-    return successResponse(
-      statusCode.SUCCESS.OK,
-      "Success!",
-      getAllCollections
+
+    const result = await Promise.all(
+      collections.map(async (collection) => {
+        const productQuery = {
+          where: productWhere,
+          include: [
+            {
+              model: productCollection,
+              as: "collections",
+              where: { id: collection.id },
+              through: { attributes: [] },
+            },
+            { model: brands },
+          ],
+          order: [["createdAt", "DESC"]],
+        };
+
+        if (limitProducts) {
+          productQuery.limit = 12;
+        }
+
+        const productsList = await products.findAll(productQuery);
+
+        return {
+          ...collection.toJSON(),
+          products: productsList,
+        };
+      })
     );
+
+    return successResponse(statusCode.SUCCESS.OK, "Success!", result);
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err.message
     );
   }
 };
