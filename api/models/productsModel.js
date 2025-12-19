@@ -42,7 +42,6 @@ const products = sequelize.define("products", {
   fabrics: { type: DataTypes.ARRAY(DataTypes.STRING), allowNull: true },
   colorPatterns: { type: DataTypes.ARRAY(DataTypes.STRING), allowNull: true },
   basePrice: { type: DataTypes.FLOAT, allowNull: true },
-  collectionID: { type: DataTypes.INTEGER, allowNull: true },
 
   hasCOD: { type: DataTypes.BOOLEAN, allowNull: true },
   hasExchange: { type: DataTypes.BOOLEAN, allowNull: true },
