@@ -1183,6 +1183,7 @@ const getCollectionWithProductsUser = async (query) => {
           model: brands,
         },
       ],
+      through: { attributes: [] },
       ...(limitProducts && {
         separate: true,
         limit: 12,
