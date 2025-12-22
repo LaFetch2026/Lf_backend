@@ -145,6 +145,17 @@ const generateInvoiceNumber = (orderId) => {
   return `INV-${new Date().getFullYear()}-${orderId}`;
 };
 
+const getBannerFilesFromFormData = (files) => {
+  return Object.keys(files || {})
+    .filter((key) => key.startsWith("imageUrl["))
+    .sort((a, b) => {
+      const i1 = Number(a.match(/\[(\d+)\]/)[1]);
+      const i2 = Number(b.match(/\[(\d+)\]/)[1]);
+      return i1 - i2;
+    })
+    .map((key) => files[key][0]); // multer gives array
+};
+
 module.exports = {
   getRandomNumber,
   generateToken,
@@ -156,4 +167,5 @@ module.exports = {
   generateOrderID,
   sendSESEmail,
   generateInvoiceNumber,
+  getBannerFilesFromFormData
 };

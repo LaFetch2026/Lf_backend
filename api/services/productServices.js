@@ -18,6 +18,8 @@ const inventories = require("../models/inventoriesModel");
 const vendors = require("../models/vendorsModel");
 const returnPolicies = require("../models/returnPolicyModel");
 const ProductCollectionMap = require("../models/productCollectionMapModel");
+const { getBannerFilesFromFormData } = require("../utils/commonFunc");
+const collectionBanner = require("../models/collectionBannerModel");
 
 // products
 const getProductsUser = async (query) => {
@@ -1093,11 +1095,23 @@ const getProductCollectionsUser = async (query) => {
     const whereClause = {};
 
     if (query?.of) {
-      whereClause.vendorId = query?.of;
+      whereClause.vendorId = query.of;
     }
+
     const result = await productCollection.findAll({
       where: whereClause,
+      include: [
+        {
+          model: collectionBanner,
+          as: "banners",
+          required: false,
+          where: query?.onlyActive === "true" ? { isActive: true } : undefined,
+          order: [["position", "ASC"]],
+        },
+      ],
+      order: [["id", "DESC"]],
     });
+
     return successResponse(statusCode.SUCCESS.OK, "Success!", result);
   } catch (err) {
     throw rejectResponse(
@@ -1107,33 +1121,89 @@ const getProductCollectionsUser = async (query) => {
   }
 };
 
-const addProductCollectionUser = async (payload, vendorID) => {
+const addProductCollectionUser = async (payload, vendorID, reqFiles) => {
+  const transaction = await sequelize.transaction();
+
   try {
     const isCollectionExist = await productCollection.findOne({
-      where: {
-        name: payload?.name,
-      },
+      where: { name: payload?.name },
     });
+
     if (isCollectionExist) {
+      await transaction.rollback();
       return rejectResponse(
         statusCode.CLIENT_ERROR.CONFLICT,
         "Product collection already exist with same name"
       );
-    } else {
-      const data = {
+    }
+
+    const bannersMeta = JSON.parse(payload?.banners) || [];
+
+    const bannerFiles = getBannerFilesFromFormData(reqFiles);
+
+    if (bannerFiles.length > 3) {
+      await transaction.rollback();
+      return rejectResponse(
+        statusCode.CLIENT_ERROR.BAD_REQUEST,
+        "Maximum 3 banners allowed per collection"
+      );
+    }
+
+    if (bannersMeta.length !== bannerFiles.length) {
+      await transaction.rollback();
+      return rejectResponse(
+        statusCode.CLIENT_ERROR.BAD_REQUEST,
+        "Banner metadata and images count mismatch"
+      );
+    }
+
+    const collection = await productCollection.create(
+      {
         name: payload?.name,
         desc: payload?.desc,
         vendorId: vendorID,
-      };
-      const result = await productCollection.create(data);
-      if (result) {
-        return successResponse(statusCode.SUCCESS.OK, "Success!", result);
+      },
+      { transaction }
+    );
+
+    if (bannerFiles.length) {
+      const bannerPayload = [];
+
+      for (let i = 0; i < bannerFiles.length; i++) {
+        const file = bannerFiles[i];
+        const meta = bannersMeta[i];
+
+        const imageUrl = await uploadToS3(
+          file.buffer,
+          file.originalname,
+          file.mimetype,
+          "collection-banners"
+        );
+
+        bannerPayload.push({
+          collectionId: collection.id,
+          imageUrl,
+          redirectUrl: meta.redirectUrl || null,
+          isActive: meta.isActive ?? true,
+          position: meta.position || i + 1,
+        });
       }
+
+      await collectionBanner.bulkCreate(bannerPayload, { transaction });
     }
+
+    await transaction.commit();
+
+    return successResponse(
+      statusCode.SUCCESS.CREATED,
+      "Product collection created successfully",
+      collection
+    );
   } catch (err) {
+    await transaction.rollback();
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err.message
     );
   }
 };

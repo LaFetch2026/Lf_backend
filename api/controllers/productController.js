@@ -27,7 +27,6 @@ const {
   productSuggestionUser,
   getBrandProductsUser,
   viewProductVariantsUser,
-  sortProductsUser,
   filterProductsUser,
   fetchSizeChartUser,
 } = require("../services/productServices");
@@ -257,7 +256,8 @@ const addProductCollection = async (req, res) => {
   try {
     const body = req.body;
     const vendorID = req.user?.vendorID;
-    const result = await addProductCollectionUser(body, vendorID);
+    const files = req.files;
+    const result = await addProductCollectionUser(body, vendorID, files);
     res.status(result.status).json(result);
   } catch (err) {
     res.status(err?.status).json(err);

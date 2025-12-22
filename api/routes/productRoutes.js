@@ -31,7 +31,6 @@ const {
   productSuggestion,
   getBrandProducts,
   viewProductVariants,
-  sortProducts,
   filterProducts,
   fetchSizeChart,
 } = require("../controllers/productController");
@@ -103,7 +102,16 @@ router.get("/product-size-chart/:sizeChartId", getSizeChartById);
 
 // product collection
 router.get("/product-collections", getProductCollections);
-router.post("/product-collection", isAuthorized, addProductCollection);
+router.post(
+  "/product-collection",
+  isAuthorized,
+  upload.fields([
+    { name: "imageUrl[0]", maxCount: 1 },
+    { name: "imageUrl[1]", maxCount: 1 },
+    { name: "imageUrl[2]", maxCount: 1 },
+  ]),
+  addProductCollection
+);
 router.put(
   "/product-collection/:collectionId",
   isAuthorized,
