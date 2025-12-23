@@ -78,7 +78,7 @@ const users = sequelize.define("users", {
 users.belongsTo(roles, { foreignKey: "roleId" });
 
 // sequelize
-//   .sync({ force: true })
+//   .sync({ force: false })
 //   .then(() => {
 //     console.log("user table created successfully.");
 //   })
