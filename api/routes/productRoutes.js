@@ -102,21 +102,13 @@ router.get("/product-size-chart/:sizeChartId", getSizeChartById);
 
 // product collection
 router.get("/product-collections", getProductCollections);
-router.post(
-  "/product-collection",
-  isAuthorized,
-  upload.fields([
-    { name: "imageUrl[0]", maxCount: 1 },
-    { name: "imageUrl[1]", maxCount: 1 },
-    { name: "imageUrl[2]", maxCount: 1 },
-  ]),
-  addProductCollection
-);
+router.post("/product-collection", isAuthorized, addProductCollection);
 router.put(
   "/product-collection/:collectionId",
   isAuthorized,
   updateProductCollection
 );
+
 router.delete(
   "/product-collection/:collectionId",
   isAuthorized,

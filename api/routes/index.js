@@ -20,6 +20,8 @@ const blogRoutes = require("./blogRoutes");
 const orderMngRoutes = require("./orderMngRoutes");
 const globalSettingRoutes = require("./globalSettingRoutes");
 const pushCompaignRoutes = require("./pushCompaignRoutes");
+const collectionBannerRoutes = require("./collectionBannerRoutes");
+const announcementRoutes = require("./announcementRoutes");
 
 router.get("/", (req, res) => {
   res.send("Welcome to la-fetch backend");
@@ -44,5 +46,7 @@ router.use("/", blogRoutes);
 router.use("/", orderMngRoutes);
 router.use("/", globalSettingRoutes);
 router.use("/", pushCompaignRoutes);
+router.use("/", collectionBannerRoutes);
+router.use("/", announcementRoutes);
 
 module.exports = router;
