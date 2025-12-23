@@ -1462,6 +1462,8 @@ const filterProductsUser = async (query) => {
       brandId,
       collectionID,
       key,
+      color,
+      size,
     } = query;
 
     const where = { status: true };
@@ -1512,7 +1514,7 @@ const filterProductsUser = async (query) => {
         order = [[Sequelize.literal("rating"), "DESC"]];
         break;
 
-      case "discount":
+        case "discount":
         order = [
           [Sequelize.literal('((mrp - "basePrice") / mrp) * 100'), "DESC"],
         ];
@@ -1523,6 +1525,35 @@ const filterProductsUser = async (query) => {
         break;
     }
 
+  
+    const normalize = (val) =>
+      typeof val === "string" ? val.trim().toLowerCase() : null;
+    const toArray = (val) =>
+      typeof val === "string"
+        ? val.split(",").map((v) => normalize(v)).filter(Boolean)
+        : [];
+
+    const colors = toArray(color);
+    const sizes = toArray(size);
+
+    const variantWhere = [];
+
+    if (colors.length) {
+      variantWhere.push({
+        [Op.or]: colors.map((c) => ({
+          selectedOptions: { [Op.contains]: [{ name: "color", value: c }] },
+        })),
+      });
+    }
+
+    if (sizes.length) {
+      variantWhere.push({
+        [Op.or]: sizes.map((s) => ({
+          selectedOptions: { [Op.contains]: [{ name: "size", value: s }] },
+        })),
+      });
+    }
+
     const result = await products.findAll({
       where,
       order,
@@ -1531,6 +1562,12 @@ const filterProductsUser = async (query) => {
           model: brands,
           as: "brand",
           attributes: ["id", "name"],
+        },
+        {
+          model: productVariants,
+          as: "variants",
+          required: variantWhere.length > 0,
+          where: variantWhere.length ? { [Op.and]: variantWhere } : undefined,
         },
       ],
     });
