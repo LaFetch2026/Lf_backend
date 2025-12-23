@@ -16,6 +16,7 @@ const {
 const { rejectResponse, successResponse } = require("../utils/response");
 const { statusCode } = require("../utils/statusCode");
 const { sendCodeInNumber } = require("./bulkSMSService");
+const { subscribeNewsletterUser } = require("./newsletterSubscriberServices");
 
 const signUpSendOtpUser = async (payload) => {
   try {
@@ -225,7 +226,7 @@ const resendOtpUser = async (payload) => {
 
 const updateUserProfileService = async (payload) => {
   try {
-    const { phone, email, gender, fullName } = payload;
+    const { phone, email, gender, fullName, newsletterSubscribed } = payload;
     if (!phone || !email || !gender || !fullName) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.BAD_REQUEST,
@@ -253,6 +254,9 @@ const updateUserProfileService = async (payload) => {
             updatedAt: new Date(),
           };
           const updateUser = await findUser.update(data);
+          if (newsletterSubscribed !== undefined) {
+            await subscribeNewsletterUser({ email });
+          }
           if (updateUser) {
             if (payload?.type === "signup") {
               const tokenData = {

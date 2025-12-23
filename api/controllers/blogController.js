@@ -8,7 +8,7 @@ const {
   addBlogCategoryUser,
   updateBlogCategoryUser,
   deleteBlogCategoryUser,
-} = require("../services/blogService");
+} = require("../services/blogServices");
 
 const getBlogs = async (req, res) => {
   try {
