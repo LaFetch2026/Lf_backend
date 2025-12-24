@@ -1552,7 +1552,7 @@ const filterProductsUser = async (query) => {
       typeof val === "string"
         ? val
             .split(",")
-            .map((v) => normalize(v))
+            .map((v) => v.trim())
             .filter(Boolean)
         : [];
 
@@ -1564,7 +1564,9 @@ const filterProductsUser = async (query) => {
     if (colors.length) {
       variantWhere.push({
         [Op.or]: colors.map((c) => ({
-          selectedOptions: { [Op.contains]: [{ name: "color", value: c }] },
+          selectedOptions: {
+            [Op.contains]: [{ name: "color", value: c }],
+          },
         })),
       });
     }
@@ -1572,7 +1574,9 @@ const filterProductsUser = async (query) => {
     if (sizes.length) {
       variantWhere.push({
         [Op.or]: sizes.map((s) => ({
-          selectedOptions: { [Op.contains]: [{ name: "size", value: s }] },
+          selectedOptions: {
+            [Op.contains]: [{ name: "size", value: s }],
+          },
         })),
       });
     }
