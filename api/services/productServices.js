@@ -1608,6 +1608,74 @@ const filterProductsUser = async (query) => {
   }
 };
 
+const filterMetadataUser = async (query) => {
+  try {
+    const productWhere = { status: true };
+
+    if (query.superCatId) productWhere.superCatId = query.superCatId;
+    if (query.catId) productWhere.catId = query.catId;
+    if (query.subCatId) productWhere.subCatId = query.subCatId;
+
+    /* ---------- FIND RELEVANT PRODUCTS ---------- */
+    const productRows = await products.findAll({
+      where: productWhere,
+      attributes: ["id", "brandId"],
+      raw: true,
+    });
+
+    if (!productRows.length) {
+      return successResponse(statusCode.SUCCESS.OK, "Success!", {
+        brands: [],
+        colors: [],
+        sizes: [],
+      });
+    }
+
+    const productIds = [...new Set(productRows.map((p) => p.id))];
+    const brandIds = [
+      ...new Set(productRows.map((p) => p.brandId).filter(Boolean)),
+    ];
+
+    /* ---------- BRANDS ---------- */
+    const brandsList = await brands.findAll({
+      where: { id: { [Op.in]: brandIds } },
+      attributes: ["id", "name"],
+      order: [["name", "ASC"]],
+    });
+
+    /* ---------- COLORS & SIZES FROM VARIANTS ---------- */
+    const variants = await productVariants.findAll({
+      where: { productId: { [Op.in]: productIds } },
+      attributes: ["selectedOptions"],
+      raw: true,
+    });
+
+    const colorsSet = new Set();
+    const sizesSet = new Set();
+
+    variants.forEach((v) => {
+      (v.selectedOptions || []).forEach((opt) => {
+        const name = opt.name?.toLowerCase();
+        const value = opt.value?.toLowerCase();
+
+        if (name === "color") colorsSet.add(value);
+        if (name === "size") sizesSet.add(value);
+      });
+    });
+
+    return successResponse(statusCode.SUCCESS.OK, "Success!", {
+      brands: brandsList,
+      colors: [...colorsSet],
+      sizes: [...sizesSet],
+    });
+  } catch (err) {
+    return rejectResponse(
+      statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
+      err.message
+    );
+  }
+};
+
 module.exports = {
   getProductsUser,
   getProductByIdUser,
@@ -1639,4 +1707,5 @@ module.exports = {
   viewProductVariantsUser,
   filterProductsUser,
   fetchSizeChartUser,
+  filterMetadataUser,
 };

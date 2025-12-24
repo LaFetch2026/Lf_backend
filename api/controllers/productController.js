@@ -29,6 +29,7 @@ const {
   viewProductVariantsUser,
   filterProductsUser,
   fetchSizeChartUser,
+  filterMetadataUser,
 } = require("../services/productServices");
 
 const getProducts = async (req, res) => {
@@ -344,6 +345,16 @@ const filterProducts = async (req, res) => {
   }
 };
 
+const filterMetadata = async (req, res) => {
+  try {
+    const query = req.query;
+    const result = await filterMetadataUser(query);
+    res.status(result.status).json(result);
+  } catch (err) {
+    res.status(err?.status).json(err);
+  }
+};
+
 module.exports = {
   getProducts,
   getProductById,
@@ -375,4 +386,5 @@ module.exports = {
   viewProductVariants,
   filterProducts,
   fetchSizeChart,
+  filterMetadata,
 };

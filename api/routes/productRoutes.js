@@ -33,6 +33,7 @@ const {
   viewProductVariants,
   filterProducts,
   fetchSizeChart,
+  filterMetadata,
 } = require("../controllers/productController");
 
 router.get("/products", getProducts);
@@ -125,5 +126,6 @@ router.get("/view-variants/:productId", isAuthorized, viewProductVariants);
 
 // filter-or-sort-products
 router.post("/filter-products", filterProducts);
+router.get("/filter-metadata", filterMetadata);
 
 module.exports = router;
