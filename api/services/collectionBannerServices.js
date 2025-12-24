@@ -79,6 +79,19 @@ const addCollectionBannerUser = async (payload, reqFiles) => {
       "collection-banners"
     );
 
+    const uploadedFiles = {};
+
+    for (const [fieldName, files] of Object.entries(reqFiles)) {
+      const file = files[0];
+      const url = await uploadToS3(
+        file.buffer,
+        file.originalname,
+        file.mimetype,
+        "collection-banners"
+      );
+      uploadedFiles[fieldName] = url;
+    }
+
     // ---- prevent duplicate position ----
     const positionExists = await collectionBanner.findOne({
       where: { collectionId, position },
@@ -93,7 +106,7 @@ const addCollectionBannerUser = async (payload, reqFiles) => {
     const banner = await collectionBanner.create(
       {
         collectionId,
-        imageUrl,
+        imageUrl: uploadedFiles?.image,
         redirectUrl: redirectUrl || null,
         isActive: isActive ?? true,
         position,
@@ -165,18 +178,17 @@ const updateCollectionBannerUser = async (body, reqFiles, params) => {
     let imageUrl = banner.imageUrl;
 
     // ---- Optional image update ----
+    const uploadedFiles = {};
     if (reqFiles?.image) {
-      const reqFile = reqFiles.image;
-
-      imageUrl = await uploadToS3(
-        reqFile.buffer,
-        reqFile.originalname,
-        reqFile.mimetype,
-        "collection-banners"
-      );
-
-      if (!imageUrl) {
-        throw new Error("Failed to upload banner image");
+      for (const [fieldName, files] of Object.entries(reqFiles)) {
+        const file = files[0];
+        const url = await uploadToS3(
+          file.buffer,
+          file.originalname,
+          file.mimetype,
+          "collection-banners"
+        );
+        uploadedFiles[fieldName] = url;
       }
     }
 
@@ -187,7 +199,7 @@ const updateCollectionBannerUser = async (body, reqFiles, params) => {
           redirectUrl !== undefined ? redirectUrl : banner.redirectUrl,
         isActive: isActive !== undefined ? isActive : banner.isActive,
         position: position !== undefined ? position : banner.position,
-        imageUrl,
+        imageUrl: uploadedFiles?.image,
       },
       { transaction }
     );
