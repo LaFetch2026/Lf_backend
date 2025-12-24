@@ -1246,20 +1246,41 @@ const getCollectionWithProductsUser = async (query) => {
 
     const collections = await productCollection.findAll({
       attributes: ["id", "name", "desc", "vendorId"],
+      include: [
+        {
+          model: collectionBanner,
+          as: "banners",
+          required: false,
+          where: { isActive: true },
+          order: [["position", "ASC"]],
+          attributes: ["id", "imageUrl", "position", "redirectUrl"],
+        },
+      ],
+      // order: [["id", "DESC"]],
     });
 
     const result = await Promise.all(
       collections.map(async (collection) => {
         const productQuery = {
           where: productWhere,
+          attributes: [
+            "id",
+            "title",
+            "shortDescription",
+            "description",
+            "basePrice",
+            "mrp",
+            "imageUrls",
+            "createdAt",
+          ],
           include: [
-            {
-              model: productCollection,
-              as: "collections",
-              where: { id: collection.id },
-              through: { attributes: [] },
-            },
-            { model: brands },
+            // {
+            //   model: productCollection,
+            //   as: "collections",
+            //   where: { id: collection.id },
+            //   through: { attributes: [] },
+            // },
+            { model: brands, attributes: ["name"] },
 
             /* ---------- VARIANTS + INVENTORY ---------- */
             {
@@ -1514,7 +1535,7 @@ const filterProductsUser = async (query) => {
         order = [[Sequelize.literal("rating"), "DESC"]];
         break;
 
-        case "discount":
+      case "discount":
         order = [
           [Sequelize.literal('((mrp - "basePrice") / mrp) * 100'), "DESC"],
         ];
@@ -1525,12 +1546,14 @@ const filterProductsUser = async (query) => {
         break;
     }
 
-  
     const normalize = (val) =>
       typeof val === "string" ? val.trim().toLowerCase() : null;
     const toArray = (val) =>
       typeof val === "string"
-        ? val.split(",").map((v) => normalize(v)).filter(Boolean)
+        ? val
+            .split(",")
+            .map((v) => normalize(v))
+            .filter(Boolean)
         : [];
 
     const colors = toArray(color);
