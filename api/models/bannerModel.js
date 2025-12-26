@@ -49,7 +49,7 @@ associateOrderModels();
 associateInventoryVariant();
 
 // sequelize
-//   .sync({ force: true })
+//   .sync({ force: false })
 //   .then(() => {
 //     console.log("banners table created successfully.");
 //   })

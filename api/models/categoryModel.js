@@ -46,7 +46,7 @@ category.belongsTo(category, {
 });
 
 // sequelize
-//   .sync({ force: true })
+//   .sync({ force: false })
 //   .then(() => {
 //     console.log("category table created successfully.");
 //   })

@@ -1390,20 +1390,41 @@ const getCollectionWithProductsUser = async (query) => {
 
     const collections = await productCollection.findAll({
       attributes: ["id", "name", "desc", "vendorId"],
+      include: [
+        {
+          model: collectionBanner,
+          as: "banners",
+          required: false,
+          where: { isActive: true },
+          order: [["position", "ASC"]],
+          attributes: ["id", "imageUrl", "position", "redirectUrl"],
+        },
+      ],
+      // order: [["id", "DESC"]],
     });
 
     const result = await Promise.all(
       collections.map(async (collection) => {
         const productQuery = {
           where: productWhere,
+          attributes: [
+            "id",
+            "title",
+            "shortDescription",
+            "description",
+            "basePrice",
+            "mrp",
+            "imageUrls",
+            "createdAt",
+          ],
           include: [
-            {
-              model: productCollection,
-              as: "collections",
-              where: { id: collection.id },
-              through: { attributes: [] },
-            },
-            { model: brands },
+            // {
+            //   model: productCollection,
+            //   as: "collections",
+            //   where: { id: collection.id },
+            //   through: { attributes: [] },
+            // },
+            { model: brands, attributes: ["name"] },
 
             /* ---------- VARIANTS + INVENTORY ---------- */
             {
@@ -1606,6 +1627,8 @@ const filterProductsUser = async (query) => {
       brandId,
       collectionID,
       key,
+      color,
+      size,
     } = query;
 
     const where = { status: true };
@@ -1667,6 +1690,41 @@ const filterProductsUser = async (query) => {
         break;
     }
 
+    const normalize = (val) =>
+      typeof val === "string" ? val.trim().toLowerCase() : null;
+    const toArray = (val) =>
+      typeof val === "string"
+        ? val
+            .split(",")
+            .map((v) => v.trim())
+            .filter(Boolean)
+        : [];
+
+    const colors = toArray(color);
+    const sizes = toArray(size);
+
+    const variantWhere = [];
+
+    if (colors.length) {
+      variantWhere.push({
+        [Op.or]: colors.map((c) => ({
+          selectedOptions: {
+            [Op.contains]: [{ name: "color", value: c }],
+          },
+        })),
+      });
+    }
+
+    if (sizes.length) {
+      variantWhere.push({
+        [Op.or]: sizes.map((s) => ({
+          selectedOptions: {
+            [Op.contains]: [{ name: "size", value: s }],
+          },
+        })),
+      });
+    }
+
     const result = await products.findAll({
       where,
       order,
@@ -1675,6 +1733,12 @@ const filterProductsUser = async (query) => {
           model: brands,
           as: "brand",
           attributes: ["id", "name"],
+        },
+        {
+          model: productVariants,
+          as: "variants",
+          required: variantWhere.length > 0,
+          where: variantWhere.length ? { [Op.and]: variantWhere } : undefined,
         },
       ],
     });
@@ -1688,6 +1752,104 @@ const filterProductsUser = async (query) => {
     return rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
       "Something went wrong!"
+    );
+  }
+};
+
+const filterMetadataUser = async (query) => {
+  try {
+    const where = { status: true };
+
+    if (query.superCatId) where.superCatId = query.superCatId;
+    if (query.catId) where.catId = query.catId;
+    if (query.subCatId) where.subCatId = query.subCatId;
+
+    /* ---------- PRODUCTS (WITH OPTIONAL COLLECTION FILTER) ---------- */
+    const productQuery = {
+      where,
+      attributes: ["id", "brandId"],
+      raw: true,
+    };
+
+    if (query.collectionId) {
+      productQuery.include = [
+        {
+          model: productCollection,
+          as: "collections",
+          attributes: [],
+          where: { id: query.collectionId },
+          through: { attributes: [] },
+          required: true,
+        },
+      ];
+    }
+
+    const productRows = await products.findAll(productQuery);
+
+    if (!productRows.length) {
+      return successResponse(statusCode.SUCCESS.OK, "Success!", {
+        brands: [],
+        colors: [],
+        sizes: [],
+      });
+    }
+
+    const productIds = [...new Set(productRows.map((p) => p.id))];
+    const brandIds = [
+      ...new Set(productRows.map((p) => p.brandId).filter(Boolean)),
+    ];
+
+    /* ---------- BRANDS ---------- */
+    const brandsList = await brands.findAll({
+      where: { id: { [Op.in]: brandIds } },
+      attributes: ["id", "name"],
+      order: [["name", "ASC"]],
+    });
+
+    /* ---------- VARIANTS → COLORS & SIZES ---------- */
+    const variants = await productVariants.findAll({
+      where: { productId: { [Op.in]: productIds } },
+      attributes: ["selectedOptions"],
+      raw: true,
+    });
+
+    const colorsSet = new Set();
+    const sizesSet = new Set();
+
+    variants.forEach((v) => {
+      let options = v.selectedOptions;
+      if (!options) return;
+
+      if (typeof options === "string") {
+        try {
+          options = JSON.parse(options);
+        } catch {
+          return;
+        }
+      }
+
+      if (!Array.isArray(options)) options = [options];
+
+      options.forEach((opt) => {
+        if (!opt?.name || !opt?.value) return;
+
+        const name = opt.name.toLowerCase();
+        const value = opt.value.toLowerCase();
+
+        if (name === "color") colorsSet.add(value);
+        if (name === "size") sizesSet.add(value);
+      });
+    });
+
+    return successResponse(statusCode.SUCCESS.OK, "Success!", {
+      brands: brandsList,
+      colors: [...colorsSet],
+      sizes: [...sizesSet],
+    });
+  } catch (err) {
+    return rejectResponse(
+      statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
+      err.message
     );
   }
 };
@@ -1723,4 +1885,5 @@ module.exports = {
   viewProductVariantsUser,
   filterProductsUser,
   fetchSizeChartUser,
+  filterMetadataUser,
 };
