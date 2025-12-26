@@ -1546,57 +1546,99 @@ const filterProductsUser = async (query) => {
         break;
     }
 
-    const normalize = (val) =>
-      typeof val === "string" ? val.trim().toLowerCase() : null;
+    const normalize = (v) =>
+      v
+        .toLowerCase()
+        .replace(/[\s\-_&/()]/g, "") // remove spaces, dash, underscore, &, /, parentheses
+        .trim();
+
     const toArray = (val) =>
-      typeof val === "string"
-        ? val
-            .split(",")
-            .map((v) => v.trim())
-            .filter(Boolean)
-        : [];
+      typeof val === "string" ? val.split(",").map((v) => normalize(v)) : [];
 
     const colors = toArray(color);
     const sizes = toArray(size);
 
-    const variantWhere = [];
+    const variantConditions = [];
+
+    //regex to remove all non-alphanumeric characters
+    const normalizeRegex = "[^a-z0-9]";
 
     if (colors.length) {
-      variantWhere.push({
-        [Op.or]: colors.map((c) => ({
-          selectedOptions: {
-            [Op.contains]: [{ name: "color", value: c }],
-          },
-        })),
+      variantConditions.push({
+        [Op.or]: colors.map((c) =>
+          Sequelize.where(
+            Sequelize.fn(
+              "regexp_replace",
+              Sequelize.fn(
+                "lower",
+                Sequelize.cast(
+                  Sequelize.col("variants.selectedOptions"),
+                  "text"
+                )
+              ),
+              normalizeRegex,
+              "",
+              "g"
+            ),
+            { [Op.like]: `%${c}%` }
+          )
+        ),
       });
     }
 
     if (sizes.length) {
-      variantWhere.push({
-        [Op.or]: sizes.map((s) => ({
-          selectedOptions: {
-            [Op.contains]: [{ name: "size", value: s }],
-          },
-        })),
+      variantConditions.push({
+        [Op.or]: sizes.map((s) =>
+          Sequelize.where(
+            Sequelize.fn(
+              "regexp_replace",
+              Sequelize.fn(
+                "lower",
+                Sequelize.cast(
+                  Sequelize.col("variants.selectedOptions"),
+                  "text"
+                )
+              ),
+              normalizeRegex,
+              "",
+              "g"
+            ),
+            { [Op.like]: `%${s}%` }
+          )
+        ),
+      });
+    }
+
+    const include = [
+      {
+        model: brands,
+        as: "brand",
+        attributes: ["id", "name"],
+      },
+      {
+        model: productVariants,
+        as: "variants",
+        required: variantConditions.length > 0,
+        where: variantConditions.length
+          ? { [Op.and]: variantConditions }
+          : undefined,
+      },
+    ];
+
+    if (collectionID) {
+      include.push({
+        model: productCollection,
+        as: "collections",
+        where: { id: collectionID },
+        through: { attributes: [] },
+        required: true,
       });
     }
 
     const result = await products.findAll({
       where,
       order,
-      include: [
-        {
-          model: brands,
-          as: "brand",
-          attributes: ["id", "name"],
-        },
-        {
-          model: productVariants,
-          as: "variants",
-          required: variantWhere.length > 0,
-          where: variantWhere.length ? { [Op.and]: variantWhere } : undefined,
-        },
-      ],
+      include,
     });
 
     return successResponse(
