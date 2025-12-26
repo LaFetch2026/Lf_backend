@@ -22,6 +22,7 @@ const globalSettingRoutes = require("./globalSettingRoutes");
 const pushCompaignRoutes = require("./pushCompaignRoutes");
 const collectionBannerRoutes = require("./collectionBannerRoutes");
 const announcementRoutes = require("./announcementRoutes");
+const hsnRoutes = require("./hsnRoutes");
 
 router.get("/", (req, res) => {
   res.send("Welcome to la-fetch backend");
@@ -48,5 +49,6 @@ router.use("/", globalSettingRoutes);
 router.use("/", pushCompaignRoutes);
 router.use("/", collectionBannerRoutes);
 router.use("/", announcementRoutes);
+router.use("/", hsnRoutes);
 
 module.exports = router;
