@@ -8,20 +8,23 @@ const inventories = require("../models/inventoriesModel");
 
 const addToCartUser = async (payload) => {
   try {
+    const requestedQty =
+      Number(payload?.quantity) > 0 ? Number(payload.quantity) : 1;
+
+    // Get inventory
     const inventory = await inventories.findOne({
       where: { variantId: payload?.variantId },
       attributes: ["availableStock"],
     });
 
-    const requestedQty = Number(payload?.quantity || 1);
-
-    if (!inventory || inventory.availableStock < requestedQty) {
+    if (!inventory) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.BAD_REQUEST,
-        "Insufficient stock available"
+        "Inventory not found"
       );
     }
-    //Existing cart check
+
+    // Check existing cart item
     const existingCartItem = await cart.findOne({
       where: {
         userId: payload?.userId,
@@ -30,25 +33,44 @@ const addToCartUser = async (payload) => {
       },
     });
 
-    if (!existingCartItem) {
-      const data = {
-        userId: payload?.userId,
-        productId: payload?.productId,
-        variantId: payload?.variantId,
-        status: payload?.status,
-      };
-      const result = await cart.create(data);
-      return successResponse(
-        statusCode.SUCCESS.CREATED,
-        "Item added to cart",
-        result
-      );
-    } else {
+    // Calculate final quantity
+    const finalQty = existingCartItem
+      ? existingCartItem.quantity + requestedQty
+      : requestedQty;
+
+    // Stock validation
+    if (inventory.availableStock < finalQty) {
       return rejectResponse(
-        statusCode.CLIENT_ERROR.CONFLICT,
-        "This product is already in your cart."
+        statusCode.CLIENT_ERROR.BAD_REQUEST,
+        "Insufficient stock available"
       );
     }
+
+    // If item already exists → increment quantity
+    if (existingCartItem) {
+      existingCartItem.quantity = finalQty;
+      await existingCartItem.save();
+
+      return successResponse(
+        statusCode.SUCCESS.OK,
+        "Cart quantity updated",
+        existingCartItem
+      );
+    }
+
+    // First time add
+    const newCartItem = await cart.create({
+      userId: payload?.userId,
+      productId: payload?.productId,
+      variantId: payload?.variantId,
+      quantity: requestedQty, 
+    });
+
+    return successResponse(
+      statusCode.SUCCESS.CREATED,
+      "Item added to cart",
+      newCartItem
+    );
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
@@ -64,7 +86,7 @@ const getCartItemsUser = async (params) => {
         userId: params?.userId,
       },
       include: [
-        products,
+         products,
         {
           model: productVariants,
           include: [
@@ -92,28 +114,23 @@ const removeCartItemUser = async (body) => {
       where: {
         userId: body?.userId,
         productId: body?.productId,
+        variantId: body?.variantId,
       },
     });
 
-    if (findCartItem) {
-      const result = await findCartItem.destroy();
-      if (result) {
-        return successResponse(
-          statusCode.SUCCESS.OK,
-          "Cart Item removed successfully!"
-        );
-      } else {
-        return rejectResponse(
-          statusCode.CLIENT_ERROR.SERVER_ERROR,
-          "Failed to delete cart item!"
-        );
-      }
-    } else {
+    if (!findCartItem) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
         "Cart item not found!"
       );
     }
+
+    await findCartItem.destroy();
+
+    return successResponse(
+      statusCode.SUCCESS.OK,
+      "Cart item removed successfully!"
+    );
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
@@ -127,6 +144,8 @@ const cartSyncUser = async (body) => {
     const userId = body.userId;
     const items = body.items;
     for (const item of items) {
+      const qty = Number(item.quantity) > 0 ? item.quantity : 1;
+
       const exists = await cart.findOne({
         where: {
           userId,
@@ -140,6 +159,7 @@ const cartSyncUser = async (body) => {
           userId,
           productId: item.productId,
           variantId: item.variantId,
+          quantity: qty,
         });
       }
     }
@@ -153,9 +173,76 @@ const cartSyncUser = async (body) => {
   }
 };
 
+const updateCartQuantityUser = async (payload) => {
+  try {
+    const { userId, productId, variantId, quantity } = payload;
+    const requestedQty = Number(quantity);
+
+    if (requestedQty < 1) {
+      return rejectResponse(
+        statusCode.CLIENT_ERROR.BAD_REQUEST,
+        "Quantity must be at least 1"
+      );
+    }
+
+    // Find existing cart item
+    const existingCartItem = await cart.findOne({
+      where: {
+        userId,
+        productId,
+        variantId,
+      },
+    });
+
+    if (!existingCartItem) {
+      return rejectResponse(
+        statusCode.CLIENT_ERROR.NOT_FOUND,
+        "Cart item not found"
+      );
+    }
+
+    // Check inventory for requested quantity
+    const inventory = await inventories.findOne({
+      where: { variantId },
+      attributes: ["availableStock"],
+    });
+
+    if (!inventory) {
+      return rejectResponse(
+        statusCode.CLIENT_ERROR.BAD_REQUEST,
+        "Inventory not found"
+      );
+    }
+
+    if (requestedQty > inventory.availableStock) {
+      return rejectResponse(
+        statusCode.CLIENT_ERROR.BAD_REQUEST,
+        "Insufficient stock available"
+      );
+    }
+
+    // Update quantity
+    existingCartItem.quantity = requestedQty;
+    await existingCartItem.save();
+
+    return successResponse(
+      statusCode.SUCCESS.OK,
+      "Cart quantity updated",
+      existingCartItem
+    );
+
+  } catch (err) {
+    throw rejectResponse(
+      statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
+      err?.message
+    );
+  }
+};
+
 module.exports = {
   addToCartUser,
   getCartItemsUser,
   removeCartItemUser,
   cartSyncUser,
+  updateCartQuantityUser,
 };
