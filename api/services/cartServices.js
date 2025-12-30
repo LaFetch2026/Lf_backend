@@ -63,7 +63,7 @@ const addToCartUser = async (payload) => {
       userId: payload?.userId,
       productId: payload?.productId,
       variantId: payload?.variantId,
-      quantity: requestedQty, 
+      quantity: requestedQty,
     });
 
     return successResponse(
@@ -86,7 +86,7 @@ const getCartItemsUser = async (params) => {
         userId: params?.userId,
       },
       include: [
-         products,
+        products,
         {
           model: productVariants,
           include: [
@@ -114,23 +114,28 @@ const removeCartItemUser = async (body) => {
       where: {
         userId: body?.userId,
         productId: body?.productId,
-        variantId: body?.variantId,
       },
     });
 
-    if (!findCartItem) {
+    if (findCartItem) {
+      const result = await findCartItem.destroy();
+      if (result) {
+        return successResponse(
+          statusCode.SUCCESS.OK,
+          "Cart Item removed successfully!"
+        );
+      } else {
+        return rejectResponse(
+          statusCode.CLIENT_ERROR.SERVER_ERROR,
+          "Failed to delete cart item!"
+        );
+      }
+    } else {
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
         "Cart item not found!"
       );
     }
-
-    await findCartItem.destroy();
-
-    return successResponse(
-      statusCode.SUCCESS.OK,
-      "Cart item removed successfully!"
-    );
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
@@ -230,7 +235,6 @@ const updateCartQuantityUser = async (payload) => {
       "Cart quantity updated",
       existingCartItem
     );
-
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
