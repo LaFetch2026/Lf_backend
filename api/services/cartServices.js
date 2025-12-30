@@ -4,9 +4,24 @@ const { responseMessages } = require("../utils/dataUtils");
 const cart = require("../models/cartModel");
 const products = require("../models/productsModel");
 const productVariants = require("../models/productVariantModel");
+const inventories = require("../models/inventoriesModel");
 
 const addToCartUser = async (payload) => {
   try {
+    const inventory = await inventories.findOne({
+      where: { variantId: payload?.variantId },
+      attributes: ["availableStock"],
+    });
+
+    const requestedQty = Number(payload?.quantity || 1);
+
+    if (!inventory || inventory.availableStock < requestedQty) {
+      return rejectResponse(
+        statusCode.CLIENT_ERROR.BAD_REQUEST,
+        "Insufficient stock available"
+      );
+    }
+    //Existing cart check
     const existingCartItem = await cart.findOne({
       where: {
         userId: payload?.userId,
@@ -48,7 +63,18 @@ const getCartItemsUser = async (params) => {
       where: {
         userId: params?.userId,
       },
-      include: [products, productVariants],
+      include: [
+        products,
+        {
+          model: productVariants,
+          include: [
+            {
+              model: inventories,
+              attributes: ["availableStock"],
+            },
+          ],
+        },
+      ],
     });
 
     return successResponse(statusCode.SUCCESS.OK, "Success!", result);

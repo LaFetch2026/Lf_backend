@@ -10,7 +10,6 @@ const addReviewUser = async (payload) => {
       where: {
         userId: payload?.userId,
         variantId: payload?.variantId,
-        orderItemId: payload?.orderItemId,
       },
     });
 
@@ -22,7 +21,7 @@ const addReviewUser = async (payload) => {
     } else {
       const data = {
         userId: payload?.userId,
-        orderItemId: payload?.orderItemId,
+        orderItemId: payload?.orderItemId || null,
         variantId: payload?.variantId,
         rating: payload?.rating,
         comment: payload?.comment,
