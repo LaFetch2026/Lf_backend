@@ -56,7 +56,6 @@ const initiatePaymentUser = async (payload) => {
       items,
       totalMRP,
       couponDiscount = 0,
-      tax = 0,
       total,
       paymentMethod,
     } = payload;
@@ -69,24 +68,18 @@ const initiatePaymentUser = async (payload) => {
         shippingAddressId,
         totalMRP,
         couponDiscount,
-        tax,
         total,
         status: "pending",
       },
       { transaction }
     );
 
-    let totalTax = 0;
-    // Create order items
+    // Create order items (NO TAX)
     for (const item of items) {
       const basePrice = item.unitPrice;
-      const gstRate = 0.18;
-      const gstAmount = basePrice * gstRate;
-      const priceWithTax = basePrice + gstAmount;
-      const totalWithTax = priceWithTax * item.quantity;
+      const itemTotal = basePrice * item.quantity;
 
-      totalTax += gstAmount * item.quantity;
-      orderTotal += totalWithTax;
+      orderTotal += itemTotal;
 
       await order_items.create(
         {
@@ -95,39 +88,38 @@ const initiatePaymentUser = async (payload) => {
           variantId: item.variantId || null,
           quantity: item.quantity,
           unitPrice: basePrice,
-
           discount: item.discount || 0,
-          tax: gstAmount * item.quantity,
-          total: totalWithTax,
+          total: itemTotal,
         },
         { transaction }
       );
     }
 
-    // Update order with final totals
+    // Update order with final total
+    const finalAmount = orderTotal - couponDiscount;
+
     await orders.update(
       {
-        tax: totalTax,
-        total: orderTotal - couponDiscount,
+        total: finalAmount,
       },
       { where: { id: newOrder.id }, transaction }
     );
 
-    // Step 3: Create Razorpay order
+    // Create Razorpay order
     const rzpOrder = await razorpay.orders.create({
-      amount: (orderTotal - couponDiscount) * 100,
+      amount: finalAmount * 100, // in paise
       currency: "INR",
       receipt: `order_rcpt_${newOrder.id}`,
       payment_capture: 1,
     });
 
-    // Create payment record (initiated)
+    // Create payment record
     const paymentRecord = await payments.create(
       {
         orderId: newOrder.id,
         provider: "razorpay",
         method: paymentMethod,
-        amount: orderTotal - couponDiscount,
+        amount: finalAmount,
         currency: "INR",
         status: "initiated",
         providerOrderId: rzpOrder.id,
