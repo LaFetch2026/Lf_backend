@@ -98,6 +98,7 @@ const getCartItemsUser = async (params) => {
               model: hsnCodes,
               as: "hsnCodeDetails",
               attributes: ["id", "hsnCode", "gstRate", "category", "description"],
+              required: false, // Make HSN code optional
             },
           ],
         },

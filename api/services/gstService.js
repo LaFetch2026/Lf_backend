@@ -57,9 +57,14 @@ const determineGSTRule = (product, itemPrice) => {
   // STEP 2: Use HSN-based GST (value-based is not enabled)
   const hsnDetails = product.hsnCodeDetails;
   
-  // Validation: HSN code must exist when value-based GST is not enabled
+  // If no HSN code exists, return 0% GST
   if (!hsnDetails) {
-    throw new Error('Product must have a valid HSN code assigned when value-based GST is not enabled');
+    return {
+      gstRate: 0,
+      statutoryGSTRate: 0,
+      gstRuleApplied: 'NO_HSN',
+      reason: 'No HSN code assigned - GST not calculated'
+    };
   }
   
   const hsnGSTRate = parseFloat(hsnDetails.gstRate);

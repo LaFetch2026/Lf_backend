@@ -165,6 +165,7 @@ const getProductByIdUser = async (params) => {
           model: hsnCodes,
           as: "hsnCodeDetails",
           attributes: ["id", "hsnCode", "gstRate", "category", "description"],
+          required: false, // Make HSN code optional
         },
       ],
     });
@@ -180,22 +181,35 @@ const getProductByIdUser = async (params) => {
       const variantsWithGST = variants.map((variant) => {
         const basePrice = parseFloat(variant.price);
         
-        // Use determineGSTRule to get correct GST based on value-based or HSN-based logic
-        const gstDecision = determineGSTRule(product, basePrice);
-        const gstRate = gstDecision.gstRate;
-        
-        // Calculate GST amount
-        const gstAmount = calculateGSTAmount(basePrice, gstRate);
-        const priceWithGST = basePrice + gstAmount;
+        try {
+          // Use determineGSTRule to get correct GST based on value-based or HSN-based logic
+          const gstDecision = determineGSTRule(product, basePrice);
+          const gstRate = gstDecision.gstRate;
+          
+          // Calculate GST amount
+          const gstAmount = calculateGSTAmount(basePrice, gstRate);
+          const priceWithGST = basePrice + gstAmount;
 
-        return {
-          ...variant.toJSON(),
-          price: parseFloat(priceWithGST.toFixed(2)),
-          basePrice: basePrice,
-          gstRate: gstRate,
-          gstAmount: parseFloat(gstAmount.toFixed(2)),
-          gstRuleApplied: gstDecision.gstRuleApplied,
-        };
+          return {
+            ...variant.toJSON(),
+            price: parseFloat(priceWithGST.toFixed(2)),
+            basePrice: basePrice,
+            gstRate: gstRate,
+            gstAmount: parseFloat(gstAmount.toFixed(2)),
+            gstRuleApplied: gstDecision.gstRuleApplied,
+          };
+        } catch (err) {
+          // If any error occurs, return variant without GST
+          console.error(`Error calculating GST for variant ${variant.id}:`, err.message);
+          return {
+            ...variant.toJSON(),
+            price: basePrice,
+            basePrice: basePrice,
+            gstRate: 0,
+            gstAmount: 0,
+            gstRuleApplied: null,
+          };
+        }
       });
 
       const returnPolicy = await returnPolicies.findOne({
