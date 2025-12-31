@@ -9,7 +9,8 @@ const addReviewUser = async (payload) => {
     const isReviewExist = await reviews.findOne({
       where: {
         userId: payload?.userId,
-        variantId: payload?.variantId,
+        variantId: payload?.variantId || null, // Allow variantId to be optional
+        orderItemId: payload?.orderItemId || null, // Allow orderItemId to be optional
       },
     });
 
@@ -22,7 +23,7 @@ const addReviewUser = async (payload) => {
       const data = {
         userId: payload?.userId,
         orderItemId: payload?.orderItemId || null,
-        variantId: payload?.variantId,
+        variantId: payload?.variantId || null,
         rating: payload?.rating,
         comment: payload?.comment,
       };
