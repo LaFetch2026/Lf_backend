@@ -40,10 +40,10 @@ const hsnCodes = sequelize.define("hsn_codes", {
 // sequelize
 //   .sync({ force: false })
 //   .then(() => {
-//     console.log("hsn_codes table created successfully.");
-//   })
-//   .catch((err) => {
-//     console.error("Error creating table:", err);
-//   });
+  //   console.log("hsn_codes table created successfully.");
+  // })
+  // .catch((err) => {
+   //  console.error("Error creating table:", err);
+  // });
 
 module.exports = hsnCodes;
