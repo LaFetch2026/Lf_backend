@@ -25,6 +25,34 @@ const financialLedger = sequelize.define("financial_ledger", {
     defaultValue: "pending",
   },
   settlementId: { type: DataTypes.INTEGER, allowNull: true },
+  
+  // GST details (for audit trail)
+  statutoryGSTRate: { 
+    type: DataTypes.DECIMAL(5, 2), 
+    allowNull: true,
+    comment: 'Original HSN GST rate'
+  },
+  gstRate: { 
+    type: DataTypes.DECIMAL(5, 2), 
+    allowNull: true,
+    comment: 'Actually applied GST rate'
+  },
+  gstAmount: { 
+    type: DataTypes.DECIMAL(10, 2), 
+    allowNull: true,
+    defaultValue: 0,
+    comment: 'Total GST amount'
+  },
+  hsnCode: { 
+    type: DataTypes.STRING(8), 
+    allowNull: true,
+    comment: 'HSN code at time of transaction'
+  },
+  gstRuleApplied: {
+    type: DataTypes.ENUM('EXEMPT', 'VALUE_BASED', 'HSN_BASED'),
+    allowNull: true,
+    comment: 'Type of GST rule applied'
+  },
 });
 
 financialLedger.belongsTo(order_items, { foreignKey: "orderItemId" });

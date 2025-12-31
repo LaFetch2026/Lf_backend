@@ -22,6 +22,7 @@ const globalSettingRoutes = require("./globalSettingRoutes");
 const pushCompaignRoutes = require("./pushCompaignRoutes");
 const collectionBannerRoutes = require("./collectionBannerRoutes");
 const announcementRoutes = require("./announcementRoutes");
+const hsnRoutes = require("./hsnRoutes");
 const newsletterSubscriberRoutes = require("./newsletterSubscriberRoutes");
 const newsletterRoutes = require("./newsletterRoutes");
 
@@ -50,6 +51,7 @@ router.use("/", globalSettingRoutes);
 router.use("/", pushCompaignRoutes);
 router.use("/", collectionBannerRoutes);
 router.use("/", announcementRoutes);
+router.use("/", hsnRoutes);
 router.use("/", newsletterSubscriberRoutes);
 router.use("/", newsletterRoutes);
 

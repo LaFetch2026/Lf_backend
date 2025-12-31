@@ -6,34 +6,44 @@ const productVariants = require("../models/productVariantModel");
 
 const addReviewUser = async (payload) => {
   try {
+    if (!payload?.productId) {
+      return rejectResponse(
+        statusCode.CLIENT_ERROR.BAD_REQUEST,
+        "productId is required"
+      );
+    }
+
     const isReviewExist = await reviews.findOne({
       where: {
-        userId: payload?.userId,
-        variantId: payload?.variantId,
-        orderItemId: payload?.orderItemId,
+        userId: payload.userId,
+        productId: payload.productId,
       },
     });
 
     if (isReviewExist) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.CONFLICT,
-        "Review Already Exist"
-      );
-    } else {
-      const data = {
-        userId: payload?.userId,
-        orderItemId: payload?.orderItemId,
-        variantId: payload?.variantId,
-        rating: payload?.rating,
-        comment: payload?.comment,
-      };
-      const result = await reviews.create(data);
-      return successResponse(
-        statusCode.SUCCESS.CREATED,
-        "Review added",
-        result
+        "You have already reviewed this product"
       );
     }
+
+    /*Create review */
+    const data = {
+      userId: payload.userId,
+      productId: payload.productId,
+      variantId: payload.variantId || null,
+      orderItemId: payload.orderItemId || null,
+      rating: payload.rating,
+      comment: payload.comment,
+    };
+
+    const result = await reviews.create(data);
+
+    return successResponse(
+      statusCode.SUCCESS.CREATED,
+      "Review added successfully",
+      result
+    );
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
@@ -44,25 +54,30 @@ const addReviewUser = async (payload) => {
 
 const getReviewsUser = async (query) => {
   try {
-    if (query?.productId) {
-      const isReviewExist = await reviews.findAll({
-        include: [
-          {
-            model: users,
-            // attributes: ["id"],
-          },
-          {
-            model: productVariants,
-            // attributes: ["id"],
-            where: { productId: query.productId }, // filter reviews by variant's productId
-          },
-        ],
-      });
-      return successResponse(statusCode.SUCCESS.OK, "Success!", isReviewExist);
-    } else {
-      const allReviews = await reviews.findAll();
-      return successResponse(statusCode.SUCCESS.OK, "Success!", allReviews);
+    /* productId is mandatory */
+    if (!query?.productId) {
+      return rejectResponse(
+        statusCode.CLIENT_ERROR.BAD_REQUEST,
+        "productId is required"
+      );
     }
+
+    const reviewsList = await reviews.findAll({
+      where: { productId: query.productId },
+      include: [
+        {
+          model: users,
+          attributes: ["id"],
+        },
+      ],
+      order: [["createdAt", "DESC"]],
+    });
+
+    return successResponse(
+      statusCode.SUCCESS.OK,
+      "Reviews fetched successfully",
+      reviewsList
+    );
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,

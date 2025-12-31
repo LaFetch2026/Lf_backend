@@ -63,41 +63,44 @@ async function generateInvoiceBuffer(order, items, charges, paymentInfo) {
   // ======================
   // TABLE ROWS (DYNAMIC)
   // ======================
-items.forEach((item) => {
-  const title = item.productInfo.title;
-  const quantity = Number(item.quantity);;
-  const price = Number(item.unitPrice);
-  const discount = String(parseFloat(item.discount) || "0");
-  const tax = Number(item.tax);
-  const hsn = String(item.hsn || "0");
+  items.forEach((item) => {
+    const title = item.productInfo.title;
+    const quantity = Number(item.quantity);
+    const price = Number(item.unitPrice);
+    const discount = String(parseFloat(item.discount) || "0");
+    
+    // Use stored GST data from order item
+    const hsnCode = String(item.hsnCode || "N/A");
+    const gstRate = Number(item.gstRate || 0);
+    const gstAmount = Number(item.gstAmount || 0);
+    
+    const subtotal = price * quantity;
+    const total = (subtotal + gstAmount - parseFloat(discount)).toFixed(2);
 
-  const subtotal = price * quantity;  // ok
-  const taxAmount = subtotal * tax;
-  const total = (subtotal + taxAmount).toFixed(2);  // ok
-
-  const startY = doc.y;
-
-  // ---- TITLE column (wraps cleanly inside cell) ----
-  doc.text(title, 40, startY, {
-    width: 140,     // **FINAL FIXED WIDTH**
-    continued: false,
+    const startY = doc.y;
+    doc.fontSize(9);
+    
+    // Product title (with wrapping)
+    doc.text(title, 45, startY, { width: 140, continued: false });
+    const titleHeight = doc.heightOfString(title, { width: 140 });
+    
+    // Align other columns
+    const baseY = startY + titleHeight / 2 - 5;
+    
+    doc.text(String(quantity), 190, baseY);
+    doc.text(price.toFixed(2), 230, baseY);
+    doc.text(hsnCode, 270, baseY); // Show HSN code
+    doc.text(discount, 310, baseY);
+    doc.text(`${gstRate}%`, 350, baseY); // Show GST rate
+    doc.text(gstAmount.toFixed(2), 390, baseY); // Show GST amount
+    doc.text(total, 430, baseY);
+    
+    doc.moveDown(1);
   });
 
-  const wrappedHeight = doc.y - startY;
-  const rowY = startY;
-
-  // ---- OTHER columns (perfect alignment) ----
-  doc.text(quantity, 200, rowY, { width: 40 });
-  doc.text(price, 270, rowY, { width: 40 });
-  doc.text(hsn, 360, rowY, { width: 40 });
-  doc.text(discount, 430, rowY, { width: 50 });
-  doc.text(tax, 530, rowY, { width: 50 });
-  doc.text(total, 600, rowY, { width: 60 });
-
-  // Move Y below largest wrapped height
-  doc.y = startY + wrappedHeight + 8;
-});
-
+  // Add total GST breakdown
+  const totalItemGST = items.reduce((sum, item) => sum + Number(item.gstAmount || 0), 0);
+  doc.text(`Total Product GST: ₹ ${totalItemGST.toFixed(2)}`);
 
   doc.moveDown(1);
   doc.x = 40;

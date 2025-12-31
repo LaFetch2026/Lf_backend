@@ -9,6 +9,7 @@ const {
   assignWarehouseToBrandUser,
   unlinkWarehouseFromBrandUser,
   updateBrandStatusUser,
+  viewBrandPreviewUser
 } = require("../services/brandServices");
 
 const getBrands = async (req, res) => {
@@ -30,6 +31,16 @@ const viewBrand = async (req, res) => {
     res.status(err?.status).json(err);
   }
 };
+
+const viewBrandPreview = async (req, res) => {
+  try {
+    const params = req.params;
+    const result = await viewBrandPreviewUser(params);
+    res.status(result.status).json(result);
+  } catch (err) {
+    res.status(err?.status).json(err);
+  }
+}
 
 const makeBrandFeatured = async (req, res) => {
   try {
@@ -127,4 +138,5 @@ module.exports = {
   getBrandLinkedWarehouses,
   assignWarehouseToBrand,
   unlinkWarehouseFromBrand,
+  viewBrandPreview,
 };

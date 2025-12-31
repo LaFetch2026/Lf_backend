@@ -17,7 +17,7 @@ const uploadToS3 = async (fileBuffer, fileName, mimeType, folder) => {
     Key: fileKey,
     Body: fileBuffer,
     ContentType: mimeType,
-    ACL: "public-read",
+    // ACL: "public-read",
   };
 
   await s3.send(new PutObjectCommand(params));

@@ -12,6 +12,7 @@ const {
   assignWarehouseToBrand,
   unlinkWarehouseFromBrand,
   updateBrandStatus,
+  viewBrandPreview,
 } = require("../controllers/brandController");
 const { isAuthorized } = require("../middleware/authMiddleware");
 
@@ -71,5 +72,7 @@ router.put(
   isAuthorized,
   unlinkWarehouseFromBrand
 );
+
+router.get("/view-brand-preview/:brandId", viewBrandPreview);
 
 module.exports = router;

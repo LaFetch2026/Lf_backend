@@ -17,6 +17,25 @@ const products = sequelize.define("products", {
   catId: { type: DataTypes.INTEGER, allowNull: true },
   subCatId: { type: DataTypes.INTEGER, allowNull: true },
   brandId: { type: DataTypes.INTEGER, allowNull: true },
+  
+  // HSN Code for GST calculation
+  // Required ONLY when isValueBasedGSTEligible = false
+  // Optional when isValueBasedGSTEligible = true
+  hsnCodeId: { 
+    type: DataTypes.INTEGER, 
+    allowNull: true, // Nullable because value-based GST products don't need HSN
+    comment: 'HSN code - required only when value-based GST is not enabled'
+  },
+  
+  // Flag indicating if product uses value-based GST (5% for ≤₹2500, 18% for >₹2500)
+  // If true: GST is calculated based on price threshold, HSN code is optional
+  // If false: GST is calculated based on HSN code (HSN code is mandatory)
+  isValueBasedGSTEligible: { 
+    type: DataTypes.BOOLEAN, 
+    allowNull: true,
+    defaultValue: false,
+    comment: 'If true: use value-based GST (5% for ≤₹2500, 18% for >₹2500). If false: use HSN-based GST'
+  },
 
   status: { type: DataTypes.BOOLEAN, defaultValue: false },
   tags: { type: DataTypes.ARRAY(DataTypes.STRING), allowNull: true },
@@ -69,9 +88,13 @@ const products = sequelize.define("products", {
   },
 });
 
+// Import hsnCodes after model definition to avoid circular dependency
+const hsnCodes = require("./hsnCodesModel.js");
+
 products.belongsTo(brands, { foreignKey: "brandId" });
 products.belongsTo(category, { foreignKey: "superCatId" });
 products.belongsTo(vendors, { foreignKey: "vendorId" });
+products.belongsTo(hsnCodes, { foreignKey: "hsnCodeId", as: "hsnCodeDetails" });
 
 // sequelize
 //   .sync({ force: false })

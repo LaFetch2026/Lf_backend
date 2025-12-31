@@ -22,6 +22,35 @@ const order_items = sequelize.define("order_items", {
   },
   total: { type: DataTypes.DECIMAL(10, 2), allowNull: false },
 
+  // GST/HSN Snapshot (stored at order time for compliance)
+  hsnCode: {
+    type: DataTypes.STRING(8),
+    allowNull: true,
+    comment: "HSN code at time of purchase",
+  },
+  statutoryGSTRate: {
+    type: DataTypes.DECIMAL(5, 2),
+    allowNull: true,
+    comment: "Original HSN GST rate (for audit, even if not applied)",
+  },
+  gstRate: {
+    type: DataTypes.DECIMAL(5, 2),
+    allowNull: true,
+    comment: "Actually applied GST rate at time of purchase",
+  },
+  gstAmount: {
+    type: DataTypes.DECIMAL(10, 2),
+    allowNull: true,
+    defaultValue: 0,
+    comment: "Calculated GST amount for this item",
+  },
+  gstRuleApplied: {
+    type: DataTypes.ENUM("EXEMPT", "VALUE_BASED", "HSN_BASED"),
+    allowNull: true,
+    comment:
+      "Type of GST rule applied: EXEMPT (0%), VALUE_BASED (₹2500 rule), or HSN_BASED",
+  },
+
   // Item-level status
   status: {
     type: DataTypes.STRING,

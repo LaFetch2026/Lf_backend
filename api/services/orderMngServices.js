@@ -41,6 +41,12 @@ const {
 } = require("../utils/templates/email/orders/exchangeRequestTemplate");
 const generateInvoiceBuffer = require("../utils/templates/pdf/orderInvoice");
 const { uploadToS3 } = require("../utils/s3Uploader");
+const hsnCodes = require("../models/hsnCodesModel");
+const {
+  calculateGSTAmount,
+  getDefaultHSNCode,
+  determineGSTRule,
+} = require("./gstService");
 
 const razorpay = new Razorpay({
   key_id: process.env.RAZORPAY_KEY_ID,
@@ -56,20 +62,17 @@ const initiatePaymentUser = async (payload) => {
       items,
       totalMRP,
       couponDiscount = 0,
-      tax = 0,
       total,
       paymentMethod,
     } = payload;
 
     // Create order
-    let orderTotal = 0;
     const newOrder = await orders.create(
       {
         userId,
         shippingAddressId,
         totalMRP,
         couponDiscount,
-        tax,
         total,
         status: "pending",
       },
@@ -77,16 +80,22 @@ const initiatePaymentUser = async (payload) => {
     );
 
     let totalTax = 0;
-    // Create order items
-    for (const item of items) {
-      const basePrice = item.unitPrice;
-      const gstRate = 0.18;
-      const gstAmount = basePrice * gstRate;
-      const priceWithTax = basePrice + gstAmount;
-      const totalWithTax = priceWithTax * item.quantity;
+    let orderTotal = 0;
 
-      totalTax += gstAmount * item.quantity;
-      orderTotal += totalWithTax;
+    // Create order items using prices from frontend (GST already included)
+    for (const item of items) {
+      // Validate product exists
+      const product = await products.findByPk(item.productId);
+      if (!product) {
+        throw new Error(`Product ${item.productId} not found`);
+      }
+
+      // Use values directly from frontend payload (GST already calculated)
+      const itemTotal = item.total || (item.unitPrice * item.quantity);
+      const itemTax = item.tax || item.gstAmount || 0;
+
+      totalTax += itemTax;
+      orderTotal += itemTotal;
 
       await order_items.create(
         {
@@ -94,40 +103,49 @@ const initiatePaymentUser = async (payload) => {
           productId: item.productId,
           variantId: item.variantId || null,
           quantity: item.quantity,
-          unitPrice: basePrice,
-
+          unitPrice: item.unitPrice,
           discount: item.discount || 0,
-          tax: gstAmount * item.quantity,
-          total: totalWithTax,
+          tax: itemTax,
+          total: itemTotal,
+          // Store GST details received from frontend
+          hsnCode: item.hsnCode || null,
+          statutoryGSTRate: item.statutoryGSTRate || null,
+          gstRate: item.gstRate || null,
+          gstAmount: item.gstAmount || itemTax,
+          gstRuleApplied: item.gstRuleApplied || null,
         },
         { transaction }
       );
     }
 
+    // Use the total from payload or calculated orderTotal
+    const finalTotal = total || (orderTotal - couponDiscount);
+    const finalTax = tax || totalTax;
+
     // Update order with final totals
     await orders.update(
       {
-        tax: totalTax,
-        total: orderTotal - couponDiscount,
+        tax: finalTax,
+        total: finalTotal,
       },
       { where: { id: newOrder.id }, transaction }
     );
 
-    // Step 3: Create Razorpay order
+    // Create Razorpay order
     const rzpOrder = await razorpay.orders.create({
-      amount: (orderTotal - couponDiscount) * 100,
+      amount: finalAmount * 100, // in paise
       currency: "INR",
       receipt: `order_rcpt_${newOrder.id}`,
       payment_capture: 1,
     });
 
-    // Create payment record (initiated)
+    // Create payment record
     const paymentRecord = await payments.create(
       {
         orderId: newOrder.id,
         provider: "razorpay",
         method: paymentMethod,
-        amount: orderTotal - couponDiscount,
+        amount: finalAmount,
         currency: "INR",
         status: "initiated",
         providerOrderId: rzpOrder.id,
@@ -148,9 +166,10 @@ const initiatePaymentUser = async (payload) => {
     );
   } catch (err) {
     await transaction.rollback();
+    // Fix: properly wrap error in rejectResponse
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message || "Error initiating payment"
     );
   }
 };
@@ -280,7 +299,8 @@ const placeOrderUser = async (payload) => {
           warehouseId: variant.inventory.warehouse.id,
           pickup_location: variant.inventory.warehouse.name,
           productInfo: variant.product,
-          tax: item.unitPrice * item.quantity * 0.18,
+          // Remove hardcoded tax calculation - use stored value from order item
+          tax: parseFloat(item.tax || 0),
           warehouse: variant.inventory.warehouse,
         };
       })
@@ -301,12 +321,22 @@ const placeOrderUser = async (payload) => {
     for (const item of itemsWithWarehouse) {
       const product = item.productInfo;
 
-      // commission and tax logic
-      const commissionRate = product.brand?.commission; // 10% platform commission
+      // Get stored HSN and GST from order item (do NOT recalculate)
+      const orderItem = await order_items.findOne({
+        where: {
+          orderId: existingOrder.id,
+          variantId: item.variantId,
+        },
+      });
+
+      // Commission logic
+      const commissionRate = product.brand?.commission || 0;
       const commissionEarned =
         (item.unitPrice * item.quantity * commissionRate) / 100;
-      const taxes = item.unitPrice * item.quantity * 0.18; // e.g., 18% GST
-      const deliveryFee = 0; // You can compute from order or config
+
+      // Use stored GST from order item (compliance - no recalculation)
+      const taxes = parseFloat(orderItem.gstAmount || 0);
+      const deliveryFee = 0;
       const convenienceFee = 0;
 
       const totalAmountPaid = parseFloat(item.unitPrice * item.quantity);
@@ -327,6 +357,12 @@ const placeOrderUser = async (payload) => {
           commissionEarned,
           netPayableToVendor,
           settlementStatus: "pending",
+          // Store GST details for audit (from order item snapshot)
+          statutoryGSTRate: orderItem.statutoryGSTRate,
+          gstRate: orderItem.gstRate,
+          gstAmount: orderItem.gstAmount,
+          hsnCode: orderItem.hsnCode,
+          gstRuleApplied: orderItem.gstRuleApplied,
         },
         { transaction }
       );
@@ -410,8 +446,8 @@ const placeOrderUser = async (payload) => {
             sku: item.productInfo?.sku || "laFetch",
             units: item.quantity,
             selling_price: item.unitPrice,
-            tax: parseFloat(item.tax).toFixed(2),
-            hsn: item.hsn || "",
+            tax: parseFloat(item.gstAmount || 0).toFixed(2), // Use stored GST
+            hsn: item.hsnCode || "", // Use stored HSN code
           },
         ],
         payment_method:
