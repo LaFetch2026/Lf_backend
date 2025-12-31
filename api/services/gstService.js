@@ -160,22 +160,12 @@ const getAllActiveHSNCodes = async () => {
 
 /**
  * Validates that HSN code exists and is active
- * Only required when value-based GST is NOT enabled
+ * Optional validation - no longer enforces requirement based on value-based GST
  */
-const validateHSNCode = async (hsnCodeId, isValueBasedGSTEligible = false) => {
-  // If value-based GST is enabled, HSN code is optional
-  if (isValueBasedGSTEligible === true) {
-    if (!hsnCodeId) {
-      return null; // HSN code not required for value-based GST products
-    }
-  }
-  
-  // For non-value-based products, HSN code is mandatory
+const validateHSNCode = async (hsnCodeId) => {
+  // If no HSN code provided, skip validation
   if (!hsnCodeId) {
-    throw rejectResponse(
-      statusCode.CLIENT_ERROR.BAD_REQUEST,
-      "HSN code is required for products without value-based GST"
-    );
+    return null;
   }
 
   const hsnRecord = await hsnCodes.findOne({
