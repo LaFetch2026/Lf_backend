@@ -67,7 +67,7 @@ const getReviewsUser = async (query) => {
       include: [
         {
           model: users,
-          attributes: ["id"],
+          attributes: ["id","fullName"],
         },
       ],
       order: [["createdAt", "DESC"]],
