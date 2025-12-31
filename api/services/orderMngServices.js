@@ -68,7 +68,6 @@ const initiatePaymentUser = async (payload) => {
     } = payload;
 
     // Create order
-    let orderTotal = 0;
     const newOrder = await orders.create(
       {
         userId,
@@ -83,45 +82,22 @@ const initiatePaymentUser = async (payload) => {
     );
 
     let totalTax = 0;
+    let orderTotal = 0;
 
-    // Create order items with GST calculated per the updated rules
+    // Create order items using prices from frontend (GST already included)
     for (const item of items) {
-      // Fetch product with HSN code details (only required if not value-based)
-      const product = await products.findByPk(item.productId, {
-        include: [
-          {
-            model: hsnCodes,
-            as: "hsnCodeDetails",
-            attributes: ["id", "hsnCode", "gstRate", "category", "description"],
-            required: false, // HSN is optional for value-based GST products
-          },
-        ],
-      });
-
+      // Validate product exists
+      const product = await products.findByPk(item.productId);
       if (!product) {
         throw new Error(`Product ${item.productId} not found`);
       }
 
-      const basePrice = item.unitPrice;
-      
-      // Determine GST rule based on updated compliance logic
-      const gstDecision = determineGSTRule(product, basePrice);
-      
-      const appliedGSTRate = gstDecision.gstRate;
-      const statutoryGSTRate = gstDecision.statutoryGSTRate;
-      const gstRuleApplied = gstDecision.gstRuleApplied;
-      
-      // Calculate GST amount
-      const gstAmount = calculateGSTAmount(basePrice, appliedGSTRate);
-      const priceWithTax = basePrice + gstAmount;
-      const totalWithTax = priceWithTax * item.quantity;
-      const itemGSTAmount = gstAmount * item.quantity;
+      // Use values directly from frontend payload (GST already calculated)
+      const itemTotal = item.total || (item.unitPrice * item.quantity);
+      const itemTax = item.tax || item.gstAmount || 0;
 
-      totalTax += itemGSTAmount;
-      orderTotal += totalWithTax;
-
-      // Get HSN code for storage (may be null for value-based GST products)
-      const hsnCodeValue = product.hsnCodeDetails?.hsnCode || null;
+      totalTax += itemTax;
+      orderTotal += itemTotal;
 
       await order_items.create(
         {
@@ -129,26 +105,30 @@ const initiatePaymentUser = async (payload) => {
           productId: item.productId,
           variantId: item.variantId || null,
           quantity: item.quantity,
-          unitPrice: basePrice,
+          unitPrice: item.unitPrice,
           discount: item.discount || 0,
-          tax: itemGSTAmount,
-          total: totalWithTax,
-          // Store GST snapshot for compliance and audit
-          hsnCode: hsnCodeValue,
-          statutoryGSTRate: statutoryGSTRate,
-          gstRate: appliedGSTRate,
-          gstAmount: itemGSTAmount,
-          gstRuleApplied: gstRuleApplied,
+          tax: itemTax,
+          total: itemTotal,
+          // Store GST details received from frontend
+          hsnCode: item.hsnCode || null,
+          statutoryGSTRate: item.statutoryGSTRate || null,
+          gstRate: item.gstRate || null,
+          gstAmount: item.gstAmount || itemTax,
+          gstRuleApplied: item.gstRuleApplied || null,
         },
         { transaction }
       );
     }
 
+    // Use the total from payload or calculated orderTotal
+    const finalTotal = total || (orderTotal - couponDiscount);
+    const finalTax = tax || totalTax;
+
     // Update order with final totals
     await orders.update(
       {
-        tax: totalTax,
-        total: orderTotal - couponDiscount,
+        tax: finalTax,
+        total: finalTotal,
       },
       { where: { id: newOrder.id }, transaction }
     );

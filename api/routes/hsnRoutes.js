@@ -16,4 +16,5 @@ router.get("/hsn-codes/:id", isAuthorized, getHSNCodeById);
 router.post("/hsn-codes", isAuthorized, createHSNCode);
 router.put("/hsn-codes/:id", isAuthorized, updateHSNCode);
 router.delete("/hsn-codes/:id", isAuthorized, deleteHSNCode);
+
 module.exports = router;

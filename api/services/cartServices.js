@@ -4,6 +4,11 @@ const { responseMessages } = require("../utils/dataUtils");
 const cart = require("../models/cartModel");
 const products = require("../models/productsModel");
 const productVariants = require("../models/productVariantModel");
+const hsnCodes = require("../models/hsnCodesModel");
+const {
+  determineGSTRule,
+  calculateGSTAmount,
+} = require("./gstService");
 
 const addToCartUser = async (payload) => {
   try {
@@ -44,14 +49,82 @@ const addToCartUser = async (payload) => {
 
 const getCartItemsUser = async (params) => {
   try {
-    const result = await cart.findAll({
+    const cartItems = await cart.findAll({
       where: {
         userId: params?.userId,
       },
-      include: [products, productVariants],
+      include: [
+        {
+          model: products,
+          include: [
+            {
+              model: hsnCodes,
+              as: "hsnCodeDetails",
+              attributes: ["id", "hsnCode", "gstRate", "category", "description"],
+            },
+          ],
+        },
+        productVariants,
+      ],
     });
 
-    return successResponse(statusCode.SUCCESS.OK, "Success!", result);
+    // Calculate GST for each cart item
+    const cartItemsWithGST = cartItems.map((item) => {
+      const itemData = item.toJSON();
+      const product = itemData.product;
+      const variant = itemData.product_variant;
+
+      // Use variant price if available, otherwise use product basePrice
+      const basePrice = variant?.price || product?.basePrice || 0;
+      const quantity = 1; // Default quantity for cart items
+
+      let gstDetails = {
+        basePrice,
+        quantity,
+        unitPrice: basePrice,
+        gstRate: 0,
+        statutoryGSTRate: 0,
+        gstAmount: 0,
+        total: basePrice,
+        hsnCode: null,
+        gstRuleApplied: null,
+      };
+
+      try {
+        // Determine GST rule
+        const gstRule = determineGSTRule(product, basePrice);
+        
+        // Calculate GST amount
+        const gstAmount = calculateGSTAmount(basePrice, gstRule.gstRate);
+        const totalWithGST = parseFloat((basePrice + gstAmount).toFixed(2));
+
+        gstDetails = {
+          basePrice: parseFloat(basePrice),
+          quantity,
+          unitPrice: totalWithGST, // Price including GST
+          gstRate: gstRule.gstRate,
+          statutoryGSTRate: gstRule.statutoryGSTRate,
+          gstAmount: parseFloat(gstAmount.toFixed(2)),
+          total: totalWithGST, // Total including GST
+          hsnCode: product.hsnCodeDetails?.hsnCode || null,
+          gstRuleApplied: gstRule.gstRuleApplied,
+          gstReason: gstRule.reason, // Optional: for debugging
+        };
+      } catch (err) {
+        console.error(`Error calculating GST for product ${product.id}:`, err.message);
+        // If GST calculation fails, return base price without GST
+        gstDetails.unitPrice = basePrice;
+        gstDetails.total = basePrice;
+      }
+
+      // Return cart item with GST details
+      return {
+        ...itemData,
+        pricing: gstDetails, // Add pricing object with all GST calculations
+      };
+    });
+
+    return successResponse(statusCode.SUCCESS.OK, "Success!", cartItemsWithGST);
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
