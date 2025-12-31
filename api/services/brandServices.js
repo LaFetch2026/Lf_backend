@@ -12,6 +12,7 @@ const { sequelize } = require("../db/dbConfig");
 const users = require("../models/userModel");
 const productVariants = require("../models/productVariantModel");
 const inventories = require("../models/inventoriesModel");
+const { Op } = require("sequelize");
 
 const getBrandsUser = async (query) => {
   try {
@@ -40,7 +41,19 @@ const getBrandsUser = async (query) => {
     }
 
     const result = await brands.findAll({
-      where: whereClause,
+      where: {
+        ...whereClause,
+        [Op.and]: [
+          sequelize.literal(`
+        EXISTS (
+          SELECT 1
+          FROM products p
+          WHERE p."brandId" = brands.id
+          AND p.status = true
+        )
+      `),
+        ],
+      },
       include: includeClause,
     });
 
@@ -103,6 +116,44 @@ const viewBrandUser = async (params) => {
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
       err?.message
     );
+  }
+};
+
+const viewBrandPreviewUser = async (params) => {
+  try {
+    if (!params?.brandId) {
+      throw rejectResponse(
+        statusCode.CLIENT_ERROR.BAD_REQUEST,
+        "Brand ID is required"
+      );
+    }
+
+    const brandInfo = await brands.findOne({
+      where: { id: params.brandId },
+    });
+
+    if (!brandInfo) {
+      throw rejectResponse(
+        statusCode.CLIENT_ERROR.NOT_FOUND,
+        "Brand not found"
+      );
+    }
+
+    const productList = await products.findAll({
+      where: {
+        brandId: params.brandId,
+        status: true,
+      },
+      order: sequelize.literal("RANDOM()"),
+      limit: 6,
+    });
+
+    return successResponse(statusCode.SUCCESS.OK, "Success!", {
+      brandInfo,
+      products: productList,
+    });
+  } catch (err) {
+    throw err;
   }
 };
 
@@ -643,4 +694,5 @@ module.exports = {
   getBrandLinkedWarehousesUser,
   assignWarehouseToBrandUser,
   unlinkWarehouseFromBrandUser,
+  viewBrandPreviewUser,
 };

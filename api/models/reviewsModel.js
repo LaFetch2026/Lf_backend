@@ -7,8 +7,8 @@ const order_items = require("./orderItemsModel.js");
 const reviews = sequelize.define("reviews", {
   id: { type: DataTypes.INTEGER, autoIncrement: true, primaryKey: true },
   userId: { type: DataTypes.INTEGER, allowNull: false },
-  orderItemId: { type: DataTypes.INTEGER, allowNull: false },
-  variantId: { type: DataTypes.INTEGER, allowNull: false },
+  orderItemId: { type: DataTypes.INTEGER, allowNull: true },
+  variantId: { type: DataTypes.INTEGER, allowNull: true },
   rating: { type: DataTypes.INTEGER, allowNull: false },
   comment: { type: DataTypes.TEXT, allowNull: true },
 });

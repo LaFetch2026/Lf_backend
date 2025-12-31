@@ -3,6 +3,7 @@ const {
   getCartItemsUser,
   removeCartItemUser,
   cartSyncUser,
+  updateCartQuantityUser
 } = require("../services/cartServices");
 
 const addToCart = async (req, res) => {
@@ -45,9 +46,21 @@ const cartSync = async (req, res) => {
   }
 };
 
+const updateCartQuantity = async (req, res) => {
+  try {
+    const body = req.body;
+    const result = await updateCartQuantityUser(body);
+    res.status(result.status).json(result);
+  } catch (err) {
+    res.status(err?.status || 500).json(err);
+  }
+};
+
+
 module.exports = {
   addToCart,
   getCartItems,
   removeCartItem,
   cartSync,
+  updateCartQuantity,
 };

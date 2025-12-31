@@ -62,7 +62,6 @@ const initiatePaymentUser = async (payload) => {
       items,
       totalMRP,
       couponDiscount = 0,
-      tax = 0,
       total,
       paymentMethod,
     } = payload;
@@ -74,7 +73,6 @@ const initiatePaymentUser = async (payload) => {
         shippingAddressId,
         totalMRP,
         couponDiscount,
-        tax,
         total,
         status: "pending",
       },
@@ -135,19 +133,19 @@ const initiatePaymentUser = async (payload) => {
 
     // Create Razorpay order
     const rzpOrder = await razorpay.orders.create({
-      amount: (orderTotal - couponDiscount) * 100,
+      amount: finalAmount * 100, // in paise
       currency: "INR",
       receipt: `order_rcpt_${newOrder.id}`,
       payment_capture: 1,
     });
 
-    // Create payment record (initiated)
+    // Create payment record
     const paymentRecord = await payments.create(
       {
         orderId: newOrder.id,
         provider: "razorpay",
         method: paymentMethod,
-        amount: orderTotal - couponDiscount,
+        amount: finalAmount,
         currency: "INR",
         status: "initiated",
         providerOrderId: rzpOrder.id,
