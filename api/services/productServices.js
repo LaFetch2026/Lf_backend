@@ -236,21 +236,9 @@ const updateProductUser = async (params, body, reqFiles) => {
         ? (body.isValueBasedGSTEligible === 'true' || body.isValueBasedGSTEligible === true) 
         : isProductExist.isValueBasedGSTEligible;
       
-      // Validate HSN code based on value-based GST setting
-      if (!isValueBasedGSTEligible) {
-        // HSN code is REQUIRED when value-based GST is not enabled
-        if (!body?.hsnCodeId) {
-          return rejectResponse(
-            statusCode.CLIENT_ERROR.BAD_REQUEST,
-            "HSN code is required for products without value-based GST"
-          );
-        }
-        await validateHSNCode(body.hsnCodeId, false);
-      } else {
-        // HSN code is OPTIONAL when value-based GST is enabled
-        if (body?.hsnCodeId) {
-          await validateHSNCode(body.hsnCodeId, true);
-        }
+      // Optional HSN code validation - only check if provided
+      if (body?.hsnCodeId) {
+        await validateHSNCode(body.hsnCodeId);
       }
 
       const data = {
@@ -266,7 +254,7 @@ const updateProductUser = async (params, body, reqFiles) => {
         subCatId: body?.subCatId,
         brandId: body?.brandId,
 
-        // HSN code (optional for value-based GST products)
+        // HSN code (optional)
         hsnCodeId: body?.hsnCodeId || null,
 
         // Value-based GST eligibility flag
@@ -437,21 +425,9 @@ const onboardProductUser = async (body, reqFiles) => {
     // Parse value-based GST flag
     const isValueBasedGSTEligible = body?.isValueBasedGSTEligible === 'true' || body?.isValueBasedGSTEligible === true || false;
     
-    // Validate HSN code based on value-based GST setting
-    if (!isValueBasedGSTEligible) {
-      // HSN code is REQUIRED when value-based GST is not enabled
-      if (!body?.hsnCodeId) {
-        return rejectResponse(
-          statusCode.CLIENT_ERROR.BAD_REQUEST,
-          "HSN code is required for products without value-based GST"
-        );
-      }
-      await validateHSNCode(body.hsnCodeId, false);
-    } else {
-      // HSN code is OPTIONAL when value-based GST is enabled
-      if (body?.hsnCodeId) {
-        await validateHSNCode(body.hsnCodeId, true);
-      }
+    // Optional HSN code validation - only check if provided
+    if (body?.hsnCodeId) {
+      await validateHSNCode(body.hsnCodeId);
     }
 
     const data = {
@@ -467,7 +443,7 @@ const onboardProductUser = async (body, reqFiles) => {
       subCatId: body?.subCatId,
       brandId: body?.brandId,
       
-      // HSN code (optional for value-based GST products, required otherwise)
+      // HSN code (optional)
       hsnCodeId: body?.hsnCodeId || null,
       
       // Value-based GST eligibility flag
