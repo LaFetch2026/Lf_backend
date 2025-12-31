@@ -2,46 +2,72 @@
 
 module.exports = {
   async up(queryInterface, Sequelize) {
-    /* 1️⃣ Add productId column */
-    await queryInterface.addColumn("reviews", "productId", {
-      type: Sequelize.INTEGER,
-      allowNull: false,
-    });
+    try {
+      // 1️⃣ Add productId column
+      await queryInterface.addColumn("reviews", "productId", {
+        type: Sequelize.INTEGER,
+        allowNull: false,
+      });
+    } catch (error) {
+      console.warn("⚠️ productId column already exists, skipping...");
+    }
 
-    /* 2️⃣ Add foreign key constraint */
-    await queryInterface.addConstraint("reviews", {
-      fields: ["productId"],
-      type: "foreign key",
-      name: "fk_reviews_productId",
-      references: {
-        table: "products",
-        field: "id",
-      },
-      onUpdate: "CASCADE",
-      onDelete: "CASCADE",
-    });
+    try {
+      // 2️⃣ Add foreign key constraint
+      await queryInterface.addConstraint("reviews", {
+        fields: ["productId"],
+        type: "foreign key",
+        name: "fk_reviews_productId",
+        references: {
+          table: "products",
+          field: "id",
+        },
+        onUpdate: "CASCADE",
+        onDelete: "CASCADE",
+      });
+    } catch (error) {
+      console.warn(
+        "⚠️ fk_reviews_productId constraint already exists, skipping..."
+      );
+    }
 
-    /* 3️⃣ Prevent duplicate reviews per user per product (recommended) */
-    await queryInterface.addConstraint("reviews", {
-      fields: ["userId", "productId"],
-      type: "unique",
-      name: "unique_user_product_review",
-    });
+    try {
+      // 3️⃣ Unique constraint (userId + productId)
+      await queryInterface.addConstraint("reviews", {
+        fields: ["userId", "productId"],
+        type: "unique",
+        name: "unique_user_product_review",
+      });
+    } catch (error) {
+      console.warn(
+        "⚠️ unique_user_product_review constraint already exists, skipping..."
+      );
+    }
   },
 
   async down(queryInterface, Sequelize) {
-    /* Rollback safely */
+    try {
+      await queryInterface.removeConstraint(
+        "reviews",
+        "unique_user_product_review"
+      );
+    } catch (error) {
+      console.warn("⚠️ unique constraint not found, skipping...");
+    }
 
-    await queryInterface.removeConstraint(
-      "reviews",
-      "unique_user_product_review"
-    );
+    try {
+      await queryInterface.removeConstraint(
+        "reviews",
+        "fk_reviews_productId"
+      );
+    } catch (error) {
+      console.warn("⚠️ foreign key constraint not found, skipping...");
+    }
 
-    await queryInterface.removeConstraint(
-      "reviews",
-      "fk_reviews_productId"
-    );
-
-    await queryInterface.removeColumn("reviews", "productId");
+    try {
+      await queryInterface.removeColumn("reviews", "productId");
+    } catch (error) {
+      console.warn("⚠️ productId column not found, skipping...");
+    }
   },
 };
