@@ -92,6 +92,7 @@ const getProductsUser = async (query) => {
 
     const result = await products.findAndCountAll({
       where: whereClause,
+      distinct: true,
       include: includeClause,
       order: [["id", "DESC"]],
       ...(hasPagination && { limit, offset }),
