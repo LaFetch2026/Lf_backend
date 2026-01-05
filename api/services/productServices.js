@@ -785,7 +785,7 @@ const getBannerByIdUser = async (params) => {
 
 const addBannerUser = async (payload, reqFiles) => {
   try {
-    const { title, categoryId, brandId, productIds } = payload;
+    const { title, categoryId, brandId, productIds, redirectUrl} = payload;
     if (categoryId > 3 || categoryId < 1) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.CONFLICT,
@@ -796,6 +796,7 @@ const addBannerUser = async (payload, reqFiles) => {
         title,
         categoryId,
         brandId,
+        redirectUrl, 
       };
       if (Object.keys(reqFiles).length) {
         const image = reqFiles?.image[0];
@@ -838,7 +839,7 @@ const updateBannerUser = async (params, payload, reqFiles) => {
       },
     });
     if (isBannerExist) {
-      const { title, categoryId, brandId, productIds } = payload;
+      const { title, categoryId, brandId, productIds, redirectUrl } = payload;
       if (categoryId > 3 || categoryId < 1) {
         return rejectResponse(
           statusCode.CLIENT_ERROR.CONFLICT,
@@ -849,6 +850,7 @@ const updateBannerUser = async (params, payload, reqFiles) => {
           title,
           categoryId,
           brandId,
+          redirectUrl,
         };
         if (Object.keys(reqFiles).length) {
           const image = reqFiles?.image[0];

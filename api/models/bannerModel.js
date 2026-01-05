@@ -36,6 +36,10 @@ const banners = sequelize.define("banners", {
     defaultValue: true,
     allowNull: false,
   },
+  redirectUrl: {
+    type: DataTypes.STRING,
+    allowNull: true,
+  },
 });
 
 banners.belongsTo(brands, { foreignKey: "brandId" });
