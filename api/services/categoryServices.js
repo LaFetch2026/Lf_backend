@@ -190,27 +190,58 @@ const getCategoryHierarchyUser = async () => {
       order: [["id", "ASC"]],
     });
 
-    // build a lookup map for quick reference
-    const categoryMap = {};
-    allCategories.forEach((cat) => {
-      categoryMap[cat.id] = { ...cat, children: [] };
+    // Fetch only products that are active and select only required fields
+    const allProducts = await products.findAll({
+      where: { status: true },
+      attributes: ["id", "catId", "subCatId"],
+      raw: true,
     });
 
-    // build the tree hierarchy
+    // Build a category map with empty children & products
+    const categoryMap = {};
+    allCategories.forEach((cat) => {
+      categoryMap[cat.id] = { ...cat, children: [], products: [] };
+    });
+
+    // Attach products to categories/subcategories
+    allProducts.forEach((product) => {
+      if (product.subCatId && categoryMap[product.subCatId]) {
+        categoryMap[product.subCatId].products.push(product);
+      } else if (product.catId && categoryMap[product.catId]) {
+        categoryMap[product.catId].products.push(product);
+      }
+    });
+
+    // Build hierarchy
     const hierarchy = [];
     allCategories.forEach((cat) => {
-      if (cat.parentId) {
-        // attach to its parent
-        if (categoryMap[cat.parentId]) {
-          categoryMap[cat.parentId].children.push(categoryMap[cat.id]);
-        }
+      if (cat.parentId && categoryMap[cat.parentId]) {
+        categoryMap[cat.parentId].children.push(categoryMap[cat.id]);
       } else {
         // top-level category (super)
         hierarchy.push(categoryMap[cat.id]);
       }
     });
 
-    return successResponse(statusCode.SUCCESS.OK, "Success!", hierarchy);
+    // Recursive prune function optimized
+    const pruneTree = (node) => {
+      // Keep only children that survive pruning
+      node.children = node.children.map(pruneTree).filter(Boolean);
+
+      // Keep node if it has products or any surviving children
+      if (node.products.length > 0 || node.children.length > 0) {
+        return node;
+      }
+      return null;
+    };
+
+    const filteredHierarchy = hierarchy.map(pruneTree).filter(Boolean);
+
+    return successResponse(
+      statusCode.SUCCESS.OK,
+      "Success!",
+      filteredHierarchy
+    );
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
