@@ -3,89 +3,13 @@ const { rejectResponse } = require("../utils/response");
 const { statusCode } = require("../utils/statusCode");
 
 const GST_CONFIG = {
-  // Value-based GST threshold (₹2500 rule)
-  VALUE_BASED_THRESHOLD: 2500,
-  VALUE_BASED_GST_RATE_LOW: 5.0,   // For price ≤ ₹2500
-  VALUE_BASED_GST_RATE_HIGH: 18.0, // For price > ₹2500
-  
+
   // GST Rule Types
   RULE_TYPES: {
-    EXEMPT: 'EXEMPT',
-    VALUE_BASED: 'VALUE_BASED',
-    HSN_BASED: 'HSN_BASED'
-  }
-};
-
-/**
- * Determines GST rate to apply based on Indian GST compliance rules
- * 
- * Decision Order:
- * 1. If product.isValueBasedGSTEligible = true:
- *    - If price ≤ ₹2500 → GST = 5%
- *    - If price > ₹2500 → GST = 18%
- * 2. Else, use HSN-based GST:
- *    - If HSN GST = 0% → EXEMPT (GST = 0)
- *    - Else → GST = HSN rate
- * 
- * @param {Object} product - Product object with hsnCodeDetails and isValueBasedGSTEligible
- * @param {Number} itemPrice - Price of the item
- * @returns {Object} { gstRate, statutoryGSTRate, gstRuleApplied, reason }
- */
-const determineGSTRule = (product, itemPrice) => {
-  // STEP 1: Check if value-based GST is enabled
-  // Value-based GST takes PRIORITY over HSN-based GST
-  if (product.isValueBasedGSTEligible === true) {
-    if (itemPrice <= GST_CONFIG.VALUE_BASED_THRESHOLD) {
-      // Price ≤ ₹2500 → Apply 5% GST
-      return {
-        gstRate: GST_CONFIG.VALUE_BASED_GST_RATE_LOW,
-        statutoryGSTRate: GST_CONFIG.VALUE_BASED_GST_RATE_LOW,
-        gstRuleApplied: GST_CONFIG.RULE_TYPES.VALUE_BASED,
-        reason: `Value-based GST applied: Price ≤ ₹${GST_CONFIG.VALUE_BASED_THRESHOLD} → ${GST_CONFIG.VALUE_BASED_GST_RATE_LOW}% GST`
-      };
-    } else {
-      // Price > ₹2500 → Apply 18% GST
-      return {
-        gstRate: GST_CONFIG.VALUE_BASED_GST_RATE_HIGH,
-        statutoryGSTRate: GST_CONFIG.VALUE_BASED_GST_RATE_HIGH,
-        gstRuleApplied: GST_CONFIG.RULE_TYPES.VALUE_BASED,
-        reason: `Value-based GST applied: Price > ₹${GST_CONFIG.VALUE_BASED_THRESHOLD} → ${GST_CONFIG.VALUE_BASED_GST_RATE_HIGH}% GST`
-      };
-    }
-  }
-  
-  // STEP 2: Use HSN-based GST (value-based is not enabled)
-  const hsnDetails = product.hsnCodeDetails;
-  
-  // If no HSN code exists, return 0% GST
-  if (!hsnDetails) {
-    return {
-      gstRate: 0,
-      statutoryGSTRate: 0,
-      gstRuleApplied: 'NO_HSN',
-      reason: 'No HSN code assigned - GST not calculated'
-    };
-  }
-  
-  const hsnGSTRate = parseFloat(hsnDetails.gstRate);
-  
-  // Check if product is GST EXEMPT (HSN GST = 0%)
-  if (hsnGSTRate === 0) {
-    return {
-      gstRate: 0,
-      statutoryGSTRate: 0,
-      gstRuleApplied: GST_CONFIG.RULE_TYPES.EXEMPT,
-      reason: 'Product is GST exempt (HSN GST = 0% / NIL-rated)'
-    };
-  }
-  
-  // Apply standard HSN-based GST
-  return {
-    gstRate: hsnGSTRate,
-    statutoryGSTRate: hsnGSTRate,
-    gstRuleApplied: GST_CONFIG.RULE_TYPES.HSN_BASED,
-    reason: `Standard HSN-based GST applied (${hsnGSTRate}%)`
-  };
+    EXEMPT: "EXEMPT",
+    VALUE_BASED: "VALUE_BASED",
+    HSN_BASED: "HSN_BASED",
+  },
 };
 
 /**
@@ -122,7 +46,8 @@ const getDefaultHSNCode = async () => {
       hsnCode: "9999",
       gstRate: 18.0,
       category: "General",
-      description: "Default HSN for legacy/uncategorized products - should not be used for new products",
+      description:
+        "Default HSN for legacy/uncategorized products - should not be used for new products",
       isActive: true,
     });
   }
@@ -151,57 +76,131 @@ const calculatePriceWithGST = (basePrice, gstRate) => {
 };
 
 /**
- * Gets all active HSN codes
- */
-const getAllActiveHSNCodes = async () => {
-  return await hsnCodes.findAll({
-    where: { isActive: true },
-    order: [
-      ["category", "ASC"],
-      ["hsnCode", "ASC"],
-    ],
-  });
-};
-
-/**
- * Validates that HSN code exists and is active
- * Optional validation - no longer enforces requirement based on value-based GST
- */
-const validateHSNCode = async (hsnCodeId) => {
-  // If no HSN code provided, skip validation
-  if (!hsnCodeId) {
-    return null;
-  }
-
-  const hsnRecord = await hsnCodes.findOne({
-    where: { id: hsnCodeId, isActive: true },
-  });
-
-  if (!hsnRecord) {
-    throw rejectResponse(
-      statusCode.CLIENT_ERROR.BAD_REQUEST,
-      "Invalid or inactive HSN code"
-    );
-  }
-
-  return hsnRecord;
-};
-
-/**
  * Gets HSN code by ID
  */
 const getHSNCodeById = async (hsnCodeId) => {
   return await hsnCodes.findByPk(hsnCodeId);
 };
 
+/**
+ * CORE GST LOGIC - Determines which GST rule to apply
+ * This is the single source of truth for GST calculation
+ *
+ * @param {Object} product - Product object with hsnCodeId and hsnCodeDetails
+ * @param {Number} variantPrice - The variant price (NOT product basePrice)
+ * @returns {Object} { gstRate, statutoryGSTRate, gstRuleApplied, reason, hsnCode }
+ */
+const determineGSTRule = async (product, variantPrice) => {
+  // Validate inputs
+  if (!variantPrice || variantPrice < 0) {
+    throw new Error("Valid variant price is required for GST calculation");
+  }
+
+  // Case 1: Product has HSN code - use value-based GST
+  if (product.hsnCodeId) {
+    const hsnRecord = await hsnCodes.findOne({
+      where: { id: product.hsnCodeId },
+    });
+
+    if (!hsnRecord) {
+      throw new Error(`HSN code with ID ${product.hsnCodeId} not found`);
+    }
+
+    // Apply value-based GST rule
+    const priceThreshold = parseFloat(hsnRecord.priceThreshold);
+    const gstRate = variantPrice > priceThreshold
+      ? parseFloat(hsnRecord.gstRateHigher)
+      : parseFloat(hsnRecord.gstRateLower);
+
+    return {
+      gstRate,
+      statutoryGSTRate: gstRate, // Same as applied rate for value-based
+      gstRuleApplied: GST_CONFIG.RULE_TYPES.VALUE_BASED,
+      reason: `Price-slab based: ${variantPrice > priceThreshold ? 'Higher' : 'Lower'} rate applied (threshold: ₹${priceThreshold})`,
+      hsnCode: hsnRecord.hsnCode,
+      priceThreshold,
+    };
+  }
+
+  // Case 2: No HSN code - use default 18% GST (legacy products)
+  const defaultHSN = await getDefaultHSNCode();
+
+  return {
+    gstRate: 18.0,
+    statutoryGSTRate: 18.0,
+    gstRuleApplied: GST_CONFIG.RULE_TYPES.HSN_BASED,
+    reason: "Default HSN (9999) applied - product has no HSN code assigned",
+    hsnCode: defaultHSN.hsnCode,
+  };
+};
+
+/**
+ * CENTRALIZED GST CALCULATION FUNCTION
+ * This function should be used everywhere for GST calculation
+ *
+ * @param {Object} params - { variantPrice, hsnCode OR product }
+ * @returns {Object} { gstRate, gstAmount, taxableAmount, totalAmount, statutoryGSTRate, gstRuleApplied, hsnCode }
+ */
+const calculateGST = async ({ variantPrice, hsnCode, product }) => {
+  // Validate inputs
+  if (!variantPrice || variantPrice < 0) {
+    throw new Error("Valid variant price is required");
+  }
+
+  let gstDetails;
+
+  // If HSN code string is provided directly, look it up
+  if (hsnCode && !product) {
+    const hsnRecord = await hsnCodes.findOne({
+      where: { hsnCode },
+    });
+
+    if (!hsnRecord) {
+      throw new Error(`HSN code ${hsnCode} not found`);
+    }
+
+    // Apply value-based GST rule
+    const priceThreshold = parseFloat(hsnRecord.priceThreshold);
+    const gstRate = variantPrice > priceThreshold
+      ? parseFloat(hsnRecord.gstRateHigher)
+      : parseFloat(hsnRecord.gstRateLower);
+
+    gstDetails = {
+      gstRate,
+      statutoryGSTRate: gstRate,
+      gstRuleApplied: GST_CONFIG.RULE_TYPES.VALUE_BASED,
+      hsnCode: hsnRecord.hsnCode,
+    };
+  } else if (product) {
+    // If product object is provided, use determineGSTRule
+    gstDetails = await determineGSTRule(product, variantPrice);
+  } else {
+    throw new Error("Either 'hsnCode' or 'product' must be provided");
+  }
+
+  // Calculate GST amount
+  const taxableAmount = parseFloat(variantPrice);
+  const gstAmount = calculateGSTAmount(taxableAmount, gstDetails.gstRate);
+  const totalAmount = parseFloat((taxableAmount + gstAmount).toFixed(2));
+
+  return {
+    gstRate: gstDetails.gstRate,
+    gstAmount: parseFloat(gstAmount.toFixed(2)),
+    taxableAmount: parseFloat(taxableAmount.toFixed(2)),
+    totalAmount,
+    statutoryGSTRate: gstDetails.statutoryGSTRate,
+    gstRuleApplied: gstDetails.gstRuleApplied,
+    hsnCode: gstDetails.hsnCode,
+  };
+};
+
 module.exports = {
   GST_CONFIG,
   determineGSTRule,
+  calculateGST,
   getGSTRateByHSNId,
   getDefaultHSNCode,
   calculateGSTAmount,
   calculatePriceWithGST,
-  getAllActiveHSNCodes,
-  validateHSNCode,
   getHSNCodeById,
 };

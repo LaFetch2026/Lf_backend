@@ -20,48 +20,8 @@ const returnPolicies = require("../models/returnPolicyModel");
 const ProductCollectionMap = require("../models/productCollectionMapModel");
 const { getBannerFilesFromFormData } = require("../utils/commonFunc");
 const collectionBanner = require("../models/collectionBannerModel");
-const { validateHSNCode, getDefaultHSNCode, determineGSTRule, calculateGSTAmount } = require("./gstService");
+const { calculateGST } = require("./gstService");
 const hsnCodes = require("../models/hsnCodesModel");
-
-const calculatePriceWithGSTFromHSN = async (basePrice, hsnCodeId, isValueBasedGSTEligible = false) => {
-  // For value-based GST products
-  if (isValueBasedGSTEligible === true) {
-    // Determine GST based on price (5% for ≤₹2500, 18% for >₹2500)
-    const GST_CONFIG = require("./gstService").GST_CONFIG;
-    
-    const gstRate = basePrice <= GST_CONFIG.VALUE_BASED_THRESHOLD 
-      ? GST_CONFIG.VALUE_BASED_GST_RATE_LOW 
-      : GST_CONFIG.VALUE_BASED_GST_RATE_HIGH;
-    
-    const gstAmount = calculateGSTAmount(basePrice, gstRate);
-    return parseFloat((basePrice + gstAmount).toFixed(2));
-  }
-  
-  // For HSN-based GST products
-  if (!hsnCodeId) {
-    // No HSN code, use default 18% GST (fallback for legacy products)
-    const defaultHSN = await getDefaultHSNCode();
-    const gstRate = parseFloat(defaultHSN.gstRate);
-    const gstAmount = calculateGSTAmount(basePrice, gstRate);
-    return parseFloat((basePrice + gstAmount).toFixed(2));
-  }
-
-  const hsnRecord = await hsnCodes.findOne({
-    where: { id: hsnCodeId, isActive: true },
-  });
-
-  if (!hsnRecord) {
-    // If HSN not found, use default 18% GST
-    const defaultHSN = await getDefaultHSNCode();
-    const gstRate = parseFloat(defaultHSN.gstRate);
-    const gstAmount = calculateGSTAmount(basePrice, gstRate);
-    return parseFloat((basePrice + gstAmount).toFixed(2));
-  }
-
-  const gstRate = parseFloat(hsnRecord.gstRate);
-  const gstAmount = calculateGSTAmount(basePrice, gstRate);
-  return parseFloat((basePrice + gstAmount).toFixed(2));
-};
 
 // products
 const getProductsUser = async (query) => {
@@ -164,7 +124,6 @@ const getProductByIdUser = async (params) => {
         {
           model: hsnCodes,
           as: "hsnCodeDetails",
-          attributes: ["id", "hsnCode", "gstRate", "category", "description"],
           required: false, // Make HSN code optional
         },
       ],
@@ -176,41 +135,45 @@ const getProductByIdUser = async (params) => {
         include: inventories,
       });
 
+      // Calculate GST for each variant using centralized GST service
+      const variantsWithGST = await Promise.all(
+        variants.map(async (variant) => {
+          const variantPrice = parseFloat(variant.price);
 
-      // Calculate GST for each variant using the new flow
-      const variantsWithGST = variants.map((variant) => {
-        const basePrice = parseFloat(variant.price);
-        
-        try {
-          // Use determineGSTRule to get correct GST based on value-based or HSN-based logic
-          const gstDecision = determineGSTRule(product, basePrice);
-          const gstRate = gstDecision.gstRate;
-          
-          // Calculate GST amount
-          const gstAmount = calculateGSTAmount(basePrice, gstRate);
-          const priceWithGST = basePrice + gstAmount;
+          try {
+            // Use centralized calculateGST function
+            const gstResult = await calculateGST({
+              variantPrice,
+              product,
+            });
 
-          return {
-            ...variant.toJSON(),
-            price: parseFloat(priceWithGST.toFixed(2)),
-            basePrice: basePrice,
-            gstRate: gstRate,
-            gstAmount: parseFloat(gstAmount.toFixed(2)),
-            gstRuleApplied: gstDecision.gstRuleApplied,
-          };
-        } catch (err) {
-          // If any error occurs, return variant without GST
-          console.error(`Error calculating GST for variant ${variant.id}:`, err.message);
-          return {
-            ...variant.toJSON(),
-            price: basePrice,
-            basePrice: basePrice,
-            gstRate: 0,
-            gstAmount: 0,
-            gstRuleApplied: null,
-          };
-        }
-      });
+            return {
+              ...variant.toJSON(),
+              price: gstResult.totalAmount, // Price with GST
+              basePrice: variantPrice, // Original variant price (taxable amount)
+              gstRate: gstResult.gstRate,
+              gstAmount: gstResult.gstAmount,
+              statutoryGSTRate: gstResult.statutoryGSTRate,
+              gstRuleApplied: gstResult.gstRuleApplied,
+              hsnCode: gstResult.hsnCode,
+            };
+          } catch (err) {
+            // If any error occurs, return variant without GST
+            console.error(
+              `Error calculating GST for variant ${variant.id}:`,
+              err.message
+            );
+            return {
+              ...variant.toJSON(),
+              price: variantPrice,
+              basePrice: variantPrice,
+              gstRate: 0,
+              gstAmount: 0,
+              gstRuleApplied: null,
+            };
+          }
+        })
+      );
 
       const returnPolicy = await returnPolicies.findOne({
         where: {
@@ -245,14 +208,15 @@ const updateProductUser = async (params, body, reqFiles) => {
   try {
     const isProductExist = await products.findByPk(params?.productId);
     if (isProductExist) {
-      // Parse value-based GST flag
-      const isValueBasedGSTEligible = body?.isValueBasedGSTEligible !== undefined 
-        ? (body.isValueBasedGSTEligible === 'true' || body.isValueBasedGSTEligible === true) 
-        : isProductExist.isValueBasedGSTEligible;
-      
-      // Optional HSN code validation - only check if provided
+      // Validate HSN code if provided
       if (body?.hsnCodeId) {
-        await validateHSNCode(body.hsnCodeId);
+        const hsnExists = await hsnCodes.findByPk(body.hsnCodeId);
+        if (!hsnExists) {
+          return rejectResponse(
+            statusCode.CLIENT_ERROR.BAD_REQUEST,
+            "Invalid HSN code ID. Please select a valid HSN code."
+          );
+        }
       }
 
       const data = {
@@ -268,11 +232,8 @@ const updateProductUser = async (params, body, reqFiles) => {
         subCatId: body?.subCatId,
         brandId: body?.brandId,
 
-        // HSN code (optional)
+        // HSN code (optional - validates if provided)
         hsnCodeId: body?.hsnCodeId || null,
-
-        // Value-based GST eligibility flag
-        isValueBasedGSTEligible: isValueBasedGSTEligible,
 
         isFeatured: body?.isFeatured,
 
@@ -302,7 +263,7 @@ const updateProductUser = async (params, body, reqFiles) => {
 
         updatedAt: new Date(),
       };
-      
+
       // Handle multiple image uploads
       if (reqFiles?.image && reqFiles.image.length > 0) {
         const urls = [];
@@ -318,7 +279,7 @@ const updateProductUser = async (params, body, reqFiles) => {
 
         data.imageUrls = urls;
       }
-      
+
       const result = await isProductExist.update(data);
 
       if (body?.collectionIds) {
@@ -374,14 +335,10 @@ const updateProductUser = async (params, body, reqFiles) => {
             await inventories.create(inventoryData);
           }
 
-          // Calculate base price with GST
+          // Update product basePrice with lowest variant price (without GST)
+          // GST will be calculated on-the-fly using variant price
           if (lowestPrice !== Number.POSITIVE_INFINITY) {
-            const basePriceWithGST = await calculatePriceWithGSTFromHSN(
-              lowestPrice,
-              result.hsnCodeId,
-              result.isValueBasedGSTEligible
-            );
-            await result.update({ basePrice: basePriceWithGST });
+            await result.update({ basePrice: lowestPrice });
           }
         }
       }
@@ -436,12 +393,15 @@ const updateProductStatusUser = async (body) => {
 
 const onboardProductUser = async (body, reqFiles) => {
   try {
-    // Parse value-based GST flag
-    const isValueBasedGSTEligible = body?.isValueBasedGSTEligible === 'true' || body?.isValueBasedGSTEligible === true || false;
-    
-    // Optional HSN code validation - only check if provided
+    // Validate HSN code if provided
     if (body?.hsnCodeId) {
-      await validateHSNCode(body.hsnCodeId);
+      const hsnExists = await hsnCodes.findByPk(body.hsnCodeId);
+      if (!hsnExists) {
+        return rejectResponse(
+          statusCode.CLIENT_ERROR.BAD_REQUEST,
+          "Invalid HSN code ID. Please select a valid HSN code."
+        );
+      }
     }
 
     const data = {
@@ -456,12 +416,9 @@ const onboardProductUser = async (body, reqFiles) => {
       catId: body?.catId,
       subCatId: body?.subCatId,
       brandId: body?.brandId,
-      
-      // HSN code (optional)
+
+      // HSN code (optional - validates if provided)
       hsnCodeId: body?.hsnCodeId || null,
-      
-      // Value-based GST eligibility flag
-      isValueBasedGSTEligible: isValueBasedGSTEligible,
 
       isFeatured: body?.isFeatured,
 
@@ -492,7 +449,7 @@ const onboardProductUser = async (body, reqFiles) => {
       breadth: body?.breadth,
       height: body?.height,
     };
-    
+
     // Handle multiple image uploads
     if (reqFiles?.image && reqFiles.image.length > 0) {
       const urls = [];
@@ -508,9 +465,9 @@ const onboardProductUser = async (body, reqFiles) => {
 
       data.imageUrls = urls;
     }
-    
+
     const result = await products.create(data);
-    
+
     if (result) {
       if (body?.collectionIds) {
         const collectionIds = Array.isArray(body.collectionIds)
@@ -587,14 +544,10 @@ const onboardProductUser = async (body, reqFiles) => {
         });
       }
 
-      // Calculate base price with GST
+      // Update product basePrice with lowest variant price (without GST)
+      // GST will be calculated on-the-fly using variant price
       if (lowestPrice !== Number.POSITIVE_INFINITY) {
-        const basePriceWithGST = await calculatePriceWithGSTFromHSN(
-          lowestPrice,
-          result.hsnCodeId,
-          result.isValueBasedGSTEligible
-        );
-        await result.update({ basePrice: basePriceWithGST });
+        await result.update({ basePrice: lowestPrice });
       }
     }
 

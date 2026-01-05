@@ -15,26 +15,9 @@ module.exports = {
       onUpdate: "CASCADE",
       onDelete: "SET NULL",
     });
-
-    // Add isValueBasedGSTEligible column
-    await queryInterface.addColumn(
-      "products",
-      "isValueBasedGSTEligible",
-      {
-        type: Sequelize.BOOLEAN,
-        allowNull: false,
-        defaultValue: false,
-        comment:
-          "If true: use value-based GST (5% ≤ ₹2500, 18% > ₹2500). If false: use HSN-based GST",
-      }
-    );
   },
 
   async down(queryInterface, Sequelize) {
     await queryInterface.removeColumn("products", "hsnCodeId");
-    await queryInterface.removeColumn(
-      "products",
-      "isValueBasedGSTEligible"
-    );
   },
 };

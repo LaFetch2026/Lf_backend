@@ -19,22 +19,10 @@ const products = sequelize.define("products", {
   brandId: { type: DataTypes.INTEGER, allowNull: true },
   
   // HSN Code for GST calculation
-  // Required ONLY when isValueBasedGSTEligible = false
-  // Optional when isValueBasedGSTEligible = true
   hsnCodeId: { 
     type: DataTypes.INTEGER, 
-    allowNull: true, // Nullable because value-based GST products don't need HSN
-    comment: 'HSN code - required only when value-based GST is not enabled'
-  },
-  
-  // Flag indicating if product uses value-based GST (5% for ≤₹2500, 18% for >₹2500)
-  // If true: GST is calculated based on price threshold, HSN code is optional
-  // If false: GST is calculated based on HSN code (HSN code is mandatory)
-  isValueBasedGSTEligible: { 
-    type: DataTypes.BOOLEAN, 
     allowNull: true,
-    defaultValue: false,
-    comment: 'If true: use value-based GST (5% for ≤₹2500, 18% for >₹2500). If false: use HSN-based GST'
+    comment: 'HSN code - required only when value-based GST is not enabled'
   },
 
   status: { type: DataTypes.BOOLEAN, defaultValue: false },

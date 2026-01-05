@@ -41,12 +41,6 @@ const {
 } = require("../utils/templates/email/orders/exchangeRequestTemplate");
 const generateInvoiceBuffer = require("../utils/templates/pdf/orderInvoice");
 const { uploadToS3 } = require("../utils/s3Uploader");
-const hsnCodes = require("../models/hsnCodesModel");
-const {
-  calculateGSTAmount,
-  getDefaultHSNCode,
-  determineGSTRule,
-} = require("./gstService");
 
 const razorpay = new Razorpay({
   key_id: process.env.RAZORPAY_KEY_ID,
@@ -120,7 +114,7 @@ const initiatePaymentUser = async (payload) => {
 
     // Use the total from payload or calculated orderTotal
     const finalTotal = total || (orderTotal - couponDiscount);
-    const finalTax = tax || totalTax;
+    const finalTax = totalTax;
 
     // Update order with final totals
     await orders.update(
@@ -133,7 +127,7 @@ const initiatePaymentUser = async (payload) => {
 
     // Create Razorpay order
     const rzpOrder = await razorpay.orders.create({
-      amount: finalAmount * 100, // in paise
+      amount: finalTotal * 100, // in paise
       currency: "INR",
       receipt: `order_rcpt_${newOrder.id}`,
       payment_capture: 1,
@@ -145,7 +139,7 @@ const initiatePaymentUser = async (payload) => {
         orderId: newOrder.id,
         provider: "razorpay",
         method: paymentMethod,
-        amount: finalAmount,
+        amount: finalTotal,
         currency: "INR",
         status: "initiated",
         providerOrderId: rzpOrder.id,
