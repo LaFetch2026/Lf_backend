@@ -1575,7 +1575,13 @@ const filterProductsUser = async (query) => {
       key,
       color,
       size,
+      page = 1,
+      limit = 20,
     } = query;
+
+    const pageNumber = Math.max(parseInt(page, 10), 1);
+    const pageSize = Math.min(parseInt(limit, 10) || 20, 100);
+    const offset = (pageNumber - 1) * pageSize;
 
     const where = { status: true };
 
@@ -1597,7 +1603,7 @@ const filterProductsUser = async (query) => {
         ? brandIds
         : brandIds.split(",").filter((id) => id.trim() !== "");
 
-      if (brandArray.length > 0) {
+      if (brandArray.length) {
         where.brandId = { [Op.in]: brandArray };
       }
     }
@@ -1616,41 +1622,34 @@ const filterProductsUser = async (query) => {
       case "price_asc":
         order = [[Sequelize.literal('"basePrice"'), "ASC"]];
         break;
-
       case "price_desc":
         order = [[Sequelize.literal('"basePrice"'), "DESC"]];
         break;
-
       case "rating":
         order = [[Sequelize.literal("rating"), "DESC"]];
         break;
-
       case "discount":
         order = [
           [Sequelize.literal('((mrp - "basePrice") / mrp) * 100'), "DESC"],
         ];
         break;
-
       case "whats_new":
         order = [["createdAt", "DESC"]];
         break;
     }
 
     const normalize = (v) =>
-      v
-        .toLowerCase()
-        .replace(/[\s\-_&/()]/g, "") // remove spaces, dash, underscore, &, /, parentheses
-        .trim();
+      v.toLowerCase().replace(/[\s\-_&/()]/g, "").trim();
 
     const toArray = (val) =>
-      typeof val === "string" ? val.split(",").map((v) => normalize(v)) : [];
+      typeof val === "string"
+        ? val.split(",").map((v) => normalize(v))
+        : [];
 
     const colors = toArray(color);
     const sizes = toArray(size);
 
     const variantConditions = [];
-
-    //regex to remove all non-alphanumeric characters
     const normalizeRegex = "[^a-z0-9]";
 
     if (colors.length) {
@@ -1725,16 +1724,27 @@ const filterProductsUser = async (query) => {
       });
     }
 
-    const result = await products.findAll({
+    const { rows, count } = await products.findAndCountAll({
       where,
-      order,
       include,
+      order,
+      limit: pageSize,
+      offset,
+      distinct: true, // IMPORTANT when using include
     });
 
     return successResponse(
       statusCode.SUCCESS.OK,
       "Products fetched successfully!",
-      result
+      {
+        products: rows,
+        pagination: {
+          totalItems: count,
+          totalPages: Math.ceil(count / pageSize),
+          currentPage: pageNumber,
+          pageSize,
+        },
+      }
     );
   } catch (error) {
     return rejectResponse(

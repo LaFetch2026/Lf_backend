@@ -2,6 +2,9 @@ const { statusCode } = require("../utils/statusCode");
 const { successResponse, rejectResponse } = require("../utils/response");
 const hsnCodes = require("../models/hsnCodesModel");
 const { Op } = require("sequelize");
+const { sequelize } = require("../db/dbConfig");
+const { Readable } = require("stream");
+const csv = require("csv-parser");
 
 const getAllHSNCodesUser = async (query) => {
   try {
@@ -181,10 +184,62 @@ const deleteHSNCodeUser = async (params) => {
   }
 };
 
+const importHSNCodesUser = async (params) => {
+  const transaction = await sequelize.transaction();
+  try {
+    const { file } = params;
+
+    if (!file || !file.buffer) {
+      throw rejectResponse(400, "CSV file is required");
+    }
+
+    const records = [];
+
+    const stream = Readable.from(file.buffer.toString());
+
+    await new Promise((resolve, reject) => {
+      stream
+        .pipe(csv())
+        .on("data", (row) => {
+          records.push({
+            hsnCode: String(row.hsnCode).trim(),
+            priceThreshold: Number(row.priceThreshold),
+            gstRateHigher: Number(row.gstRateHigher),
+            gstRateLower: Number(row.gstRateLower),
+          });
+        })
+        .on("end", resolve)
+        .on("error", reject);
+    });
+
+    if (!records.length) {
+      throw rejectResponse(400, "CSV file is empty");
+    }
+
+    await hsnCodes.bulkCreate(records, {
+      transaction,
+      ignoreDuplicates: true,
+      validate: true,
+    });
+
+    await transaction.commit();
+
+    return successResponse(
+      statusCode.SUCCESS.CREATED,
+      "HSN codes imported successfully",
+      { insertedCount: records.length }
+    );
+  } catch (err) {
+    await transaction.rollback();
+    throw rejectResponse(err.status || 500, err.message);
+  }
+};
+
 module.exports = {
   getAllHSNCodesUser,
   getHSNCodeByIdUser,
   createHSNCodeUser,
   updateHSNCodeUser,
   deleteHSNCodeUser,
+  importHSNCodesUser,
 };

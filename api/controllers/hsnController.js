@@ -4,6 +4,7 @@ const {
   createHSNCodeUser,
   updateHSNCodeUser,
   deleteHSNCodeUser,
+  importHSNCodesUser,
 } = require("../services/hsnService");
 
 const getAllHSNCodes = async (req, res, next) => {
@@ -51,10 +52,22 @@ const deleteHSNCode = async (req, res, next) => {
   }
 };
 
+const importHSNCodes = async (req, res, next) => {
+  try {
+    const result = await importHSNCodesUser({
+      file: req.file,
+    });
+    res.status(result.status).json(result);
+  } catch (err) {
+    res.status(err?.status).json(err);
+  }
+};
+
 module.exports = {
   getAllHSNCodes,
   getHSNCodeById,
   createHSNCode,
   updateHSNCode,
   deleteHSNCode,
+  importHSNCodes,
 };
