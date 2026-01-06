@@ -35,6 +35,7 @@ const allowedOrigins = [
   "http://www.la-fetch.com",
   "https://admin.la-fetch.com",
   "http://65.1.203.229:3000", //admin
+  "https://x3pzwb6h-3000.inc1.devtunnels.ms", //admin
 ];
 
 const scopes = "https://www.googleapis.com/auth/firebase.messaging";
