@@ -14,6 +14,7 @@ const productVariants = require("../models/productVariantModel");
 const inventories = require("../models/inventoriesModel");
 const { Op } = require("sequelize");
 const hsnCodes = require("../models/hsnCodesModel");
+const { calculateGST } = require("./gstService");
 
 const getBrandsUser = async (query) => {
   try {

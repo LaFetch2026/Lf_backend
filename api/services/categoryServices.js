@@ -5,6 +5,7 @@ const products = require("../models/productsModel");
 const { successResponse, rejectResponse } = require("../utils/response");
 const { uploadToS3 } = require("../utils/s3Uploader");
 const { statusCode } = require("../utils/statusCode");
+const { calculateGST } = require("./gstService");
 
 const getCategoriesUser = async (query) => {
   try {
