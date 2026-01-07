@@ -33,7 +33,25 @@ const getCollectionBannersUser = async (query) => {
 const addCollectionBannerUser = async (payload, reqFiles) => {
   const transaction = await sequelize.transaction();
   try {
-    const { collectionId, redirectUrl, isActive, position, displayFor } = payload;
+    const { collectionId, redirectUrl, isActive, position, displayFor } =
+      payload;
+
+    let displayForArray = []; // default
+
+    if (payload.displayFor) {
+      try {
+        // Try parsing JSON string
+        displayForArray = JSON.parse(payload.displayFor);
+
+        // Ensure it's actually an array
+        if (!Array.isArray(displayForArray)) {
+          displayForArray = [String(payload.displayFor)];
+        }
+      } catch {
+        // If parsing fails, treat it as a single string
+        displayForArray = [String(payload.displayFor)];
+      }
+    }
 
     // ---- Validations ----
     if (!collectionId) {
@@ -110,7 +128,7 @@ const addCollectionBannerUser = async (payload, reqFiles) => {
         redirectUrl: redirectUrl || null,
         isActive: isActive ?? true,
         position,
-        displayFor
+        displayFor: displayForArray,
       },
       { transaction }
     );
@@ -157,6 +175,22 @@ const updateCollectionBannerUser = async (body, reqFiles, params) => {
       );
     }
 
+    let displayForArray = banner.displayFor; // default to existing
+    if (displayFor !== undefined) {
+      try {
+        // If sent as JSON string
+        displayForArray = JSON.parse(displayFor);
+
+        // Ensure it's actually an array
+        if (!Array.isArray(displayForArray)) {
+          displayForArray = [String(displayFor)];
+        }
+      } catch {
+        // If JSON.parse fails, treat as single string
+        displayForArray = [String(displayFor)];
+      }
+    }
+
     // ---- Position conflict check (if changed) ----
     if (position !== undefined && position !== banner.position) {
       const positionExists = await collectionBanner.findOne({
@@ -201,7 +235,7 @@ const updateCollectionBannerUser = async (body, reqFiles, params) => {
         isActive: isActive !== undefined ? isActive : banner.isActive,
         position: position !== undefined ? position : banner.position,
         imageUrl: uploadedFiles?.image,
-        displayFor: displayFor !== undefined ? displayFor : banner.displayFor,  
+        displayFor: displayForArray,
       },
       { transaction }
     );

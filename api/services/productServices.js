@@ -1359,7 +1359,7 @@ const getCollectionWithProductsUser = async (query) => {
     const genderParam = Number(query.gender);
     const limitProducts = query?.limit === "true";
 
-    const productWhere = {  };
+    const productWhere = {};
     if (genderParam) productWhere.superCatId = genderParam;
 
     const collections = await productCollection.findAll({
@@ -1370,7 +1370,13 @@ const getCollectionWithProductsUser = async (query) => {
           as: "banners",
           required: false,
           where: { isActive: true },
-          attributes: ["id", "imageUrl", "position", "redirectUrl"],
+          attributes: [
+            "id",
+            "imageUrl",
+            "position",
+            "redirectUrl",
+            "displayFor",
+          ],
         },
         {
           model: productCollectionMap,
@@ -1393,7 +1399,7 @@ const getCollectionWithProductsUser = async (query) => {
               ],
               include: [
                 { model: brands, attributes: ["name"] },
-       
+
                 {
                   model: productVariants,
                   as: "variants",
