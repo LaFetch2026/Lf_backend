@@ -1,5 +1,6 @@
 const brands = require("../models/brandsModel");
 const category = require("../models/categoryModel");
+const hsnCodes = require("../models/hsnCodesModel");
 const products = require("../models/productsModel");
 const { successResponse, rejectResponse } = require("../utils/response");
 const { uploadToS3 } = require("../utils/s3Uploader");
