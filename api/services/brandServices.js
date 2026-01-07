@@ -103,13 +103,62 @@ const viewBrandUser = async (params) => {
       where: { id: params?.brandId },
     });
 
-    const productList = await products.findAll({
-      where: { brandId: params?.brandId, status: true },
+    if (!brandInfo) {
+      return rejectResponse(
+        statusCode.CLIENT_ERROR.NOT_FOUND,
+        "Brand not found"
+      );
+    }
+
+    const productsList = await products.findAll({
+      where: {
+        brandId: params?.brandId,
+        status: true,
+      },
+      include: [
+        {
+          model: hsnCodes,
+          as: "hsnCodeDetails",
+          required: false,
+        },
+      ],
     });
+
+    // 🔹 APPLY GST ON basePrice
+    const productsWithGST = await Promise.all(
+      productsList.map(async (product) => {
+        const basePriceWithoutGST = Number(product.basePrice);
+
+        try {
+          const gstResult = await calculateGST({
+            variantPrice: basePriceWithoutGST,
+            product,
+          });
+
+          return {
+            ...product.toJSON(),
+            basePrice: gstResult.totalAmount, // GST INCLUDED
+            basePriceWithoutGST,
+            gstRate: gstResult.gstRate,
+            gstAmount: gstResult.gstAmount,
+            hsnCode: gstResult.hsnCode,
+          };
+        } catch (err) {
+          // fallback (never break listing)
+          return {
+            ...product.toJSON(),
+            basePrice: basePriceWithoutGST,
+            basePriceWithoutGST,
+            gstRate: 0,
+            gstAmount: 0,
+          };
+        }
+      })
+    );
 
     return successResponse(statusCode.SUCCESS.OK, "Success!", {
       brandInfo,
-      products: productList,
+      products: productsWithGST,
     });
   } catch (err) {
     throw rejectResponse(
@@ -144,13 +193,51 @@ const viewBrandPreviewUser = async (params) => {
         brandId: params.brandId,
         status: true,
       },
+      include: [
+        {
+          model: hsnCodes,
+          as: "hsnCodeDetails",
+          required: false,
+        },
+      ],
       order: sequelize.literal("RANDOM()"),
       limit: 6,
     });
 
+    // APPLY GST ON basePrice
+    const productsWithGST = await Promise.all(
+      productList.map(async (product) => {
+        const basePriceWithoutGST = Number(product.basePrice);
+
+        try {
+          const gstResult = await calculateGST({
+            variantPrice: basePriceWithoutGST,
+            product,
+          });
+
+          return {
+            ...product.toJSON(),
+            basePrice: gstResult.totalAmount, // GST INCLUDED
+            basePriceWithoutGST,
+            gstRate: gstResult.gstRate,
+            gstAmount: gstResult.gstAmount,
+            hsnCode: gstResult.hsnCode,
+          };
+        } catch {
+          return {
+            ...product.toJSON(),
+            basePrice: basePriceWithoutGST,
+            basePriceWithoutGST,
+            gstRate: 0,
+            gstAmount: 0,
+          };
+        }
+      })
+    );
+
     return successResponse(statusCode.SUCCESS.OK, "Success!", {
       brandInfo,
-      products: productList,
+      products: productsWithGST,
     });
   } catch (err) {
     throw err;
