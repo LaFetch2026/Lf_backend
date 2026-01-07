@@ -161,7 +161,7 @@ const calculateGST = async ({ variantPrice, hsnCode, product }) => {
 
     // Apply value-based GST rule
     const priceThreshold = parseFloat(hsnRecord.priceThreshold);
-    const gstRate = variantPrice > priceThreshold
+    const gstRate = variantPrice >= priceThreshold
       ? parseFloat(hsnRecord.gstRateHigher)
       : parseFloat(hsnRecord.gstRateLower);
 

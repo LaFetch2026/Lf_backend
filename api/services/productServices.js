@@ -41,18 +41,12 @@ const getProductsUser = async (query) => {
     }
 
     const whereClause = {
-      ...(query?.status && { status: status === 1 ? true : false }),
+      ...(query?.status && { status: status === 1 }),
     };
 
-    if (genderParam) {
-      whereClause.superCatId = genderParam;
-    }
-    if (catId) {
-      whereClause.catId = catId;
-    }
-    if (subCatId) {
-      whereClause.subCatId = subCatId;
-    }
+    if (genderParam) whereClause.superCatId = genderParam;
+    if (catId) whereClause.catId = catId;
+    if (subCatId) whereClause.subCatId = subCatId;
 
     const includeClause = [];
 
@@ -98,12 +92,46 @@ const getProductsUser = async (query) => {
       ...(hasPagination && { limit, offset }),
     });
 
+    // ADD GST-INCLUSIVE BASE PRICE
+    const productsWithGST = await Promise.all(
+      result.rows.map(async (product) => {
+        const basePriceWithoutGST = Number(product.basePrice);
+
+        try {
+          const gstResult = await calculateGST({
+            variantPrice: basePriceWithoutGST,
+            product,
+          });
+
+          return {
+            ...product.toJSON(),
+
+            // frontend price
+            basePrice: gstResult.totalAmount, // INCLUDING GST
+            basePriceWithoutGST,
+
+            gstRate: gstResult.gstRate,
+            gstAmount: gstResult.gstAmount,
+            hsnCode: gstResult.hsnCode,
+          };
+        } catch (err) {
+          return {
+            ...product.toJSON(),
+            basePrice: basePriceWithoutGST,
+            basePriceWithoutGST,
+            gstRate: 0,
+            gstAmount: 0,
+          };
+        }
+      })
+    );
+
     return successResponse(statusCode.SUCCESS.OK, "Success!", {
       currentPage: page,
       perPage: limit,
       totalProducts: result.count,
       totalPages: Math.ceil(result.count / limit),
-      products: result.rows,
+      products: productsWithGST,
     });
   } catch (err) {
     throw rejectResponse(
@@ -785,7 +813,7 @@ const getBannerByIdUser = async (params) => {
 
 const addBannerUser = async (payload, reqFiles) => {
   try {
-    const { title, categoryId, brandId, productIds, redirectUrl} = payload;
+    const { title, categoryId, brandId, productIds, redirectUrl } = payload;
     if (categoryId > 3 || categoryId < 1) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.CONFLICT,
@@ -796,7 +824,7 @@ const addBannerUser = async (payload, reqFiles) => {
         title,
         categoryId,
         brandId,
-        redirectUrl, 
+        redirectUrl,
       };
       if (Object.keys(reqFiles).length) {
         const image = reqFiles?.image[0];
@@ -1639,12 +1667,13 @@ const filterProductsUser = async (query) => {
     }
 
     const normalize = (v) =>
-      v.toLowerCase().replace(/[\s\-_&/()]/g, "").trim();
+      v
+        .toLowerCase()
+        .replace(/[\s\-_&/()]/g, "")
+        .trim();
 
     const toArray = (val) =>
-      typeof val === "string"
-        ? val.split(",").map((v) => normalize(v))
-        : [];
+      typeof val === "string" ? val.split(",").map((v) => normalize(v)) : [];
 
     const colors = toArray(color);
     const sizes = toArray(size);

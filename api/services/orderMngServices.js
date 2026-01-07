@@ -85,7 +85,7 @@ const initiatePaymentUser = async (payload) => {
       }
 
       // Use values directly from frontend payload (GST already calculated)
-      const itemTotal = item.total || (item.unitPrice * item.quantity);
+      const itemTotal = item.total || item.unitPrice * item.quantity;
       const itemTax = item.tax || item.gstAmount || 0;
 
       totalTax += itemTax;
@@ -113,7 +113,7 @@ const initiatePaymentUser = async (payload) => {
     }
 
     // Use the total from payload or calculated orderTotal
-    const finalTotal = total || (orderTotal - couponDiscount);
+    const finalTotal = total || orderTotal - couponDiscount;
     const finalTax = totalTax;
 
     // Update order with final totals
@@ -1194,14 +1194,20 @@ const requestCancelUser = async (body) => {
 const orderHistoryAdminUser = async (query) => {
   try {
     let result;
-    if (query?.order === "return") {
+    if (query?.order === "returned") {
       // All return orders
       result = await returnOrders.findAll({
         include: [
           {
             model: orders,
             required: true,
-            attributes: ["id", "userId", "status", "orderedAt", "deliveredAt"],
+            attributes: ["id", "userId", "orderedAt"],
+            include: [
+              {
+                model: users, // USER INCLUDED
+                attributes: ["id", "fullName", "email", "phone"],
+              },
+            ],
           },
           {
             model: order_items,
@@ -1225,12 +1231,12 @@ const orderHistoryAdminUser = async (query) => {
             include: [
               {
                 model: orders,
-                attributes: [
-                  "id",
-                  "userId",
-                  "status",
-                  "orderedAt",
-                  "deliveredAt",
+                attributes: ["id", "userId", "orderedAt"],
+                include: [
+                  {
+                    model: users, // USER INCLUDED
+                    attributes: ["id", "fullName", "email", "phone"],
+                  },
                 ],
               },
               {
@@ -1250,6 +1256,10 @@ const orderHistoryAdminUser = async (query) => {
           {
             model: orders,
             include: [
+              {
+                model: users, // USER INCLUDED
+                attributes: ["id", "fullName", "email", "phone"],
+              },
               {
                 model: payments, // works now
               },
