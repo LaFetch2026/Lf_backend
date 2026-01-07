@@ -1,8 +1,8 @@
 const { DataTypes } = require("sequelize");
 const { sequelize } = require("../db/dbConfig");
 
-const ProductCollectionMap = sequelize.define(
-  "product_collection_map",
+const productCollectionMap = sequelize.define(
+  "product_collection_maps",
   {
     id: {
       type: DataTypes.INTEGER,
@@ -18,16 +18,6 @@ const ProductCollectionMap = sequelize.define(
       allowNull: false,
     },
   },
-  {
-    tableName: "product_collection_map",
-    timestamps: false,
-    indexes: [
-      {
-        unique: true,
-        fields: ["productId", "collectionId"],
-      },
-    ],
-  }
 );
 
 // sequelize
@@ -39,4 +29,4 @@ const ProductCollectionMap = sequelize.define(
 //     console.error("Error creating table:", err);
 //   });
 
-module.exports = ProductCollectionMap;
+module.exports = productCollectionMap;

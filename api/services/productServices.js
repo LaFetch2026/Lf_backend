@@ -17,7 +17,7 @@ const banner_products = require("../models/bannerProducts");
 const inventories = require("../models/inventoriesModel");
 const vendors = require("../models/vendorsModel");
 const returnPolicies = require("../models/returnPolicyModel");
-const ProductCollectionMap = require("../models/productCollectionMapModel");
+const productCollectionMap = require("../models/productCollectionMapModel");
 const { getBannerFilesFromFormData } = require("../utils/commonFunc");
 const collectionBanner = require("../models/collectionBannerModel");
 const { calculateGST } = require("./gstService");
@@ -317,7 +317,7 @@ const updateProductUser = async (params, body, reqFiles) => {
           : JSON.parse(body.collectionIds);
 
         // Remove old mappings
-        await ProductCollectionMap.destroy({
+        await productCollectionMap.destroy({
           where: { productId: result.id },
         });
 
@@ -328,7 +328,7 @@ const updateProductUser = async (params, body, reqFiles) => {
             collectionId,
           }));
 
-          await ProductCollectionMap.bulkCreate(mappings, {
+          await productCollectionMap.bulkCreate(mappings, {
             ignoreDuplicates: true,
           });
         }
@@ -509,7 +509,7 @@ const onboardProductUser = async (body, reqFiles) => {
             collectionId,
           }));
 
-          await ProductCollectionMap.bulkCreate(mappings, {
+          await productCollectionMap.bulkCreate(mappings, {
             ignoreDuplicates: true, // safety for unique index
           });
         }
@@ -1359,7 +1359,7 @@ const getCollectionWithProductsUser = async (query) => {
     const genderParam = Number(query.gender);
     const limitProducts = query?.limit === "true";
 
-    const productWhere = { status: true };
+    const productWhere = {  };
     if (genderParam) productWhere.superCatId = genderParam;
 
     const collections = await productCollection.findAll({
@@ -1370,53 +1370,60 @@ const getCollectionWithProductsUser = async (query) => {
           as: "banners",
           required: false,
           where: { isActive: true },
-          order: [["position", "ASC"]],
           attributes: ["id", "imageUrl", "position", "redirectUrl"],
         },
-      ],
-    });
-
-    const result = await Promise.all(
-      collections.map(async (collection) => {
-        const productQuery = {
-          where: productWhere,
-          attributes: [
-            "id",
-            "title",
-            "shortDescription",
-            "description",
-            "basePrice",
-            "mrp",
-            "imageUrls",
-            "createdAt",
-          ],
+        {
+          model: productCollectionMap,
+          as: "productMaps",
+          required: false,
           include: [
-            { model: brands, attributes: ["name"] },
             {
-              model: hsnCodes,
-              as: "hsnCodeDetails",
-              required: false,
-            },
-            {
-              model: productVariants,
-              as: "variants",
-              attributes: ["id", "selectedOptions", "price"],
+              model: products,
+              as: "product",
+              where: productWhere,
+              attributes: [
+                "id",
+                "title",
+                "shortDescription",
+                "description",
+                "basePrice",
+                "mrp",
+                "imageUrls",
+                "createdAt",
+              ],
               include: [
+                { model: brands, attributes: ["name"] },
+       
                 {
-                  model: inventories,
-                  attributes: ["availableStock", "reservedStock"],
+                  model: productVariants,
+                  as: "variants",
+                  attributes: ["id", "selectedOptions", "price"],
+                  include: [
+                    {
+                      model: inventories,
+                      attributes: ["availableStock", "reservedStock"],
+                    },
+                  ],
                 },
               ],
             },
           ],
-          order: [["createdAt", "DESC"]],
-        };
+        },
+      ],
+      order: [[{ model: collectionBanner, as: "banners" }, "position", "ASC"]],
+    });
 
-        if (limitProducts) productQuery.limit = 12;
+    const result = await Promise.all(
+      collections.map(async (collection) => {
+        let productsList =
+          collection.productMaps?.map((pm) => pm.product).filter(Boolean) || [];
 
-        const productsList = await products.findAll(productQuery);
+        if (limitProducts) {
+          productsList = productsList
+            .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+            .slice(0, 12);
+        }
 
-        // APPLY GST
         const productsWithGST = await Promise.all(
           productsList.map(async (product) => {
             const basePriceWithoutGST = Number(product.basePrice);
