@@ -33,7 +33,7 @@ const getCollectionBannersUser = async (query) => {
 const addCollectionBannerUser = async (payload, reqFiles) => {
   const transaction = await sequelize.transaction();
   try {
-    const { collectionId, redirectUrl, isActive, position } = payload;
+    const { collectionId, redirectUrl, isActive, position, displayFor } = payload;
 
     // ---- Validations ----
     if (!collectionId) {
@@ -110,6 +110,7 @@ const addCollectionBannerUser = async (payload, reqFiles) => {
         redirectUrl: redirectUrl || null,
         isActive: isActive ?? true,
         position,
+        displayFor
       },
       { transaction }
     );
@@ -134,7 +135,7 @@ const updateCollectionBannerUser = async (body, reqFiles, params) => {
   const transaction = await sequelize.transaction();
   try {
     const { bannerId } = params;
-    const { redirectUrl, isActive, position } = body;
+    const { redirectUrl, isActive, position, displayFor } = body;
 
     // ---- Validations ----
     if (!bannerId) {
@@ -200,6 +201,7 @@ const updateCollectionBannerUser = async (body, reqFiles, params) => {
         isActive: isActive !== undefined ? isActive : banner.isActive,
         position: position !== undefined ? position : banner.position,
         imageUrl: uploadedFiles?.image,
+        displayFor: displayFor !== undefined ? displayFor : banner.displayFor,  
       },
       { transaction }
     );

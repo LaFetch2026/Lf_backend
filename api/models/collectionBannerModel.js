@@ -32,6 +32,11 @@ const collectionBanner = sequelize.define("collection_banners", {
     type: DataTypes.INTEGER,
     allowNull: true,
   },
+
+  displayFor: {
+    type: DataTypes.ARRAY(DataTypes.STRING),
+    allowNull: true,
+  },
 });
 
 // sequelize
