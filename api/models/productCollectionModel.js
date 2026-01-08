@@ -19,6 +19,10 @@ const productCollection = sequelize.define("product_collection", {
     type: DataTypes.INTEGER,
     allowNull: true,
   },
+  displayFor: {
+    type: DataTypes.ARRAY(DataTypes.STRING),
+    allowNull: true,
+  },
 });
 
 // sequelize

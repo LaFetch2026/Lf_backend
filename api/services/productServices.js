@@ -1255,11 +1255,29 @@ const addProductCollectionUser = async (payload, vendorID) => {
       );
     }
 
+    let displayForArray = []; // default
+
+    if (payload.displayFor) {
+      try {
+        // Try parsing JSON string
+        displayForArray = JSON.parse(payload.displayFor);
+
+        // Ensure it's actually an array
+        if (!Array.isArray(displayForArray)) {
+          displayForArray = [String(payload.displayFor)];
+        }
+      } catch {
+        // If parsing fails, treat it as a single string
+        displayForArray = [String(payload.displayFor)];
+      }
+    }
+
     const collection = await productCollection.create(
       {
         name: payload?.name,
         desc: payload?.desc,
         vendorId: vendorID,
+        displayFor: displayForArray,
       },
       { transaction }
     );
@@ -1307,9 +1325,26 @@ const updateProductCollectionUser = async (params, payload) => {
           );
         }
       }
+      const { displayFor } = payload;
+      let displayForArray = isCollectionExist.displayFor; // default to existing
+      if (displayFor !== undefined) {
+        try {
+          // If sent as JSON string
+          displayForArray = JSON.parse(displayFor);
+
+          // Ensure it's actually an array
+          if (!Array.isArray(displayForArray)) {
+            displayForArray = [String(displayFor)];
+          }
+        } catch {
+          // If JSON.parse fails, treat as single string
+          displayForArray = [String(displayFor)];
+        }
+      }
       const data = {
         name: payload?.name,
         desc: payload?.desc,
+        displayFor: displayForArray,
         updatedAt: new Date(),
       };
 

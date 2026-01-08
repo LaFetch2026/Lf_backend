@@ -33,7 +33,7 @@ const getCollectionBannersUser = async (query) => {
 const addCollectionBannerUser = async (payload, reqFiles) => {
   const transaction = await sequelize.transaction();
   try {
-    const { collectionId, redirectUrl, isActive, position, displayFor } =
+    const { collectionId, redirectUrl, isActive, position } =
       payload;
 
     let displayForArray = []; // default
