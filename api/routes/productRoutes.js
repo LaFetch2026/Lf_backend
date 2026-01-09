@@ -27,7 +27,6 @@ const {
   updateProductCollection,
   deleteProductCollection,
   getCollectionWithProducts,
-  productSearch,
   productSuggestion,
   getBrandProducts,
   viewProductVariants,
@@ -123,8 +122,6 @@ router.delete(
 );
 router.get("/collection-with-products", getCollectionWithProducts);
 
-// search-product
-router.post("/product-search", productSearch);
 router.post("/product-suggestion", productSuggestion);
 
 router.get("/brand-products/:brandId", isAuthorized, getBrandProducts);

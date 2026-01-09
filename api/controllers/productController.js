@@ -23,7 +23,6 @@ const {
   updateProductCollectionUser,
   deleteProductCollectionUser,
   getCollectionWithProductsUser,
-  productSearchUser,
   productSuggestionUser,
   getBrandProductsUser,
   viewProductVariantsUser,
@@ -295,16 +294,6 @@ const getCollectionWithProducts = async (req, res) => {
   }
 };
 
-const productSearch = async (req, res) => {
-  try {
-    const query = req.query;
-    const result = await productSearchUser(query);
-    res.status(result.status).json(result);
-  } catch (err) {
-    res.status(err?.status).json(err);
-  }
-};
-
 const productSuggestion = async (req, res) => {
   try {
     const query = req.query;
@@ -380,7 +369,6 @@ module.exports = {
   updateProductCollection,
   deleteProductCollection,
   getCollectionWithProducts,
-  productSearch,
   productSuggestion,
   getBrandProducts,
   viewProductVariants,

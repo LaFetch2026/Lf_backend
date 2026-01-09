@@ -1390,7 +1390,7 @@ const getCollectionWithProductsUser = async (query) => {
     if (genderParam) productWhere.superCatId = genderParam;
 
     const collections = await productCollection.findAll({
-      attributes: ["id", "name", "desc", "vendorId"],
+      attributes: ["id", "name", "desc", "vendorId", "displayFor"],
       include: [
         {
           model: collectionBanner,
@@ -1403,6 +1403,7 @@ const getCollectionWithProductsUser = async (query) => {
             "position",
             "redirectUrl",
             "displayFor",
+            "mobileImageUrl",
           ],
         },
         {
@@ -1523,78 +1524,6 @@ const getCollectionWithProductsUser = async (query) => {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
       err.message
-    );
-  }
-};
-
-const productSearchUser = async (query) => {
-  try {
-    const search = query?.key;
-    if (!search || search.trim() === "") {
-      return rejectResponse(
-        statusCode.CLIENT_ERROR.BAD_REQUEST,
-        "Search term is required!"
-      );
-    }
-
-    const productsList = await products.findAll({
-      where: {
-        [Op.or]: [
-          { title: { [Op.iLike]: `%${search}%` } },
-          { tags: { [Op.contains]: [search] } },
-        ],
-        status: true,
-      },
-      include: [
-        {
-          model: hsnCodes,
-          as: "hsnCodeDetails",
-          required: false,
-        },
-      ],
-      order: [["createdAt", "DESC"]],
-    });
-
-    // APPLY GST
-    const productsWithGST = await Promise.all(
-      productsList.map(async (product) => {
-        const basePriceWithoutGST = Number(product.basePrice);
-
-        try {
-          const gstResult = await calculateGST({
-            variantPrice: basePriceWithoutGST,
-            product,
-          });
-
-          return {
-            ...product.toJSON(),
-            basePrice: gstResult.totalAmount,
-            basePriceWithoutGST,
-            gstRate: gstResult.gstRate,
-            gstAmount: gstResult.gstAmount,
-            hsnCode: gstResult.hsnCode,
-          };
-        } catch {
-          return {
-            ...product.toJSON(),
-            basePrice: basePriceWithoutGST,
-            basePriceWithoutGST,
-            gstRate: 0,
-            gstAmount: 0,
-          };
-        }
-      })
-    );
-
-    return successResponse(
-      statusCode.SUCCESS.OK,
-      "Products fetched successfully!",
-      productsWithGST
-    );
-  } catch (err) {
-    throw rejectResponse(
-      statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
     );
   }
 };
@@ -1785,10 +1714,17 @@ const filterProductsUser = async (query) => {
     if (collectionID) where.collectionID = collectionID;
 
     if (key && key.trim()) {
-      where[Op.or] = [
+      const searchConditions = [
         { title: { [Op.iLike]: `%${key}%` } },
         { tags: { [Op.contains]: [key] } },
       ];
+
+      // If key is a number, also search by product ID
+      if (!isNaN(key)) {
+        searchConditions.push({ id: Number(key) });
+      }
+
+      where[Op.or] = searchConditions;
     }
 
     if (brandIds) {
@@ -2101,7 +2037,6 @@ module.exports = {
   updateProductCollectionUser,
   deleteProductCollectionUser,
   getCollectionWithProductsUser,
-  productSearchUser,
   productSuggestionUser,
   getBrandProductsUser,
   viewProductVariantsUser,
