@@ -826,7 +826,7 @@ const addBannerUser = async (payload, reqFiles) => {
         brandId,
         redirectUrl,
       };
-      if (Object.keys(reqFiles).length) {
+      if (reqFiles && Object.keys(reqFiles).length) {
         const image = reqFiles?.image[0];
         if (image) {
           const url = await uploadToS3(
@@ -836,6 +836,18 @@ const addBannerUser = async (payload, reqFiles) => {
             "banner-assets"
           );
           data.image = url;
+        }
+
+        // Mobile image
+        if (reqFiles?.mobileImage?.[0]) {
+          const mobileImage = reqFiles.mobileImage[0];
+          const mobileImageUrl = await uploadToS3(
+            mobileImage.buffer,
+            mobileImage.originalname,
+            mobileImage.mimetype,
+            "banner-assets/mobile"
+          );
+          data.mobileImage = mobileImageUrl;
         }
       }
       const result = await banners.create(data);
@@ -862,60 +874,72 @@ const addBannerUser = async (payload, reqFiles) => {
 const updateBannerUser = async (params, payload, reqFiles) => {
   try {
     const isBannerExist = await banners.findOne({
-      where: {
-        id: params.bannerId,
-      },
+      where: { id: params.bannerId },
     });
-    if (isBannerExist) {
-      const { title, categoryId, brandId, productIds, redirectUrl } = payload;
-      if (categoryId > 3 || categoryId < 1) {
-        return rejectResponse(
-          statusCode.CLIENT_ERROR.CONFLICT,
-          "Category can be either men, women or accessories"
-        );
-      } else {
-        const data = {
-          title,
-          categoryId,
-          brandId,
-          redirectUrl,
-        };
-        if (Object.keys(reqFiles).length) {
-          const image = reqFiles?.image[0];
-          if (image) {
-            const url = await uploadToS3(
-              image.buffer,
-              image.originalname,
-              image.mimetype,
-              "banner-assets"
-            );
-            data.image = url;
-          }
-        }
 
-        const result = await isBannerExist.update(data);
-
-        await banner_products.destroy({
-          where: { bannerId: params.bannerId },
-        });
-        const parseIDs = JSON.parse(productIds);
-        if (parseIDs && parseIDs.length > 0) {
-          const bannerProductData = parseIDs.map((pid, index) => ({
-            bannerId: params.bannerId,
-            productId: pid,
-            sortOrder: index + 1,
-          }));
-
-          await banner_products.bulkCreate(bannerProductData);
-        }
-        return successResponse(statusCode.SUCCESS.OK, "Success!", result);
-      }
-    } else {
+    if (!isBannerExist) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
         responseMessages.BANNER_NOT_EXIST
       );
     }
+    const { title, categoryId, brandId, productIds, redirectUrl } = payload;
+    if (categoryId > 3 || categoryId < 1) {
+      return rejectResponse(
+        statusCode.CLIENT_ERROR.CONFLICT,
+        "Category can be either men, women or accessories"
+      );
+    }
+    const data = {
+      title,
+      categoryId,
+      brandId,
+      redirectUrl,
+    };
+    if (reqFiles && Object.keys(reqFiles).length) {
+      // Web image
+      if (reqFiles?.image?.[0]) {
+        const image = reqFiles.image[0];
+        const imageUrl = await uploadToS3(
+          image.buffer,
+          image.originalname,
+          image.mimetype,
+          "banner-assets/web"
+        );
+        data.image = imageUrl;
+      }
+
+      // Mobile image
+      if (reqFiles?.mobileImage?.[0]) {
+        const mobileImage = reqFiles.mobileImage[0];
+        const mobileImageUrl = await uploadToS3(
+          mobileImage.buffer,
+          mobileImage.originalname,
+          mobileImage.mimetype,
+          "banner-assets/mobile"
+        );
+        data.mobileImage = mobileImageUrl;
+      }
+    }
+
+    const result = await isBannerExist.update(data);
+
+    if (productIds) {
+      await banner_products.destroy({
+        where: { bannerId: params.bannerId },
+      });
+      const parseIDs = JSON.parse(productIds);
+      if (Array.isArray(parseIDs) && parseIDs.length > 0) {
+        const bannerProductData = parseIDs.map((pid, index) => ({
+          bannerId: params.bannerId,
+          productId: pid,
+          sortOrder: index + 1,
+        }));
+
+        await banner_products.bulkCreate(bannerProductData);
+      }
+    }
+    return successResponse(statusCode.SUCCESS.OK, "Success!", result);
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,

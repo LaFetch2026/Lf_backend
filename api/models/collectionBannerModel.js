@@ -37,6 +37,10 @@ const collectionBanner = sequelize.define("collection_banners", {
     type: DataTypes.ARRAY(DataTypes.STRING),
     allowNull: true,
   },
+  mobileImageUrl: {
+    type: DataTypes.STRING,
+    allowNull: true,
+  },
 });
 
 // sequelize

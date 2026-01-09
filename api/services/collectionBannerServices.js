@@ -33,27 +33,20 @@ const getCollectionBannersUser = async (query) => {
 const addCollectionBannerUser = async (payload, reqFiles) => {
   const transaction = await sequelize.transaction();
   try {
-    const { collectionId, redirectUrl, isActive, position } =
-      payload;
+    const { collectionId, redirectUrl, isActive, position } = payload;
 
-    let displayForArray = []; // default
-
+    let displayForArray = [];
     if (payload.displayFor) {
       try {
-        // Try parsing JSON string
         displayForArray = JSON.parse(payload.displayFor);
-
-        // Ensure it's actually an array
         if (!Array.isArray(displayForArray)) {
           displayForArray = [String(payload.displayFor)];
         }
       } catch {
-        // If parsing fails, treat it as a single string
         displayForArray = [String(payload.displayFor)];
       }
     }
 
-    // ---- Validations ----
     if (!collectionId) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.BAD_REQUEST,
@@ -61,17 +54,10 @@ const addCollectionBannerUser = async (payload, reqFiles) => {
       );
     }
 
-    if (position === undefined || position === null) {
+    if (!reqFiles?.image?.[0]) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.BAD_REQUEST,
-        "position is required"
-      );
-    }
-
-    if (!reqFiles?.image) {
-      return rejectResponse(
-        statusCode.CLIENT_ERROR.BAD_REQUEST,
-        "Banner image is required"
+        "Web banner image is required"
       );
     }
 
@@ -88,43 +74,28 @@ const addCollectionBannerUser = async (payload, reqFiles) => {
       );
     }
 
-    const reqFile = reqFiles.image;
-
     const imageUrl = await uploadToS3(
-      reqFile.buffer,
-      reqFile.originalname,
-      reqFile.mimetype,
-      "collection-banners"
+      reqFiles.image[0].buffer,
+      reqFiles.image[0].originalname,
+      reqFiles.image[0].mimetype,
+      "collection-banners/web"
     );
 
-    const uploadedFiles = {};
-
-    for (const [fieldName, files] of Object.entries(reqFiles)) {
-      const file = files[0];
-      const url = await uploadToS3(
-        file.buffer,
-        file.originalname,
-        file.mimetype,
-        "collection-banners"
+    let mobileImageUrl = null;
+    if (reqFiles?.mobileImage?.[0]) {
+      mobileImageUrl = await uploadToS3(
+        reqFiles.mobileImage[0].buffer,
+        reqFiles.mobileImage[0].originalname,
+        reqFiles.mobileImage[0].mimetype,
+        "collection-banners/mobile"
       );
-      uploadedFiles[fieldName] = url;
     }
 
-    // ---- prevent duplicate position ----
-    const positionExists = await collectionBanner.findOne({
-      where: { collectionId, position },
-      transaction,
-    });
-
-    if (positionExists) {
-      throw new Error(`Banner position ${position} already exists`);
-    }
-
-    // ---- Create banner ----
     const banner = await collectionBanner.create(
       {
         collectionId,
-        imageUrl: uploadedFiles?.image,
+        imageUrl,
+        mobileImageUrl,
         redirectUrl: redirectUrl || null,
         isActive: isActive ?? true,
         position,
@@ -135,11 +106,11 @@ const addCollectionBannerUser = async (payload, reqFiles) => {
 
     await transaction.commit();
 
-    return successResponse(statusCode.SUCCESS.OK, "Success!", {
-      status: statusCode.SUCCESS.CREATED,
-      message: "Collection banner added successfully",
-      data: banner,
-    });
+    return successResponse(
+      statusCode.SUCCESS.CREATED,
+      "Collection banner added successfully",
+      banner
+    );
   } catch (err) {
     await transaction.rollback();
     throw rejectResponse(
@@ -155,7 +126,6 @@ const updateCollectionBannerUser = async (body, reqFiles, params) => {
     const { bannerId } = params;
     const { redirectUrl, isActive, position, displayFor } = body;
 
-    // ---- Validations ----
     if (!bannerId) {
       throw rejectResponse(
         statusCode.CLIENT_ERROR.BAD_REQUEST,
@@ -163,7 +133,6 @@ const updateCollectionBannerUser = async (body, reqFiles, params) => {
       );
     }
 
-    // ---- Fetch existing banner ----
     const banner = await collectionBanner.findByPk(bannerId, {
       transaction,
     });
@@ -175,78 +144,55 @@ const updateCollectionBannerUser = async (body, reqFiles, params) => {
       );
     }
 
-    let displayForArray = banner.displayFor; // default to existing
+    let displayForArray = banner.displayFor;
     if (displayFor !== undefined) {
       try {
-        // If sent as JSON string
         displayForArray = JSON.parse(displayFor);
-
-        // Ensure it's actually an array
         if (!Array.isArray(displayForArray)) {
           displayForArray = [String(displayFor)];
         }
       } catch {
-        // If JSON.parse fails, treat as single string
         displayForArray = [String(displayFor)];
       }
     }
 
-    // ---- Position conflict check (if changed) ----
-    if (position !== undefined && position !== banner.position) {
-      const positionExists = await collectionBanner.findOne({
-        where: {
-          collectionId: banner.collectionId,
-          position,
-          id: { [Op.ne]: banner.id },
-        },
-        transaction,
-      });
+    const updateData = {
+      redirectUrl: redirectUrl !== undefined ? redirectUrl : banner.redirectUrl,
+      isActive: isActive !== undefined ? isActive : banner.isActive,
+      // position: position !== undefined ? position : banner.position,
+      displayFor: displayForArray,
+    };
 
-      if (positionExists) {
-        throw rejectResponse(
-          statusCode.CLIENT_ERROR.BAD_REQUEST,
-          `Banner position ${position} already exists`
-        );
-      }
+    // =========================
+    // IMAGE UPDATES (OPTIONAL)
+    // =========================
+    if (reqFiles?.image?.[0]) {
+      updateData.imageUrl = await uploadToS3(
+        reqFiles.image[0].buffer,
+        reqFiles.image[0].originalname,
+        reqFiles.image[0].mimetype,
+        "collection-banners/web"
+      );
     }
 
-    let imageUrl = banner.imageUrl;
-
-    // ---- Optional image update ----
-    const uploadedFiles = {};
-    if (reqFiles?.image) {
-      for (const [fieldName, files] of Object.entries(reqFiles)) {
-        const file = files[0];
-        const url = await uploadToS3(
-          file.buffer,
-          file.originalname,
-          file.mimetype,
-          "collection-banners"
-        );
-        uploadedFiles[fieldName] = url;
-      }
+    if (reqFiles?.mobileImage?.[0]) {
+      updateData.mobileImageUrl = await uploadToS3(
+        reqFiles.mobileImage[0].buffer,
+        reqFiles.mobileImage[0].originalname,
+        reqFiles.mobileImage[0].mimetype,
+        "collection-banners/mobile"
+      );
     }
 
-    // ---- Update banner ----
-    await banner.update(
-      {
-        redirectUrl:
-          redirectUrl !== undefined ? redirectUrl : banner.redirectUrl,
-        isActive: isActive !== undefined ? isActive : banner.isActive,
-        position: position !== undefined ? position : banner.position,
-        imageUrl: uploadedFiles?.image,
-        displayFor: displayForArray,
-      },
-      { transaction }
-    );
+    await banner.update(updateData, { transaction });
 
     await transaction.commit();
 
-    return {
-      status: statusCode.SUCCESS.OK,
-      message: "Collection banner updated successfully",
-      data: banner,
-    };
+    return successResponse(
+      statusCode.SUCCESS.OK,
+      "Collection banner updated successfully",
+      banner
+    );
   } catch (err) {
     await transaction.rollback();
     throw rejectResponse(

@@ -40,6 +40,10 @@ const banners = sequelize.define("banners", {
     type: DataTypes.STRING,
     allowNull: true,
   },
+  mobileImage: {
+    type: DataTypes.STRING,
+    allowNull: true,
+  },
 });
 
 banners.belongsTo(brands, { foreignKey: "brandId" });

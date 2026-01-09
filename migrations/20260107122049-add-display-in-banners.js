@@ -1,14 +1,20 @@
-"use strict";
-
 module.exports = {
-  up: async (queryInterface, Sequelize) => {
-    await queryInterface.addColumn("collection_banners", "displayFor", {
-      type: Sequelize.ARRAY(Sequelize.STRING),
-      allowNull: true,
-    });
+  async up(queryInterface, Sequelize) {
+    const table = await queryInterface.describeTable("collection_banners");
+
+    if (!table.displayFor) {
+      await queryInterface.addColumn("collection_banners", "displayFor", {
+        type: Sequelize.ARRAY(Sequelize.STRING),
+        allowNull: true,
+      });
+    }
   },
 
-  down: async (queryInterface, Sequelize) => {
-    await queryInterface.removeColumn("collection_banners", "displayFor");
+  async down(queryInterface) {
+    const table = await queryInterface.describeTable("collection_banners");
+
+    if (table.displayFor) {
+      await queryInterface.removeColumn("collection_banners", "displayFor");
+    }
   },
 };

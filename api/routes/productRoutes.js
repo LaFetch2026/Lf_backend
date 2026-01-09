@@ -65,13 +65,19 @@ router.get("/banner/:bannerId", getBannerById);
 router.post(
   "/banner",
   isAuthorized,
-  upload.fields([{ name: "image" }]),
+  upload.fields([
+    { name: "image", maxCount: 1 },
+    { name: "mobileImage", maxCount: 1 },
+  ]),
   addBanner
 );
 router.put(
   "/banner/:bannerId",
   isAuthorized,
-  upload.fields([{ name: "image" }]),
+  upload.fields([
+    { name: "image", maxCount: 1 },
+    { name: "mobileImage", maxCount: 1 },
+  ]),
   updateBanner
 );
 router.delete("/banner/:bannerId", isAuthorized, deleteBanner);

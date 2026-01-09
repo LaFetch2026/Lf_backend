@@ -15,13 +15,20 @@ router.get("/collection-banners", getCollectionBanners);
 router.post(
   "/collection-banner",
   isAuthorized,
-  upload.fields([{ name: "image" }]),
+  upload.fields([
+    { name: "image", maxCount: 1 },
+    { name: "mobileImage", maxCount: 1 },
+  ]),
   addCollectionBanner
 );
+
 router.put(
   "/collection-banner/:bannerId",
   isAuthorized,
-  upload.fields([{ name: "image" }]),
+  upload.fields([
+    { name: "image", maxCount: 1 },
+    { name: "mobileImage", maxCount: 1 },
+  ]),
   updateCollectionBanner
 );
 
