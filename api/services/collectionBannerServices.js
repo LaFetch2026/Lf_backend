@@ -61,19 +61,6 @@ const addCollectionBannerUser = async (payload, reqFiles) => {
       );
     }
 
-    // ---- Max 3 banners per collection ----
-    const bannerCount = await collectionBanner.count({
-      where: { collectionId },
-      transaction,
-    });
-
-    if (bannerCount >= 3) {
-      return rejectResponse(
-        statusCode.CLIENT_ERROR.BAD_REQUEST,
-        "Maximum of 3 banners allowed per collection"
-      );
-    }
-
     const imageUrl = await uploadToS3(
       reqFiles.image[0].buffer,
       reqFiles.image[0].originalname,

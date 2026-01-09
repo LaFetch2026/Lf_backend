@@ -18,7 +18,6 @@ const inventories = require("../models/inventoriesModel");
 const vendors = require("../models/vendorsModel");
 const returnPolicies = require("../models/returnPolicyModel");
 const productCollectionMap = require("../models/productCollectionMapModel");
-const { getBannerFilesFromFormData } = require("../utils/commonFunc");
 const collectionBanner = require("../models/collectionBannerModel");
 const { calculateGST } = require("./gstService");
 const hsnCodes = require("../models/hsnCodesModel");
@@ -1384,12 +1383,22 @@ const deleteProductCollectionUser = async (params) => {
 const getCollectionWithProductsUser = async (query) => {
   try {
     const genderParam = Number(query.gender);
+    const displayForParam = query.displayFor;
     const limitProducts = query?.limit === "true";
+
+    const collectionWhere = {};
+
+    if (displayForParam) {
+      collectionWhere.displayFor = {
+        [Op.contains]: [displayForParam],
+      };
+    }
 
     const productWhere = {};
     if (genderParam) productWhere.superCatId = genderParam;
 
     const collections = await productCollection.findAll({
+      where: collectionWhere,
       attributes: ["id", "name", "desc", "vendorId", "displayFor"],
       include: [
         {
@@ -1694,7 +1703,7 @@ const filterProductsUser = async (query) => {
       catId,
       subCatId,
       brandId,
-      collectionID,
+      collectionId,
       key,
       color,
       size,
@@ -1705,13 +1714,12 @@ const filterProductsUser = async (query) => {
     const pageNumber = Math.max(parseInt(page, 10), 1);
     const pageSize = Math.min(parseInt(limit, 10) || 20, 100);
 
-    const where = { status: true };
+    const where = { ...(query?.status && { status: true }) };
 
     if (superCatId) where.superCatId = superCatId;
     if (catId) where.catId = catId;
     if (subCatId) where.subCatId = subCatId;
     if (brandId) where.brandId = brandId;
-    if (collectionID) where.collectionID = collectionID;
 
     if (key && key.trim()) {
       const searchConditions = [
@@ -1814,11 +1822,11 @@ const filterProductsUser = async (query) => {
       },
     ];
 
-    if (collectionID) {
+    if (collectionId) {
       include.push({
         model: productCollection,
         as: "collections",
-        where: { id: collectionID },
+        where: { id: collectionId },
         through: { attributes: [] },
         required: true,
       });
