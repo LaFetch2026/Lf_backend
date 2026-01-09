@@ -26,81 +26,18 @@ const getCategoriesUser = async (query) => {
       whereClause.isActive = status === "true";
     }
 
-    // Fetch all matching categories
-    const categories = await category.findAll({
+    const result = await category.findAll({
       where: whereClause,
-      raw: true,
-    });
-    
-    if (!categories.length) {
-      return successResponse(statusCode.SUCCESS.OK, "Success!", []);
-    }
-
-    const categoryIds = categories.map((c) => c.id);
-
-    // Fetch ONLY active products linked to these categories
-    const activeProducts = await products.findAll({
-      where: {
-        status: true,
-        [require("sequelize").Op.or]: [
-          { catId: categoryIds },
-          { subCatId: categoryIds },
-        ],
-      },
-      attributes: ["id", "catId", "subCatId"],
-      raw: true,
+      include: [
+        {
+          model: category,
+          as: "parentCategory",
+          attributes: ["id", "name"],
+        },
+      ],
     });
 
-    // Build product count map
-    const productCountMap = {};
-
-    activeProducts.forEach((p) => {
-      if (p.catId) {
-        productCountMap[p.catId] =
-          (productCountMap[p.catId] || 0) + 1;
-      }
-      if (p.subCatId) {
-        productCountMap[p.subCatId] =
-          (productCountMap[p.subCatId] || 0) + 1;
-      }
-    });
-
-    // Build category tree
-    const categoryMap = {};
-    categories.forEach((cat) => {
-      categoryMap[cat.id] = {
-        ...cat,
-        children: [],
-        productCount: productCountMap[cat.id] || 0,
-      };
-    });
-
-    categories.forEach((cat) => {
-      if (cat.parentId && categoryMap[cat.parentId]) {
-        categoryMap[cat.parentId].children.push(categoryMap[cat.id]);
-      }
-    });
-
-    // Prune categories with NO products anywhere
-    const prune = (node) => {
-      node.children = node.children.map(prune).filter(Boolean);
-
-      if (node.productCount > 0 || node.children.length > 0) {
-        return node;
-      }
-      return null;
-    };
-
-    const finalResult = Object.values(categoryMap)
-      .filter((c) => !c.parentId)
-      .map(prune)
-      .filter(Boolean);
-
-    return successResponse(
-      statusCode.SUCCESS.OK,
-      "Success!",
-      finalResult
-    );
+    return successResponse(statusCode.SUCCESS.OK, "Success!", result);
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
