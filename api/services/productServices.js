@@ -1527,6 +1527,7 @@ const filterProductsUser = async (query) => {
 
     const pageNumber = Math.max(parseInt(page, 10), 1);
     const pageSize = Math.min(parseInt(limit, 10) || 20, 100);
+    const offset = (pageNumber - 1) * pageSize;
 
     const where = { ...(query?.status && { status: true }) };
 
