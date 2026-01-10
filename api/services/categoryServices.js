@@ -14,11 +14,9 @@ const getCategoriesUser = async (query) => {
     const isAdmin = query.fetch === "admin"; // check admin mode
 
     const whereClause = {};
-
     if (!isNaN(gender)) {
       whereClause.parentId = gender;
     }
-
     if (catType) {
       whereClause.type = catType;
     }
