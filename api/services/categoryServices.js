@@ -1,31 +1,25 @@
 const brands = require("../models/brandsModel");
 const category = require("../models/categoryModel");
-const hsnCodes = require("../models/hsnCodesModel");
 const products = require("../models/productsModel");
 const { successResponse, rejectResponse } = require("../utils/response");
 const { uploadToS3 } = require("../utils/s3Uploader");
 const { statusCode } = require("../utils/statusCode");
-const { calculateGST } = require("./gstService");
 
 const getCategoriesUser = async (query) => {
   try {
     const gender = Number(query.gender);
     const catType = query.type;
     const status = query.status;
-
     const whereClause = {};
-
     if (!isNaN(gender)) {
       whereClause.parentId = gender;
     }
-
     if (catType) {
       whereClause.type = catType;
     }
     if (status) {
       whereClause.isActive = status === "true";
     }
-
     const result = await category.findAll({
       where: whereClause,
       include: [
@@ -36,7 +30,6 @@ const getCategoriesUser = async (query) => {
         },
       ],
     });
-
     return successResponse(statusCode.SUCCESS.OK, "Success!", result);
   } catch (err) {
     throw rejectResponse(
@@ -286,7 +279,7 @@ const subCategoryProductsUser = async (query) => {
 
     const allCatIds = getAllSubCategoryIds(Number(catId));
 
-    // Fetch products
+    // Fetch all products with JOIN on brand
     const allProducts = await products.findAll({
       where: {
         catId: allCatIds,
@@ -298,49 +291,13 @@ const subCategoryProductsUser = async (query) => {
           attributes: ["name"],
           required: false,
         },
-        {
-          model: hsnCodes,
-          as: "hsnCodeDetails",
-          required: false,
-        },
       ],
       raw: true,
       nest: true,
     });
 
-    // APPLY GST ON PRODUCTS
-    const productsWithGST = await Promise.all(
-      allProducts.map(async (product) => {
-        const basePriceWithoutGST = Number(product.basePrice);
-
-        try {
-          const gstResult = await calculateGST({
-            variantPrice: basePriceWithoutGST,
-            product,
-          });
-
-          return {
-            ...product,
-            basePrice: gstResult.totalAmount, //bWITH GST
-            basePriceWithoutGST,
-            gstRate: gstResult.gstRate,
-            gstAmount: gstResult.gstAmount,
-            hsnCode: gstResult.hsnCode,
-          };
-        } catch {
-          return {
-            ...product,
-            basePrice: basePriceWithoutGST,
-            basePriceWithoutGST,
-            gstRate: 0,
-            gstAmount: 0,
-          };
-        }
-      })
-    );
-
-    // Attach products to correct category
-    productsWithGST.forEach((product) => {
+    // Attach products to the correct category node
+    allProducts.forEach((product) => {
       if (product.subCatId && categoryMap[product.subCatId]) {
         categoryMap[product.subCatId].products.push(product);
       } else if (categoryMap[product.catId]) {
@@ -348,7 +305,7 @@ const subCategoryProductsUser = async (query) => {
       }
     });
 
-    // Return selected category tree
+    // Return only selected category's tree (with nested products)
     return successResponse(
       statusCode.SUCCESS.OK,
       "Success!",
