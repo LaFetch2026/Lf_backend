@@ -250,6 +250,7 @@ const placeOrderUser = async (payload) => {
                 "length",
                 "breadth",
                 "height",
+                "hsnCodeId",
               ],
               include: [
                 {
