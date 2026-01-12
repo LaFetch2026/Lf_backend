@@ -1,53 +1,49 @@
 const hsnCodes = require("../models/hsnCodesModel");
-const { rejectResponse } = require("../utils/response");
-const { statusCode } = require("../utils/statusCode");
 
 const GST_CONFIG = {
-  // GST Rule Types
   RULE_TYPES: {
-    EXEMPT: "EXEMPT",
     VALUE_BASED: "VALUE_BASED",
-    HSN_BASED: "HSN_BASED",
+    DEFAULT_HSN: "DEFAULT_HSN",
   },
 };
 
 /**
  * Gets GST rate from HSN code ID
  */
-const getGSTRateByHSNId = async (hsnCodeId) => {
-  if (!hsnCodeId) {
-    throw new Error("HSN code ID is required");
-  }
+const getGSTRateByHSNId = async (hsnCodeId, variantPrice) => {
+  if (!hsnCodeId) throw new Error("HSN code ID is required");
 
-  const hsnRecord = await hsnCodes.findOne({
-    where: { id: hsnCodeId, isActive: true },
-  });
-
+  const hsnRecord = await hsnCodes.findByPk(hsnCodeId);
   if (!hsnRecord) {
-    throw new Error(`HSN code with ID ${hsnCodeId} not found or inactive`);
+    throw new Error(`HSN code with ID ${hsnCodeId} not found`);
   }
 
-  return hsnRecord;
+  const priceThreshold = parseFloat(hsnRecord.priceThreshold);
+  const gstRate =
+    variantPrice >= priceThreshold
+      ? parseFloat(hsnRecord.gstRateHigher)
+      : parseFloat(hsnRecord.gstRateLower);
+
+  return {
+    hsnCode: hsnRecord.hsnCode,
+    gstRate,
+  };
 };
 
 /**
- * Gets default HSN code for system use (e.g., legacy data migration)
- * Should NOT be used for new products - all products must have explicit HSN
+ * Gets default HSN code (9999) for legacy products
  */
 const getDefaultHSNCode = async () => {
   let defaultHSN = await hsnCodes.findOne({
-    where: { hsnCode: "9999", isActive: true },
+    where: { hsnCode: "9999" },
   });
 
-  // If default doesn't exist, create it
   if (!defaultHSN) {
     defaultHSN = await hsnCodes.create({
       hsnCode: "9999",
-      gstRate: 18.0,
-      category: "General",
-      description:
-        "Default HSN for legacy/uncategorized products - should not be used for new products",
-      isActive: true,
+      priceThreshold: 0,
+      gstRateHigher: 18,
+      gstRateLower: 18,
     });
   }
 
@@ -55,93 +51,70 @@ const getDefaultHSNCode = async () => {
 };
 
 /**
- * Calculates GST amount from base price and GST rate
+ * Calculates GST amount from base price
  */
 const calculateGSTAmount = (basePrice, gstRate) => {
   return parseFloat(((basePrice * gstRate) / 100).toFixed(2));
 };
 
 /**
- * Calculates price with GST breakdown
+ * Calculates price with GST breakup
  */
 const calculatePriceWithGST = (basePrice, gstRate) => {
   const gstAmount = calculateGSTAmount(basePrice, gstRate);
   return {
     basePrice: parseFloat(basePrice),
     gstRate: parseFloat(gstRate),
-    gstAmount: parseFloat(gstAmount.toFixed(2)),
-    totalPrice: parseFloat((parseFloat(basePrice) + gstAmount).toFixed(2)),
+    gstAmount,
+    totalPrice: parseFloat((basePrice + gstAmount).toFixed(2)),
   };
 };
 
 /**
- * Gets HSN code by ID
+ * Get HSN code by ID
  */
 const getHSNCodeById = async (hsnCodeId) => {
   return await hsnCodes.findByPk(hsnCodeId);
 };
 
 /**
- * CORE GST LOGIC - Determines which GST rule to apply
- * This is the single source of truth for GST calculation
- *
- * @param {Object} product - Product object with hsnCodeId and hsnCodeDetails
- * @param {Number} variantPrice - The variant price (NOT product basePrice)
- * @returns {Object} { gstRate, statutoryGSTRate, gstRuleApplied, reason, hsnCode }
+ * Determine GST rule (single source of truth)
  */
 const determineGSTRule = async (product, variantPrice) => {
-  // Validate inputs
   if (!variantPrice || variantPrice < 0) {
-    throw new Error("Valid variant price is required for GST calculation");
+    throw new Error("Valid variant price is required");
   }
 
-  // Case 1: Product has HSN code - use value-based GST
-  if (product.hsnCodeId) {
-    const hsnRecord = await hsnCodes.findOne({
-      where: { id: product.hsnCodeId },
-    });
+  let hsnRecord;
+  let ruleApplied;
 
-    if (!hsnRecord) {
-      throw new Error(`HSN code with ID ${product.hsnCodeId} not found`);
-    }
-
-    // Apply value-based GST rule
-    const priceThreshold = parseFloat(hsnRecord.priceThreshold);
-    const gstRate =
-      variantPrice > priceThreshold
-        ? parseFloat(hsnRecord.gstRateHigher)
-        : parseFloat(hsnRecord.gstRateLower);
-
-    return {
-      gstRate,
-      statutoryGSTRate: gstRate, // Same as applied rate for value-based
-      gstRuleApplied: GST_CONFIG.RULE_TYPES.VALUE_BASED,
-      reason: `Price-slab based: ${
-        variantPrice > priceThreshold ? "Higher" : "Lower"
-      } rate applied (threshold: ₹${priceThreshold})`,
-      hsnCode: hsnRecord.hsnCode,
-      priceThreshold,
-    };
+  if (product?.hsnCodeId) {
+    hsnRecord = await hsnCodes.findByPk(product.hsnCodeId);
+    ruleApplied = GST_CONFIG.RULE_TYPES.VALUE_BASED;
+  } else {
+    hsnRecord = await getDefaultHSNCode();
+    ruleApplied = GST_CONFIG.RULE_TYPES.DEFAULT_HSN;
   }
 
-  // Case 2: No HSN code - use default 18% GST (legacy products)
-  const defaultHSN = await getDefaultHSNCode();
+  if (!hsnRecord) throw new Error("HSN record not found");
+
+  const priceThreshold = parseFloat(hsnRecord.priceThreshold);
+  const gstRate =
+    variantPrice >= priceThreshold
+      ? parseFloat(hsnRecord.gstRateHigher)
+      : parseFloat(hsnRecord.gstRateLower);
 
   return {
-    gstRate: 18.0,
-    statutoryGSTRate: 18.0,
-    gstRuleApplied: GST_CONFIG.RULE_TYPES.HSN_BASED,
-    reason: "Default HSN (9999) applied - product has no HSN code assigned",
-    hsnCode: defaultHSN.hsnCode,
+    gstRate,
+    statutoryGSTRate: gstRate,
+    gstRuleApplied: ruleApplied,
+    hsnCode: hsnRecord.hsnCode,
+    priceThreshold,
   };
 };
 
 /**
- * CENTRALIZED GST CALCULATION FUNCTION
- * This function should be used everywhere for GST calculation
- *
- * @param {Object} params - { variantPrice, hsnCode OR product }
- * @returns {Object} { gstRate, gstAmount, taxableAmount, totalAmount, statutoryGSTRate, gstRuleApplied, hsnCode }
+ * Centralized GST calculation (GST-inclusive price)
  */
 const calculateGST = async ({ variantPrice, hsnCode, product }) => {
   if (!variantPrice || variantPrice < 0) {
@@ -150,7 +123,6 @@ const calculateGST = async ({ variantPrice, hsnCode, product }) => {
 
   let gstDetails;
 
-  // Determine GST rate
   if (hsnCode && !product) {
     const hsnRecord = await hsnCodes.findOne({ where: { hsnCode } });
     if (!hsnRecord) throw new Error(`HSN code ${hsnCode} not found`);
@@ -173,16 +145,14 @@ const calculateGST = async ({ variantPrice, hsnCode, product }) => {
     throw new Error("Either 'hsnCode' or 'product' must be provided");
   }
 
-  // Reverse-calculate base price (GST-exclusive)
   const basePrice = variantPrice / (1 + gstDetails.gstRate / 100);
-  const gstAmount = variantPrice - basePrice; // GST component
-  const totalAmount = parseFloat(variantPrice.toFixed(2));
+  const gstAmount = variantPrice - basePrice;
 
   return {
     gstRate: gstDetails.gstRate,
     gstAmount: parseFloat(gstAmount.toFixed(2)),
-    basePrice: parseFloat(basePrice.toFixed(2)), // <-- Add this for ledger
-    totalAmount,
+    basePrice: parseFloat(basePrice.toFixed(2)),
+    totalAmount: parseFloat(variantPrice.toFixed(2)),
     statutoryGSTRate: gstDetails.statutoryGSTRate,
     gstRuleApplied: gstDetails.gstRuleApplied,
     hsnCode: gstDetails.hsnCode,
