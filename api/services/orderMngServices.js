@@ -316,14 +316,6 @@ const placeOrderUser = async (payload) => {
     for (const item of itemsWithWarehouse) {
       const product = item.productInfo;
 
-      // Get stored HSN and GST from order item (do NOT recalculate)
-      const orderItem = await order_items.findOne({
-        where: {
-          orderId: existingOrder.id,
-          variantId: item.variantId,
-        },
-      });
-
       const sellingPrice = item.unitPrice * item.quantity; // GST inclusive
       const gstCalculation = await calculateGST({
         variantPrice: sellingPrice, // GST-inclusive
