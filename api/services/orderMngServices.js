@@ -41,6 +41,7 @@ const {
 } = require("../utils/templates/email/orders/exchangeRequestTemplate");
 const generateInvoiceBuffer = require("../utils/templates/pdf/orderInvoice");
 const { uploadToS3 } = require("../utils/s3Uploader");
+const { calculateGST } = require("./gstService");
 
 const razorpay = new Razorpay({
   key_id: process.env.RAZORPAY_KEY_ID,
@@ -323,40 +324,83 @@ const placeOrderUser = async (payload) => {
         },
       });
 
-      // Commission logic
-      const commissionRate = product.brand?.commission || 0;
-      const commissionEarned =
-        (item.unitPrice * item.quantity * commissionRate) / 100;
+      const sellingPrice = item.unitPrice * item.quantity; // GST inclusive
+      const gstCalculation = await calculateGST({
+        variantPrice: sellingPrice, // GST-inclusive
+        product,
+      });
 
-      // Use stored GST from order item (compliance - no recalculation)
-      const taxes = parseFloat(orderItem.gstAmount || 0);
-      const deliveryFee = 0;
-      const convenienceFee = 0;
+      const basePrice = gstCalculation.basePrice;
+      const saleGST = gstCalculation.gstAmount;
 
-      const totalAmountPaid = parseFloat(item.unitPrice * item.quantity);
-      const netPayableToVendor =
-        totalAmountPaid - commissionEarned - convenienceFee - deliveryFee;
+      // STEP 2: Marketplace Commission (on base price)
+      const commissionRate = product.brand?.commission || 0; // e.g., 30%
+      const commissionExclGST = (basePrice * commissionRate) / 100;
+
+      // STEP 3: GST on Commission (18% fixed)
+      const COMMISSION_GST_RATE = 18;
+      const commissionGST = (commissionExclGST * COMMISSION_GST_RATE) / 100;
+      const commissionInclGST = commissionExclGST + commissionGST;
+
+      // STEP 4: TCS @1% of base price
+      const TCS_RATE = 1; // 1%
+      const tcsAmount = (basePrice * TCS_RATE) / 100;
+
+      const netPayableToVendor = sellingPrice - commissionInclGST - tcsAmount;
+
+      //  const basePrice =
+      //   sellingPrice / (1 + gstRate / 100);
+
+      //     // Commission logic
+      //     const commissionRate = product.brand?.commission || 0;
+      //     const commissionEarned =
+      //       (item.unitPrice * item.quantity * commissionRate) / 100;
+
+      //     // Use stored GST from order item (compliance - no recalculation)
+      //     const taxes = parseFloat(orderItem.gstAmount || 0);
+      //     const deliveryFee = 0;
+      //     const convenienceFee = 0;
+
+      //     const totalAmountPaid = parseFloat(item.unitPrice * item.quantity);
+      //     const netPayableToVendor =
+      //       totalAmountPaid - commissionEarned - convenienceFee - deliveryFee;
 
       await financialLedger.create(
         {
           orderItemId: item.id,
           brandId: product.brand?.id,
           vendorId: product.brand?.vendors[0]?.id,
-          totalAmountPaid,
+
+          // OLD FIELDS (for backward compatibility)
+          totalAmountPaid: sellingPrice,
           itemPrice: item.unitPrice,
-          deliveryFee,
-          convenienceFee,
-          taxes,
+          taxes: saleGST,
           commissionRate,
-          commissionEarned,
+          commissionEarned: commissionExclGST,
+          deliveryFee: 0,
+          convenienceFee: 0,
+
+          // NEW GST-MARKETPLACE FIELDS
+          sellingPrice,
+          basePrice,
+          saleGST,
+
+          commissionExclGST,
+          commissionGST,
+          commissionInclGST,
+
+          tcsRate: TCS_RATE,
+          tcsAmount,
+
           netPayableToVendor,
           settlementStatus: "pending",
-          // Store GST details for audit (from order item snapshot)
-          statutoryGSTRate: orderItem.statutoryGSTRate,
-          gstRate: orderItem.gstRate,
-          gstAmount: orderItem.gstAmount,
-          hsnCode: orderItem.hsnCode,
-          gstRuleApplied: orderItem.gstRuleApplied,
+
+          // GST snapshot from order item (audit)
+          gstRate: gstCalculation.gstRate,
+          gstAmount: gstCalculation.gstAmount,
+          statutoryGSTRate: gstCalculation.statutoryGSTRate,
+          gstRuleApplied: gstCalculation.gstRuleApplied,
+          hsnCode: gstCalculation.hsnCode,
         },
         { transaction }
       );

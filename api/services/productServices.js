@@ -270,7 +270,7 @@ const updateProductUser = async (params, body, reqFiles) => {
           }
 
           // Update product basePrice with lowest variant price (without GST)
-          // GST will be calculated on-the-fly using variant price
+
           if (lowestPrice !== Number.POSITIVE_INFINITY) {
             await result.update({ basePrice: lowestPrice });
           }
@@ -479,7 +479,6 @@ const onboardProductUser = async (body, reqFiles) => {
       }
 
       // Update product basePrice with lowest variant price (without GST)
-      // GST will be calculated on-the-fly using variant price
       if (lowestPrice !== Number.POSITIVE_INFINITY) {
         await result.update({ basePrice: lowestPrice });
       }

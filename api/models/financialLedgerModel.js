@@ -12,6 +12,7 @@ const financialLedger = sequelize.define("financial_ledger", {
   brandId: { type: DataTypes.INTEGER, allowNull: false }, // item being exchanged
   vendorId: { type: DataTypes.INTEGER, allowNull: false },
 
+  // ========== EXISTING FIELDS (keep intact) ==========
   totalAmountPaid: { type: DataTypes.DECIMAL(10, 2), defaultValue: 0 },
   itemPrice: { type: DataTypes.DECIMAL(5, 2), defaultValue: 0 },
   deliveryFee: { type: DataTypes.DECIMAL(10, 2), defaultValue: 0 },
@@ -25,8 +26,51 @@ const financialLedger = sequelize.define("financial_ledger", {
     defaultValue: "pending",
   },
   settlementId: { type: DataTypes.INTEGER, allowNull: true },
-  
-  // GST details (for audit trail)
+
+  // ========== NEW FIELDS FOR MARKETPLACE GST COMPLIANCE ==========
+  sellingPrice: {
+    type: DataTypes.DECIMAL(12, 2),
+    allowNull: true,
+    comment: "Amount paid by customer (GST inclusive)",
+  },
+  basePrice: {
+    type: DataTypes.DECIMAL(12, 2),
+    allowNull: true,
+    comment: "Taxable value excluding GST",
+  },
+  saleGST: {
+    type: DataTypes.DECIMAL(12, 2),
+    allowNull: true,
+    comment: "GST collected from buyer (seller output GST)",
+  },
+  commissionExclGST: {
+    type: DataTypes.DECIMAL(12, 2),
+    allowNull: true,
+    comment: "Marketplace commission excluding GST",
+  },
+  commissionGST: {
+    type: DataTypes.DECIMAL(12, 2),
+    allowNull: true,
+    comment: "GST @18% on commission (seller ITC)",
+  },
+  commissionInclGST: {
+    type: DataTypes.DECIMAL(12, 2),
+    allowNull: true,
+    comment: "Total commission invoice value (incl GST)",
+  },
+  tcsRate: {
+    type: DataTypes.DECIMAL(5, 2),
+    allowNull: false,
+    defaultValue: 1.0,
+    comment: "TCS rate under Section 52 of CGST",
+  },
+  tcsAmount: {
+    type: DataTypes.DECIMAL(12, 2),
+    allowNull: true,
+    comment: "TCS amount deducted on taxable value",
+  },
+
+  // ========== GST DETAILS (FOR AUDIT) ==========
   statutoryGSTRate: { 
     type: DataTypes.DECIMAL(5, 2), 
     allowNull: true,
