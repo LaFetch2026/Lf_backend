@@ -1,12 +1,5 @@
 const hsnCodes = require("../models/hsnCodesModel");
 
-const GST_CONFIG = {
-  RULE_TYPES: {
-    VALUE_BASED: "VALUE_BASED",
-    DEFAULT_HSN: "DEFAULT_HSN",
-  },
-};
-
 /**
  * Gets GST rate from HSN code ID
  */
@@ -86,14 +79,11 @@ const determineGSTRule = async (product, variantPrice) => {
   }
 
   let hsnRecord;
-  let ruleApplied;
 
   if (product?.hsnCodeId) {
     hsnRecord = await hsnCodes.findByPk(product.hsnCodeId);
-    ruleApplied = GST_CONFIG.RULE_TYPES.VALUE_BASED;
   } else {
     hsnRecord = await getDefaultHSNCode();
-    ruleApplied = GST_CONFIG.RULE_TYPES.DEFAULT_HSN;
   }
 
   if (!hsnRecord) throw new Error("HSN record not found");
@@ -107,7 +97,6 @@ const determineGSTRule = async (product, variantPrice) => {
   return {
     gstRate,
     statutoryGSTRate: gstRate,
-    gstRuleApplied: ruleApplied,
     hsnCode: hsnRecord.hsnCode,
     priceThreshold,
   };
@@ -136,7 +125,6 @@ const calculateGST = async ({ variantPrice, hsnCode, product }) => {
     gstDetails = {
       gstRate,
       statutoryGSTRate: gstRate,
-      gstRuleApplied: GST_CONFIG.RULE_TYPES.VALUE_BASED,
       hsnCode: hsnRecord.hsnCode,
     };
   } else if (product) {
@@ -154,13 +142,11 @@ const calculateGST = async ({ variantPrice, hsnCode, product }) => {
     basePrice: parseFloat(basePrice.toFixed(2)),
     totalAmount: parseFloat(variantPrice.toFixed(2)),
     statutoryGSTRate: gstDetails.statutoryGSTRate,
-    gstRuleApplied: gstDetails.gstRuleApplied,
     hsnCode: gstDetails.hsnCode,
   };
 };
 
 module.exports = {
-  GST_CONFIG,
   determineGSTRule,
   calculateGST,
   getGSTRateByHSNId,

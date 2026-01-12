@@ -391,7 +391,6 @@ const placeOrderUser = async (payload) => {
           gstRate: gstCalculation.gstRate,
           gstAmount: gstCalculation.gstAmount,
           statutoryGSTRate: gstCalculation.statutoryGSTRate,
-          gstRuleApplied: gstCalculation.gstRuleApplied,
           hsnCode: gstCalculation.hsnCode,
         },
         { transaction }
