@@ -369,7 +369,7 @@ const placeOrderUser = async (payload) => {
           itemPrice: item.unitPrice,
           taxes: saleGST,
           commissionRate,
-          commissionEarned: commissionExclGST,
+          commissionEarned: commissionInclGST,
           deliveryFee: 0,
           convenienceFee: 0,
 
