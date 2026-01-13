@@ -1,7 +1,13 @@
 const PDFDocument = require("pdfkit");
 const path = require("path");
 const { generateInvoiceNumber } = require("../../commonFunc");
-async function generateInvoiceBuffer(order, items, charges, paymentInfo) {
+async function generateInvoiceBuffer(
+  order,
+  items,
+  charges,
+  paymentInfo,
+  ledger
+) {
   const invoiceNo = generateInvoiceNumber(order.id);
 
   const doc = new PDFDocument({ margin: 40, size: [700, 842] });
@@ -51,12 +57,11 @@ async function generateInvoiceBuffer(order, items, charges, paymentInfo) {
   // TABLE HEADER
   // ======================
   doc.fontSize(12).text("Item", 40, doc.y, { continued: true });
-  doc.text("Qty", 150, doc.y, { continued: true });
-  doc.text("Unit Price ₹", 190, doc.y, { continued: true });
-  doc.text("HSN", 230, doc.y, { continued: true });
-  doc.text("Discount ₹", 270, doc.y, { continued: true });
-  doc.text("Taxes ₹", 310, doc.y, { continued: true });
-  doc.text("Total ₹", 350, doc.y);
+  doc.text("Qty", 160, doc.y, { continued: true });
+  doc.text("Unit Price (₹)", 200, doc.y, { continued: true });
+  doc.text("HSN", 300, doc.y, { continued: true });
+  doc.text("GST (₹)", 360, doc.y, { continued: true });
+  doc.text("Total (₹)", 420, doc.y);
   doc.moveDown(0.5);
   doc.moveTo(40, doc.y).lineTo(665, doc.y).stroke();
   doc.moveDown(0.6);
@@ -66,42 +71,33 @@ async function generateInvoiceBuffer(order, items, charges, paymentInfo) {
   items.forEach((item) => {
     const title = item.productInfo.title;
     const quantity = Number(item.quantity);
-    const price = Number(item.unitPrice);
-    const discount = String(parseFloat(item.discount) || "0");
-    
-    // Use stored GST data from order item
-    const hsnCode = String(item.hsnCode || "N/A");
-    const gstRate = Number(item.gstRate || 0);
-    const gstAmount = Number(item.gstAmount || 0);
-    
-    const subtotal = price * quantity;
-    const total = (subtotal + gstAmount - parseFloat(discount)).toFixed(2);
+    const unitPrice = Number(item.unitPrice); // GST-inclusive
+    const gstAmount = Number(ledger.gstAmount || 0);
+    const hsnCode = ledger.hsnCode || "N/A";
+
+    const lineTotal = (ledger.sellingPrice * quantity).toFixed(2);
 
     const startY = doc.y;
     doc.fontSize(9);
-    
-    // Product title (with wrapping)
-    doc.text(title, 45, startY, { width: 140, continued: false });
-    const titleHeight = doc.heightOfString(title, { width: 140 });
-    
-    // Align other columns
+
+    doc.text(title, 45, startY, { width: 110 });
+    const titleHeight = doc.heightOfString(title, { width: 110 });
     const baseY = startY + titleHeight / 2 - 5;
-    
-    doc.text(String(quantity), 190, baseY);
-    doc.text(price.toFixed(2), 230, baseY);
-    doc.text(hsnCode, 270, baseY); // Show HSN code
-    doc.text(discount, 310, baseY);
-    doc.text(`${gstRate}%`, 350, baseY); // Show GST rate
-    doc.text(gstAmount.toFixed(2), 390, baseY); // Show GST amount
-    doc.text(total, 430, baseY);
-    
+
+    doc.text(quantity.toString(), 200, baseY);
+    doc.text(unitPrice.toFixed(2), 270, baseY);
+    doc.text(hsnCode, 420, baseY);
+    doc.text(gstAmount.toFixed(2), 520, baseY); // breakup only
+    doc.text(lineTotal, 620, baseY);
+
     doc.moveDown(1);
   });
 
   // Add total GST breakdown
-  const totalItemGST = items.reduce((sum, item) => sum + Number(item.gstAmount || 0), 0);
-  doc.text(`Total Product GST: ₹ ${totalItemGST.toFixed(2)}`);
-
+  const totalGST = items.reduce(
+    (sum, item) => sum + Number(item.gstAmount || 0),
+    0
+  );
   doc.moveDown(1);
   doc.x = 40;
   // ======================
@@ -123,13 +119,15 @@ async function generateInvoiceBuffer(order, items, charges, paymentInfo) {
   // ======================
   // GRAND TOTAL
   // ======================
-  doc.fontSize(14).text(`Total: ₹ ${order.total}`, { align: "right" });
-  doc.moveDown(2);
+  doc.moveDown(1);
+  doc.fontSize(14).text(`Grand Total: ₹ ${order.total}`, {
+    align: "right",
+  });
   // ======================
   // PAYMENT DETAILS
   // ======================
   doc.fontSize(12).text("Payment Details", { underline: true });
-  doc.text(`Payment Method: upi`);
+  doc.text(`Payment Method: prepaid`);
   doc.text(`Transaction ID: ${paymentInfo.providerPaymentId}`);
   doc.text(`Payment Date: ${new Date().toLocaleDateString()}`);
   doc.moveDown(2);

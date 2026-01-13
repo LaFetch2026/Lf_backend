@@ -341,23 +341,6 @@ const placeOrderUser = async (payload) => {
 
       const netPayableToVendor = sellingPrice - commissionInclGST - tcsAmount;
 
-      //  const basePrice =
-      //   sellingPrice / (1 + gstRate / 100);
-
-      //     // Commission logic
-      //     const commissionRate = product.brand?.commission || 0;
-      //     const commissionEarned =
-      //       (item.unitPrice * item.quantity * commissionRate) / 100;
-
-      //     // Use stored GST from order item (compliance - no recalculation)
-      //     const taxes = parseFloat(orderItem.gstAmount || 0);
-      //     const deliveryFee = 0;
-      //     const convenienceFee = 0;
-
-      //     const totalAmountPaid = parseFloat(item.unitPrice * item.quantity);
-      //     const netPayableToVendor =
-      //       totalAmountPaid - commissionEarned - convenienceFee - deliveryFee;
-
       await financialLedger.create(
         {
           orderItemId: item.id,
@@ -426,6 +409,9 @@ const placeOrderUser = async (payload) => {
       gstTotal: 0, // if needed
     };
     for (const item of itemsWithWarehouse) {
+      const ledger = await financialLedger.findOne({
+        where: { orderItemId: item.id },
+      });
       const { buffer, invoiceNo } = await generateInvoiceBuffer(
         {
           ...existingOrder.toJSON(),
@@ -438,7 +424,8 @@ const placeOrderUser = async (payload) => {
         },
         [item], // only this single order item
         charges,
-        paymentInfo
+        paymentInfo,
+        ledger
       );
 
       // Upload invoice PDF
