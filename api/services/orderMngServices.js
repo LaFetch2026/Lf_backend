@@ -524,24 +524,26 @@ const orderHistoryUser = async (params) => {
         statusCode.CLIENT_ERROR.NOT_FOUND,
         "User doesn't exist!"
       );
-    } else {
-      const userOrders = await order_items.findAll({
-        include: [
-          {
-            model: orders,
-            where: { userId: params?.userId },
-          },
-          {
-            model: products,
-          },
-        ],
-      });
-      return successResponse(
-        statusCode.SUCCESS.OK,
-        "Order history fetched successfully!",
-        userOrders
-      );
     }
+
+    const userOrders = await order_items.findAll({
+      include: [
+        {
+          model: orders,
+          where: { userId: params?.userId },
+        },
+        {
+          model: products,
+        },
+      ],
+      order: [[{ model: orders }, "createdAt", "DESC"]],
+    });
+
+    return successResponse(
+      statusCode.SUCCESS.OK,
+      "Order history fetched successfully!",
+      userOrders
+    );
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
