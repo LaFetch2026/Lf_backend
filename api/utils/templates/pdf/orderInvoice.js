@@ -71,7 +71,7 @@ async function generateInvoiceBuffer(
   items.forEach((item) => {
     const title = item.productInfo.title;
     const quantity = Number(item.quantity);
-    const unitPrice = Number(item.unitPrice); // GST-inclusive
+    const unitPrice = Number(ledger.basePrice); // GST-inclusive
     const gstAmount = Number(ledger.gstAmount || 0);
     const hsnCode = ledger.hsnCode || "N/A";
 
@@ -93,11 +93,6 @@ async function generateInvoiceBuffer(
     doc.moveDown(1);
   });
 
-  // Add total GST breakdown
-  const totalGST = items.reduce(
-    (sum, item) => sum + Number(item.gstAmount || 0),
-    0
-  );
   doc.moveDown(1);
   doc.x = 40;
   // ======================
