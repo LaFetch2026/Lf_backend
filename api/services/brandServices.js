@@ -41,13 +41,8 @@ const getBrandsUser = async (query) => {
     }
 
     /** CATEGORY FILTER LOGIC */
-    const superCatMap = {
-      male: 1,
-      female: 2,
-      accessory: 3,
-    };
 
-    const superCatId = superCatMap[query?.gender];
+    const superCatId = query?.gender;
 
     const andConditions = [
       sequelize.literal(`
