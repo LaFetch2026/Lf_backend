@@ -1232,6 +1232,9 @@ const orderHistoryAdminUser = async (query) => {
                 model: users, // USER INCLUDED
                 attributes: ["id", "fullName", "email", "phone"],
               },
+              {
+                model: payments, // works now
+              },
             ],
           },
           {
@@ -1438,19 +1441,6 @@ const checkServiceAvailabilityUser = async (body) => {
 const getFinancialLedgersUser = async () => {
   try {
     const result = await financialLedger.findAll({
-      attributes: [
-        "id",
-        "totalAmountPaid",
-        "itemPrice",
-        "deliveryFee",
-        "convenienceFee",
-        "taxes",
-        "commissionRate",
-        "commissionEarned",
-        "netPayableToVendor",
-        "settlementStatus",
-        "settlementId",
-      ],
       include: [
         {
           model: order_items,
