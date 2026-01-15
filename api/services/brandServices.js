@@ -18,7 +18,6 @@ const getBrandsUser = async (query) => {
   try {
     let whereClause = {};
     const status = query.status;
-    const fetchType = query.fetch; // admin 
 
     if (query?.isFeatured === "true") {
       whereClause.isFeatured = true;
@@ -28,20 +27,6 @@ const getBrandsUser = async (query) => {
 
     if (status) {
       whereClause.isActive = status === "true";
-    }
-
-    // Product existence filter (only for web/mobile)
-    if (fetchType !== "admin") {
-      whereClause[Op.and] = [
-        sequelize.literal(`
-          EXISTS (
-            SELECT 1
-            FROM products p
-            WHERE p."brandId" = brands.id
-            AND p.status = true
-          )
-        `),
-      ];
     }
 
     const includeClause = [];
@@ -55,22 +40,59 @@ const getBrandsUser = async (query) => {
       });
     }
 
+    /** CATEGORY FILTER LOGIC */
+    const superCatMap = {
+      male: 1,
+      female: 2,
+      accessory: 3,
+    };
+
+    const superCatId = superCatMap[query?.gender];
+
+    const andConditions = [
+      sequelize.literal(`
+        EXISTS (
+          SELECT 1
+          FROM products p
+          WHERE p."brandId" = brands.id
+          AND p.status = true
+        )
+      `),
+    ];
+
+    if (superCatId) {
+      andConditions.push(
+        sequelize.literal(`
+          EXISTS (
+            SELECT 1
+            FROM products p
+            WHERE p."brandId" = brands.id
+            AND p."superCatId" = ${superCatId}
+            AND p.status = true
+          )
+        `)
+      );
+    }
+
     const result = await brands.findAll({
-      where: whereClause,
+      where: {
+        ...whereClause,
+        [Op.and]: andConditions,
+      },
       include: includeClause,
     });
 
     const brandWarehouses = await sequelize.query(
       `
         SELECT DISTINCT
-          p."brandId",
-          w.id   AS warehouse_id,
-          w.name AS warehouse_name
+        p."brandId",
+        w.id   AS warehouse_id,
+        w.name AS warehouse_name
         FROM products p
         JOIN product_variants pv ON pv."productId" = p.id
         JOIN inventories i ON i."variantId" = pv.id
         JOIN warehouses w ON w.id = i."warehouseId";
-      `,
+        `,
       { type: sequelize.QueryTypes.SELECT }
     );
     const warehouseMap = {};
@@ -79,7 +101,7 @@ const getBrandsUser = async (query) => {
       if (!warehouseMap[row.brandId]) {
         warehouseMap[row.brandId] = [];
       }
-      
+
       warehouseMap[row.brandId].push({
         id: row.warehouse_id,
         name: row.warehouse_name,

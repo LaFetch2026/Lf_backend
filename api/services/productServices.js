@@ -34,7 +34,7 @@ const getProductsUser = async (query) => {
     let limit, offset, page;
     if (hasPagination) {
       page = Number(query.page) || 1;
-      limit = 20;
+      limit = 24;
       offset = (page - 1) * limit;
     }
 
@@ -1361,7 +1361,7 @@ const getCollectionWithProductsUser = async (query) => {
           ],
 
           order: [["createdAt", "DESC"]],
-          ...(limitProducts && { limit: 12 }),
+          ...(limitProducts && { limit: 25 }),
         },
       ],
 
