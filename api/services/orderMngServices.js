@@ -1223,6 +1223,9 @@ const requestCancelUser = async (body) => {
 const orderHistoryAdminUser = async (query, vendorId) => {
   try {
     let result;
+    const productInclude = vendorId
+      ? vendorProductFilter(vendorId)
+      : { model: products };
     if (query?.order === "returned") {
       // All return orders
       result = await returnOrders.findAll({
@@ -1233,11 +1236,11 @@ const orderHistoryAdminUser = async (query, vendorId) => {
             attributes: ["id", "userId", "orderedAt"],
             include: [
               {
-                model: users, // USER INCLUDED
+                model: users,
                 attributes: ["id", "fullName", "email", "phone"],
               },
               {
-                model: payments, // works now
+                model: payments,
               },
             ],
           },
@@ -1245,9 +1248,7 @@ const orderHistoryAdminUser = async (query, vendorId) => {
             model: order_items,
             required: true,
             attributes: ["id", "productId", "variantId", "quantity", "total"],
-            include: vendorId
-              ? [vendorProductFilter(vendorId)]
-              : [{ model: products }],
+            include: [productInclude], // ALWAYS ARRAY HERE
           },
         ],
         order: [["requestedAt", "DESC"]],
@@ -1264,12 +1265,12 @@ const orderHistoryAdminUser = async (query, vendorId) => {
                 attributes: ["id", "userId", "orderedAt"],
                 include: [
                   {
-                    model: users, // USER INCLUDED
+                    model: users,
                     attributes: ["id", "fullName", "email", "phone"],
                   },
                 ],
               },
-              vendorId ? vendorProductFilter(vendorId) : { model: products },
+              productInclude, // NOT conditional inline
             ],
           },
         ],
@@ -1285,15 +1286,15 @@ const orderHistoryAdminUser = async (query, vendorId) => {
             model: orders,
             include: [
               {
-                model: users, // USER INCLUDED
+                model: users,
                 attributes: ["id", "fullName", "email", "phone"],
               },
               {
-                model: payments, // works now
+                model: payments,
               },
             ],
           },
-          vendorId ? vendorProductFilter(vendorId) : { model: products },
+          productInclude,
         ],
         order: [["createdAt", "DESC"]],
       });

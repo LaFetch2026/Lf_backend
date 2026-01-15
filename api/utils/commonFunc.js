@@ -13,8 +13,7 @@ const serviceAccount = JSON.parse(fs.readFileSync(serviceAccountPath, "utf-8"));
 const { SESClient, SendEmailCommand } = require("@aws-sdk/client-ses");
 const sesClient = new SESClient({ region: process.env.AWS_REGION });
 const products = require("../models/productsModel");
-const brands = require("../models/brandsModel");
-const vendors = require("../models/vendorsModel");
+
 // Function to get random number
 const getRandomNumber = (start, end) => {
   try {
@@ -152,22 +151,7 @@ const vendorProductFilter = (vendorId) => ({
   model: products,
   required: true,
   attributes: [],
-  include: [
-    {
-      model: brands,
-      required: true,
-      attributes: [],
-      include: [
-        {
-          model: vendors,
-          required: true,
-          attributes: ["id"],
-          where: { id: vendorId },
-          through: { attributes: [] },
-        },
-      ],
-    },
-  ],
+  where: { vendorId },
 });
 
 module.exports = {
