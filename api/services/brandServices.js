@@ -40,11 +40,17 @@ const getBrandsUser = async (query) => {
       });
     }
 
-    const result = await brands.findAll({
-      where: {
-        ...whereClause,
-        [Op.and]: [
-          sequelize.literal(`
+    /** CATEGORY FILTER LOGIC */
+    const superCatMap = {
+      male: 1,
+      female: 2,
+      accessory: 3,
+    };
+
+    const superCatId = superCatMap[query?.gender];
+
+    const andConditions = [
+      sequelize.literal(`
         EXISTS (
           SELECT 1
           FROM products p
@@ -52,7 +58,26 @@ const getBrandsUser = async (query) => {
           AND p.status = true
         )
       `),
-        ],
+    ];
+
+    if (superCatId) {
+      andConditions.push(
+        sequelize.literal(`
+          EXISTS (
+            SELECT 1
+            FROM products p
+            WHERE p."brandId" = brands.id
+            AND p."superCatId" = ${superCatId}
+            AND p.status = true
+          )
+        `)
+      );
+    }
+
+    const result = await brands.findAll({
+      where: {
+        ...whereClause,
+        [Op.and]: andConditions,
       },
       include: includeClause,
     });
