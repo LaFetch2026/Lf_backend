@@ -25,7 +25,11 @@ const warehouse = require("../models/warehouseModel");
 const brands = require("../models/brandsModel");
 const vendors = require("../models/vendorsModel");
 const productVariants = require("../models/productVariantModel");
-const { generateOrderID, sendSESEmail } = require("../utils/commonFunc");
+const {
+  generateOrderID,
+  sendSESEmail,
+  vendorProductFilter,
+} = require("../utils/commonFunc");
 const { returnReason } = require("../utils/dataUtils");
 const CryptoJS = require("crypto-js");
 const Razorpay = require("razorpay");
@@ -1216,7 +1220,7 @@ const requestCancelUser = async (body) => {
   }
 };
 
-const orderHistoryAdminUser = async (query) => {
+const orderHistoryAdminUser = async (query, vendorId) => {
   try {
     let result;
     if (query?.order === "returned") {
@@ -1241,11 +1245,9 @@ const orderHistoryAdminUser = async (query) => {
             model: order_items,
             required: true,
             attributes: ["id", "productId", "variantId", "quantity", "total"],
-            include: [
-              {
-                model: products,
-              },
-            ],
+            include: vendorId
+              ? [vendorProductFilter(vendorId)]
+              : [{ model: products }],
           },
         ],
         order: [["requestedAt", "DESC"]],
@@ -1267,9 +1269,7 @@ const orderHistoryAdminUser = async (query) => {
                   },
                 ],
               },
-              {
-                model: products,
-              },
+              vendorId ? vendorProductFilter(vendorId) : { model: products },
             ],
           },
         ],
@@ -1293,9 +1293,7 @@ const orderHistoryAdminUser = async (query) => {
               },
             ],
           },
-          {
-            model: products,
-          },
+          vendorId ? vendorProductFilter(vendorId) : { model: products },
         ],
         order: [["createdAt", "DESC"]],
       });

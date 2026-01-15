@@ -96,8 +96,9 @@ const requestCancel = async (req, res) => {
 
 const orderHistoryAdmin = async (req, res) => {
   try {
+    const vendorID = req.user?.vendorID;
     const query = req.query;
-    const result = await orderHistoryAdminUser(query);
+    const result = await orderHistoryAdminUser(query, vendorID);
     res.status(result.status).json(result);
   } catch (err) {
     res.status(err?.status).json(err);

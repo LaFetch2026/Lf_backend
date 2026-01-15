@@ -10,6 +10,11 @@ const serviceAccountPath = path.join(
 );
 
 const serviceAccount = JSON.parse(fs.readFileSync(serviceAccountPath, "utf-8"));
+const { SESClient, SendEmailCommand } = require("@aws-sdk/client-ses");
+const sesClient = new SESClient({ region: process.env.AWS_REGION });
+const products = require("../models/productsModel");
+const brands = require("../models/brandsModel");
+const vendors = require("../models/vendorsModel");
 // Function to get random number
 const getRandomNumber = (start, end) => {
   try {
@@ -110,9 +115,7 @@ const generateOrderID = (type = "RETURN") => {
   return `${prefix}_LF${uniqueSuffix}${randomNum}`;
 };
 
-const { SESClient, SendEmailCommand } = require("@aws-sdk/client-ses");
 
-const sesClient = new SESClient({ region: process.env.AWS_REGION });
 
 const sendSESEmail = async ({ to, subject, htmlBody, textBody }) => {
   const params = {
@@ -145,6 +148,28 @@ const generateInvoiceNumber = (orderId) => {
   return `INV-${new Date().getFullYear()}-${orderId}`;
 };
 
+const vendorProductFilter = (vendorId) => ({
+  model: products,
+  required: true,
+  attributes: [],
+  include: [
+    {
+      model: brands,
+      required: true,
+      attributes: [],
+      include: [
+        {
+          model: vendors,
+          required: true,
+          attributes: ["id"],
+          where: { id: vendorId },
+          through: { attributes: [] },
+        },
+      ],
+    },
+  ],
+});
+
 module.exports = {
   getRandomNumber,
   generateToken,
@@ -156,4 +181,5 @@ module.exports = {
   generateOrderID,
   sendSESEmail,
   generateInvoiceNumber,
+  vendorProductFilter,
 };
