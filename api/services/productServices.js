@@ -1298,7 +1298,7 @@ const getCollectionWithProductsUser = async (query) => {
       };
     }
 
-    const productWhere = { status: "active" };
+    const productWhere = { status: true };
     if (genderParam) productWhere.superCatId = genderParam;
 
     const collections = await productCollection.findAll({
