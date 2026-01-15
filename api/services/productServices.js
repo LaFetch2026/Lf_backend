@@ -1336,6 +1336,7 @@ const getCollectionWithProductsUser = async (query) => {
                 "id",
                 "title",
                 "shortDescription",
+                "description",
                 "basePrice",
                 "mrp",
                 "imageUrls",
@@ -1344,22 +1345,17 @@ const getCollectionWithProductsUser = async (query) => {
               include: [
                 { model: brands, attributes: ["name"] },
 
-                // Load variants ONLY if needed
-                ...(limitProducts
-                  ? []
-                  : [
-                      {
-                        model: productVariants,
-                        as: "variants",
-                        attributes: ["id", "selectedOptions", "price"],
-                        include: [
-                          {
-                            model: inventories,
-                            attributes: ["availableStock", "reservedStock"],
-                          },
-                        ],
-                      },
-                    ]),
+                {
+                  model: productVariants,
+                  as: "variants",
+                  attributes: ["id", "selectedOptions", "price"],
+                  include: [
+                    {
+                      model: inventories,
+                      attributes: ["availableStock", "reservedStock"],
+                    },
+                  ],
+                },
               ],
             },
           ],
