@@ -1,3 +1,4 @@
+const financialLedger = require("./financialLedgerModel");
 const order_items = require("./orderItemsModel");
 const orders = require("./ordersModel");
 const payments = require("./paymentsModel");
@@ -15,6 +16,9 @@ const associateOrderModels = () => {
   orders.belongsTo(users, { foreignKey: "userId" });
   orders.belongsTo(user_addresses, { foreignKey: "shippingAddressId" });
   orders.hasOne(payments, { foreignKey: "orderId" });
+  order_items.hasOne(financialLedger, {
+    foreignKey: "orderItemId",
+  });
 };
 
 module.exports = associateOrderModels;

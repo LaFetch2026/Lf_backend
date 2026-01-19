@@ -615,12 +615,6 @@ const requestReturnUser = async (body) => {
       requestedAt: new Date(),
     });
 
-    await orderItem.update({
-      status: "returned",
-      reason,
-      updatedAt: new Date(),
-    });
-
     const findAddress = await user_addresses.findOne({
       where: {
         id: addressId,
@@ -705,6 +699,11 @@ const requestReturnUser = async (body) => {
           },
           { where: { id: newReturn.id } }
         );
+        await orderItem.update({
+          status: shiprocketOrderRes?.status,
+          reason,
+          updatedAt: new Date(),
+        });
 
         if (findWarehouse && orderItem?.variantId) {
           const inventoryRecord = await inventories.findOne({
@@ -842,7 +841,7 @@ const requestExchangeUser = async (body) => {
       // newOrderId will be filled once replacement order is placed
     });
     await orderItem.update({
-      status: "exchanged",
+      status: "requested",
       reason,
       updatedAt: new Date(),
     });
@@ -1293,6 +1292,18 @@ const orderHistoryAdminUser = async (query, vendorId) => {
                 model: payments,
               },
             ],
+          },
+          {
+            model: financialLedger,
+            attributes: [
+              "id",
+              "totalAmountPaid",
+              "saleGST",
+              "gstRate",
+              "gstAmount",
+              "hsnCode",
+            ],
+            required: false,
           },
           productInclude,
         ],

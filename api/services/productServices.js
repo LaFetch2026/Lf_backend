@@ -1323,9 +1323,7 @@ const getCollectionWithProductsUser = async (query) => {
         {
           model: productCollectionMap,
           as: "productMaps",
-          separate: true,
           required: false,
-
           include: [
             {
               model: products,
@@ -1563,7 +1561,17 @@ const filterProductsUser = async (query) => {
       where.basePrice = { [Op.lte]: maxPrice };
     }
 
-    let order = [["createdAt", "DESC"]];
+    let order = [["createdAt", "DESC"]]; // default: product-based order
+
+    if (collectionId) {
+      order = [
+        [
+          { model: productCollectionMap, as: "productMaps" },
+          "createdAt",
+          "DESC",
+        ],
+      ];
+    }
 
     switch (sort) {
       case "price_asc":
@@ -1664,11 +1672,11 @@ const filterProductsUser = async (query) => {
 
     if (collectionId) {
       include.push({
-        model: productCollection,
-        as: "collections",
-        where: { id: collectionId },
-        through: { attributes: [] },
+        model: productCollectionMap,
+        as: "productMaps",
+        where: { collectionId },
         required: true,
+        attributes: [],
       });
     }
 

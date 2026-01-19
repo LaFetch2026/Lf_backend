@@ -1,29 +1,6 @@
 const hsnCodes = require("../models/hsnCodesModel");
 
 /**
- * Gets GST rate from HSN code ID
- */
-const getGSTRateByHSNId = async (hsnCodeId, variantPrice) => {
-  if (!hsnCodeId) throw new Error("HSN code ID is required");
-
-  const hsnRecord = await hsnCodes.findByPk(hsnCodeId);
-  if (!hsnRecord) {
-    throw new Error(`HSN code with ID ${hsnCodeId} not found`);
-  }
-
-  const priceThreshold = parseFloat(hsnRecord.priceThreshold);
-  const gstRate =
-    variantPrice >= priceThreshold
-      ? parseFloat(hsnRecord.gstRateHigher)
-      : parseFloat(hsnRecord.gstRateLower);
-
-  return {
-    hsnCode: hsnRecord.hsnCode,
-    gstRate,
-  };
-};
-
-/**
  * Gets default HSN code (9999) for legacy products
  */
 const getDefaultHSNCode = async () => {
@@ -149,7 +126,6 @@ const calculateGST = async ({ variantPrice, hsnCode, product }) => {
 module.exports = {
   determineGSTRule,
   calculateGST,
-  getGSTRateByHSNId,
   getDefaultHSNCode,
   calculateGSTAmount,
   calculatePriceWithGST,
