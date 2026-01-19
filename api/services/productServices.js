@@ -1663,6 +1663,7 @@ const filterProductsUser = async (query) => {
       {
         model: productVariants,
         as: "variants",
+        separate: true,
         required: variantConditions.length > 0,
         where: variantConditions.length
           ? { [Op.and]: variantConditions }
@@ -1686,7 +1687,8 @@ const filterProductsUser = async (query) => {
       order,
       limit: pageSize,
       offset,
-      distinct: true, // IMPORTANT when using include
+      distinct: true,
+      subQuery: false,
     });
 
     return successResponse(
