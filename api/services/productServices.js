@@ -1566,7 +1566,7 @@ const filterProductsUser = async (query) => {
     if (collectionId) {
       order = [
         [
-          { model: productCollectionMap, as: "productMaps" },
+          { model: productCollectionMap, as: "collectionMaps" },
           "createdAt",
           "DESC",
         ],
@@ -1673,10 +1673,10 @@ const filterProductsUser = async (query) => {
     if (collectionId) {
       include.push({
         model: productCollectionMap,
-        as: "productMaps",
+        as: "collectionMaps",
         where: { collectionId },
         required: true,
-        attributes: [],
+        attributes: ["createdAt"],
       });
     }
 
