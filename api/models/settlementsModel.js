@@ -13,7 +13,7 @@ const settlements = sequelize.define("settlements", {
   vendorId: { type: DataTypes.INTEGER, allowNull: false },
 
   totalAmountPaid: { type: DataTypes.DECIMAL(10, 2), defaultValue: 0 },
-  itemPrice: { type: DataTypes.DECIMAL(5, 2), defaultValue: 0 },
+  itemPrice: { type: DataTypes.DECIMAL(10, 2), defaultValue: 0 },
 });
 
 settlements.belongsTo(order_items, { foreignKey: "orderItemId" });

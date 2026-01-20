@@ -14,7 +14,7 @@ const financialLedger = sequelize.define("financial_ledger", {
 
   // ========== EXISTING FIELDS (keep intact) ==========
   totalAmountPaid: { type: DataTypes.DECIMAL(10, 2), defaultValue: 0 },
-  itemPrice: { type: DataTypes.DECIMAL(5, 2), defaultValue: 0 },
+  itemPrice: { type: DataTypes.DECIMAL(10, 2), defaultValue: 0 },
   deliveryFee: { type: DataTypes.DECIMAL(10, 2), defaultValue: 0 },
   convenienceFee: { type: DataTypes.DECIMAL(10, 2), defaultValue: 0 },
   taxes: { type: DataTypes.DECIMAL(10, 2), defaultValue: 0 },
