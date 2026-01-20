@@ -1298,13 +1298,9 @@ const getCollectionWithProductsUser = async (query) => {
       };
     }
 
-    const productWhere = { status: true };
-    if (genderParam) productWhere.superCatId = genderParam;
-
     const collections = await productCollection.findAll({
       where: collectionWhere,
       attributes: ["id", "name", "desc", "vendorId", "displayFor"],
-
       include: [
         {
           model: collectionBanner,
@@ -1320,61 +1316,64 @@ const getCollectionWithProductsUser = async (query) => {
             "mobileImageUrl",
           ],
         },
-        {
-          model: productCollectionMap,
-          as: "productMaps",
-          required: false,
-          order: [["createdAt", "DESC"]],
-
-          include: [
-            {
-              model: products,
-              as: "product",
-              required: true,
-              where: {
-                status: true,
-                ...(genderParam && { superCatId: genderParam }),
-              },
-              limit: limitProducts ? 25 : undefined,
-              subQuery: false, // IMPORTANT
-              attributes: [
-                "id",
-                "title",
-                "shortDescription",
-                "description",
-                "basePrice",
-                "mrp",
-                "imageUrls",
-                "createdAt",
-              ],
-              include: [
-                { model: brands, attributes: ["name"] },
-                {
-                  model: productVariants,
-                  as: "variants",
-                  separate: true,
-                  attributes: ["id", "selectedOptions", "price"],
-                  include: [
-                    {
-                      model: inventories,
-                      attributes: ["availableStock", "reservedStock"],
-                    },
-                  ],
-                },
-              ],
-            },
-          ],
-        },
       ],
-
-      order: [[{ model: collectionBanner, as: "banners" }, "position", "ASC"]],
     });
 
-    const result = collections.map((collection) => ({
-      ...collection.toJSON(),
-      products:
-        collection.productMaps?.map((pm) => pm.product).filter(Boolean) || [],
-    }));
+    const result = [];
+
+    for (const collection of collections) {
+      const productMaps = await productCollectionMap.findAll({
+        where: { collectionId: collection.id },
+        include: [
+          {
+            model: products,
+            as: "product",
+            required: true,
+            where: {
+              status: true,
+              ...(genderParam && { superCatId: genderParam }),
+            },
+            attributes: [
+              "id",
+              "title",
+              "shortDescription",
+              "description",
+              "basePrice",
+              "mrp",
+              "imageUrls",
+              "createdAt",
+              "brandId",
+            ],
+            include: [
+              {
+                model: brands,
+                as: "brand",
+                attributes: ["id", "name"],
+              },
+              {
+                model: productVariants,
+                as: "variants",
+                attributes: ["id", "selectedOptions", "price"],
+
+                include: [
+                  {
+                    model: inventories,
+                    attributes: ["availableStock", "reservedStock"],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+        order: [["createdAt", "DESC"]],
+        limit: limitProducts ? 25 : undefined,
+      });
+
+      result.push({
+        ...collection.toJSON(),
+        products: productMaps.map((pm) => pm.product),
+      });
+    }
 
     return successResponse(statusCode.SUCCESS.OK, "Success!", result);
   } catch (err) {
