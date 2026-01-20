@@ -100,7 +100,7 @@ const getProductsUser = async (query) => {
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -138,13 +138,13 @@ const getProductByIdUser = async (params) => {
     } else {
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
-        responseMessages.PRODUCT_NOT_EXIST
+        responseMessages.PRODUCT_NOT_EXIST,
       );
     }
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -206,7 +206,7 @@ const updateProductUser = async (params, body, reqFiles) => {
             image.buffer,
             image.originalname,
             image.mimetype,
-            "product-assets"
+            "product-assets",
           );
           urls.push(url);
         }
@@ -280,13 +280,13 @@ const updateProductUser = async (params, body, reqFiles) => {
     } else {
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
-        responseMessages.PRODUCT_NOT_EXIST
+        responseMessages.PRODUCT_NOT_EXIST,
       );
     }
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -299,7 +299,7 @@ const updateProductStatusUser = async (body) => {
     if (!Array.isArray(productIds) || productIds.length === 0) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.BAD_REQUEST,
-        "Products array is required!"
+        "Products array is required!",
       );
     }
 
@@ -310,17 +310,17 @@ const updateProductStatusUser = async (body) => {
       },
       {
         where: { id: productIds },
-      }
+      },
     );
 
     return successResponse(
       statusCode.SUCCESS.OK,
-      "Products updated successfully!"
+      "Products updated successfully!",
     );
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -333,7 +333,7 @@ const onboardProductUser = async (body, reqFiles) => {
       if (!hsnExists) {
         return rejectResponse(
           statusCode.CLIENT_ERROR.BAD_REQUEST,
-          "Invalid HSN code ID. Please select a valid HSN code."
+          "Invalid HSN code ID. Please select a valid HSN code.",
         );
       }
     }
@@ -392,7 +392,7 @@ const onboardProductUser = async (body, reqFiles) => {
           image.buffer,
           image.originalname,
           image.mimetype,
-          "product-assets"
+          "product-assets",
         );
         urls.push(url);
       }
@@ -438,7 +438,7 @@ const onboardProductUser = async (body, reqFiles) => {
             file.buffer,
             file.originalname,
             file.mimetype,
-            "variant-assets"
+            "variant-assets",
           );
 
           if (!variantImagesMap[index]) variantImagesMap[index] = [];
@@ -486,12 +486,12 @@ const onboardProductUser = async (body, reqFiles) => {
 
     return successResponse(
       statusCode.SUCCESS.CREATED,
-      "Product added successfully!"
+      "Product added successfully!",
     );
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -511,7 +511,7 @@ const updateProductVariantUser = async (params, body, reqFile) => {
           reqFile.buffer,
           reqFile.originalname,
           reqFile.mimetype,
-          "variant-assets"
+          "variant-assets",
         );
       }
 
@@ -542,19 +542,19 @@ const updateProductVariantUser = async (params, body, reqFile) => {
 
         return successResponse(
           statusCode.SUCCESS.OK,
-          "Product variant updated successfully!"
+          "Product variant updated successfully!",
         );
       }
     } else {
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
-        "Product variant doesn't exist!"
+        "Product variant doesn't exist!",
       );
     }
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -579,18 +579,18 @@ const deleteProductVariantUser = async (params) => {
 
       return successResponse(
         statusCode.SUCCESS.OK,
-        "Product variant and inventory deleted successfully!"
+        "Product variant and inventory deleted successfully!",
       );
     } else {
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
-        responseMessages.PRODUCT_NOT_EXIST
+        responseMessages.PRODUCT_NOT_EXIST,
       );
     }
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -600,7 +600,7 @@ const deleteProductUser = async (productIds) => {
     if (!Array.isArray(productIds) || productIds.length === 0) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.BAD_REQUEST,
-        "Product IDs array is required"
+        "Product IDs array is required",
       );
     }
 
@@ -641,7 +641,7 @@ const deleteProductUser = async (productIds) => {
 
       return successResponse(
         statusCode.SUCCESS.OK,
-        `${deletedProducts} product(s) deleted successfully!`
+        `${deletedProducts} product(s) deleted successfully!`,
       );
     } catch (err) {
       await t.rollback();
@@ -650,7 +650,7 @@ const deleteProductUser = async (productIds) => {
   } catch (error) {
     return rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER,
-      error.message
+      error.message,
     );
   }
 };
@@ -681,7 +681,7 @@ const getBannersUser = async (query) => {
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -710,7 +710,7 @@ const getBannerByIdUser = async (params) => {
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -721,7 +721,7 @@ const addBannerUser = async (payload, reqFiles) => {
     if (categoryId > 3 || categoryId < 1) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.CONFLICT,
-        "Category can be either men, women or accessories"
+        "Category can be either men, women or accessories",
       );
     } else {
       const data = {
@@ -737,7 +737,7 @@ const addBannerUser = async (payload, reqFiles) => {
             image.buffer,
             image.originalname,
             image.mimetype,
-            "banner-assets"
+            "banner-assets",
           );
           data.image = url;
         }
@@ -749,7 +749,7 @@ const addBannerUser = async (payload, reqFiles) => {
             mobileImage.buffer,
             mobileImage.originalname,
             mobileImage.mimetype,
-            "banner-assets/mobile"
+            "banner-assets/mobile",
           );
           data.mobileImage = mobileImageUrl;
         }
@@ -770,7 +770,7 @@ const addBannerUser = async (payload, reqFiles) => {
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -784,14 +784,14 @@ const updateBannerUser = async (params, payload, reqFiles) => {
     if (!isBannerExist) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
-        responseMessages.BANNER_NOT_EXIST
+        responseMessages.BANNER_NOT_EXIST,
       );
     }
     const { title, categoryId, brandId, productIds, redirectUrl } = payload;
     if (categoryId > 3 || categoryId < 1) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.CONFLICT,
-        "Category can be either men, women or accessories"
+        "Category can be either men, women or accessories",
       );
     }
     const data = {
@@ -808,7 +808,7 @@ const updateBannerUser = async (params, payload, reqFiles) => {
           image.buffer,
           image.originalname,
           image.mimetype,
-          "banner-assets/web"
+          "banner-assets/web",
         );
         data.image = imageUrl;
       }
@@ -820,7 +820,7 @@ const updateBannerUser = async (params, payload, reqFiles) => {
           mobileImage.buffer,
           mobileImage.originalname,
           mobileImage.mimetype,
-          "banner-assets/mobile"
+          "banner-assets/mobile",
         );
         data.mobileImage = mobileImageUrl;
       }
@@ -847,7 +847,7 @@ const updateBannerUser = async (params, payload, reqFiles) => {
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -865,13 +865,13 @@ const deleteBannerUser = async (params) => {
     } else {
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
-        responseMessages.BANNER_NOT_EXIST
+        responseMessages.BANNER_NOT_EXIST,
       );
     }
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -892,26 +892,26 @@ const syncProductsUser = async (query) => {
         const result = await syncShopifyProducts(
           SHOPIFY_API_URL,
           ACCESS_TOKEN,
-          vendorId
+          vendorId,
         );
 
         return successResponse(result?.status, result?.message);
       } else {
         return rejectResponse(
           statusCode.CLIENT_ERROR.NOT_FOUND,
-          "No shopify account linked with the vendor"
+          "No shopify account linked with the vendor",
         );
       }
     } else {
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
-        "Please provide vendor ID"
+        "Please provide vendor ID",
       );
     }
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -966,7 +966,7 @@ const getSizeChartsUser = async (vendorID) => {
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -986,7 +986,7 @@ const fetchSizeChartUser = async (query) => {
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -1001,7 +1001,7 @@ const addSizeChartUser = async (payload, reqFiles) => {
     if (isSizeChartExist) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.CONFLICT,
-        "Size chart already exist with same title"
+        "Size chart already exist with same title",
       );
     } else {
       const data = {
@@ -1020,7 +1020,7 @@ const addSizeChartUser = async (payload, reqFiles) => {
             image.buffer,
             image.originalname,
             image.mimetype,
-            "size-chart-assets"
+            "size-chart-assets",
           );
           data.sizeGuideImage = url;
         }
@@ -1033,7 +1033,7 @@ const addSizeChartUser = async (payload, reqFiles) => {
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -1048,7 +1048,7 @@ const updateSizeChartUser = async (params, payload, reqFiles) => {
     if (!isSizeChartExist) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
-        "Size chart doesn't exist"
+        "Size chart doesn't exist",
       );
     } else {
       if (payload?.title && payload?.title !== isSizeChartExist.title) {
@@ -1058,7 +1058,7 @@ const updateSizeChartUser = async (params, payload, reqFiles) => {
         if (isTitleTaken) {
           return rejectResponse(
             statusCode.CLIENT_ERROR.CONFLICT,
-            "Title already in use"
+            "Title already in use",
           );
         }
       }
@@ -1078,7 +1078,7 @@ const updateSizeChartUser = async (params, payload, reqFiles) => {
             image.buffer,
             image.originalname,
             image.mimetype,
-            "size-chart-assets"
+            "size-chart-assets",
           );
           data.sizeGuideImage = url;
         }
@@ -1091,7 +1091,7 @@ const updateSizeChartUser = async (params, payload, reqFiles) => {
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -1109,13 +1109,13 @@ const deleteSizeChartUser = async (params) => {
     } else {
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
-        "Size chart doesn't exist"
+        "Size chart doesn't exist",
       );
     }
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -1131,7 +1131,7 @@ const getSizeChartByIdUser = async (params) => {
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -1162,7 +1162,7 @@ const getProductCollectionsUser = async (query) => {
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -1179,7 +1179,7 @@ const addProductCollectionUser = async (payload, vendorID) => {
       await transaction.rollback();
       return rejectResponse(
         statusCode.CLIENT_ERROR.CONFLICT,
-        "Product collection already exist with same name"
+        "Product collection already exist with same name",
       );
     }
 
@@ -1190,7 +1190,7 @@ const addProductCollectionUser = async (payload, vendorID) => {
         vendorId: vendorID,
         displayFor: payload.displayFor,
       },
-      { transaction }
+      { transaction },
     );
 
     await transaction.commit();
@@ -1198,13 +1198,13 @@ const addProductCollectionUser = async (payload, vendorID) => {
     return successResponse(
       statusCode.SUCCESS.CREATED,
       "Product collection created successfully",
-      collection
+      collection,
     );
   } catch (err) {
     await transaction.rollback();
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err.message
+      err.message,
     );
   }
 };
@@ -1219,7 +1219,7 @@ const updateProductCollectionUser = async (params, payload) => {
     if (!isCollectionExist) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
-        "Product collection doesn't exist"
+        "Product collection doesn't exist",
       );
     } else {
       if (payload?.name && payload?.name !== isCollectionExist.title) {
@@ -1232,7 +1232,7 @@ const updateProductCollectionUser = async (params, payload) => {
         if (isNameTaken) {
           return rejectResponse(
             statusCode.CLIENT_ERROR.CONFLICT,
-            "Collection name already in use!"
+            "Collection name already in use!",
           );
         }
       }
@@ -1252,7 +1252,7 @@ const updateProductCollectionUser = async (params, payload) => {
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -1269,18 +1269,18 @@ const deleteProductCollectionUser = async (params) => {
       if (result)
         return successResponse(
           statusCode.SUCCESS.OK,
-          "Collection deleted successfully!"
+          "Collection deleted successfully!",
         );
     } else {
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
-        "Product collection doesn't exist!"
+        "Product collection doesn't exist!",
       );
     }
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -1323,7 +1323,10 @@ const getCollectionWithProductsUser = async (query) => {
         {
           model: productCollectionMap,
           as: "productMaps",
+          separate: true,
           required: false,
+          limit: limitProducts ? 25 : undefined,
+          order: [["createdAt", "DESC"]],
           include: [
             {
               model: products,
@@ -1342,10 +1345,10 @@ const getCollectionWithProductsUser = async (query) => {
               ],
               include: [
                 { model: brands, attributes: ["name"] },
-
                 {
                   model: productVariants,
                   as: "variants",
+                  separate: true,
                   attributes: ["id", "selectedOptions", "price"],
                   include: [
                     {
@@ -1357,9 +1360,6 @@ const getCollectionWithProductsUser = async (query) => {
               ],
             },
           ],
-
-          order: [["createdAt", "DESC"]],
-          ...(limitProducts && { limit: 25 }),
         },
       ],
 
@@ -1376,7 +1376,7 @@ const getCollectionWithProductsUser = async (query) => {
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err.message
+      err.message,
     );
   }
 };
@@ -1389,7 +1389,7 @@ const productSuggestionUser = async (query) => {
       return rejectResponse(
         res,
         statusCode.CLIENT_ERROR.BAD_REQUEST,
-        "Search term is required!"
+        "Search term is required!",
       );
     }
 
@@ -1405,9 +1405,9 @@ const productSuggestionUser = async (query) => {
           { title: { [Op.iLike]: `%${search}%` } },
           sequelize.where(
             sequelize.literal(
-              `EXISTS (SELECT 1 FROM unnest("products"."tags") AS tag WHERE tag ILIKE '%${search}%')`
+              `EXISTS (SELECT 1 FROM unnest("products"."tags") AS tag WHERE tag ILIKE '%${search}%')`,
             ),
-            true
+            true,
           ),
         ],
       },
@@ -1439,12 +1439,12 @@ const productSuggestionUser = async (query) => {
     return successResponse(
       statusCode.SUCCESS.OK,
       "Suggestions fetched successfully!",
-      suggestions
+      suggestions,
     );
   } catch (error) {
     return rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      "Something went wrong!"
+      "Something went wrong!",
     );
   }
 };
@@ -1462,12 +1462,12 @@ const getBrandProductsUser = async (payload) => {
     return successResponse(
       statusCode.SUCCESS.OK,
       "Data fetched successfully!",
-      productsList
+      productsList,
     );
   } catch (error) {
     return rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      "Something went wrong!"
+      "Something went wrong!",
     );
   }
 };
@@ -1489,12 +1489,12 @@ const viewProductVariantsUser = async (payload) => {
     return successResponse(
       statusCode.SUCCESS.OK,
       "Product variants fetched successfully!",
-      result
+      result,
     );
   } catch (error) {
     return rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      "Something went wrong!"
+      "Something went wrong!",
     );
   }
 };
@@ -1618,15 +1618,15 @@ const filterProductsUser = async (query) => {
                 "lower",
                 Sequelize.cast(
                   Sequelize.col("variants.selectedOptions"),
-                  "text"
-                )
+                  "text",
+                ),
               ),
               normalizeRegex,
               "",
-              "g"
+              "g",
             ),
-            { [Op.like]: `%${c}%` }
-          )
+            { [Op.like]: `%${c}%` },
+          ),
         ),
       });
     }
@@ -1641,15 +1641,15 @@ const filterProductsUser = async (query) => {
                 "lower",
                 Sequelize.cast(
                   Sequelize.col("variants.selectedOptions"),
-                  "text"
-                )
+                  "text",
+                ),
               ),
               normalizeRegex,
               "",
-              "g"
+              "g",
             ),
-            { [Op.like]: `%${s}%` }
-          )
+            { [Op.like]: `%${s}%` },
+          ),
         ),
       });
     }
@@ -1702,12 +1702,12 @@ const filterProductsUser = async (query) => {
           currentPage: pageNumber,
           pageSize,
         },
-      }
+      },
     );
   } catch (error) {
     return rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      "Something went wrong!"
+      "Something went wrong!",
     );
   }
 };
@@ -1805,7 +1805,7 @@ const filterMetadataUser = async (query) => {
   } catch (err) {
     return rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err.message
+      err.message,
     );
   }
 };
