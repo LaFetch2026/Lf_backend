@@ -1323,20 +1323,20 @@ const getCollectionWithProductsUser = async (query) => {
         {
           model: productCollectionMap,
           as: "productMaps",
-          separate: true,
           required: false,
           order: [["createdAt", "DESC"]],
-          limit: limitProducts ? 25 : undefined,
 
           include: [
             {
               model: products,
               as: "product",
-              required: true, // IMPORTANT
+              required: true,
               where: {
                 status: true,
                 ...(genderParam && { superCatId: genderParam }),
               },
+              limit: limitProducts ? 25 : undefined,
+              subQuery: false, // IMPORTANT
               attributes: [
                 "id",
                 "title",
