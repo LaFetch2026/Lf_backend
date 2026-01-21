@@ -1,14 +1,6 @@
 const banks = require("../models/bankModel");
-const brands = require("../models/brandsModel");
-const inventories = require("../models/inventoriesModel");
-const order_items = require("../models/orderItemsModel");
-const orders = require("../models/ordersModel");
-const products = require("../models/productsModel");
-const productVariants = require("../models/productVariantModel");
-const user_addresses = require("../models/userAddressesModel");
 const users = require("../models/userModel");
 const vendors = require("../models/vendorsModel");
-const warehouse = require("../models/warehouseModel");
 const {
   generatePassword,
   encryptText,
@@ -279,138 +271,7 @@ const vendorDocumentStatusUser = async (params, query) => {
   }
 };
 
-const vendorOrderAcceptUser = async (params, query) => {
-  try {
-    const { vendorId } = params;
-    const { orderItemId, decision } = query;
 
-    if (decision !== "accept") {
-      return rejectResponse(
-        statusCode.CLIENT_ERROR.BAD_REQUEST,
-        "Only accept action allowed here",
-      );
-    }
-
-    const vendor = await vendors.findByPk(vendorId);
-    if (!vendor) {
-      return rejectResponse(
-        statusCode.CLIENT_ERROR.NOT_FOUND,
-        "Vendor not found",
-      );
-    }
-
-    const item = await order_items.findByPk(orderItemId, {
-      include: [
-        {
-          model: products,
-          include: [{ model: brands }],
-        },
-        {
-          model: orders,
-          include: [{ model: user_addresses, include: [users] }],
-        },
-        {
-          model: productVariants,
-          include: [
-            {
-              model: inventories,
-              include: [warehouse],
-            },
-          ],
-        },
-      ],
-    });
-
-    if (!item) {
-      return rejectResponse(
-        statusCode.CLIENT_ERROR.NOT_FOUND,
-        "Order item not found",
-      );
-    }
-
-    if (item.vendorStatus !== "pending") {
-      return rejectResponse(
-        statusCode.CLIENT_ERROR.BAD_REQUEST,
-        "Shipment already created",
-      );
-    }
-
-    // Build Shiprocket payload
-    const shiprocketPayload = {
-      order_id: `ORDER-${item.orderId}-${item.variantId}`,
-      order_date: new Date().toISOString().slice(0, 19).replace("T", " "),
-      pickup_location: item.productVariant.inventory.warehouse.name,
-      comment: "LaFetch Order",
-
-      billing_customer_name: item.order.user_address.contactName,
-      billing_address: item.order.user_address.line1,
-      billing_address_2: item.order.user_address.line2,
-      billing_city: item.order.user_address.city,
-      billing_pincode: item.order.user_address.postalCode,
-      billing_state: item.order.user_address.state,
-      billing_country: item.order.user_address.country,
-      billing_email: item.order.user_address.user.email,
-      billing_phone: item.order.user_address.contactPhone,
-
-      order_items: [
-        {
-          name: item.product.title,
-          sku: item.product.sku,
-          units: item.quantity,
-          selling_price: item.unitPrice,
-          tax: item.tax || 0,
-          hsn: item.hsnCode || "",
-        },
-      ],
-
-      payment_method: item.order.paymentMethod === "cod" ? "COD" : "Prepaid",
-
-      sub_total: item.order.total,
-      weight: item.product.weight || 0.5,
-      length: item.product.length || 10,
-      breadth: item.product.breadth || 10,
-      height: item.product.height || 5,
-    };
-
-    // Create shipment
-    const loginRes = await authenticateShiprocket();
-    if (!loginRes) {
-      return rejectResponse(
-        statusCode.SERVER_ERROR.BAD_GATEWAY,
-        "Shiprocket authentication failed",
-      );
-    }
-
-    const shiprocketRes = await placeShiprocket(
-      shiprocketPayload,
-      loginRes.token,
-    );
-
-    if (!shiprocketRes?.shipment_id) {
-      throw new Error("Shiprocket order creation failed");
-    }
-
-    // Save shipment IDs
-    await order_items.update(
-      {
-        vendorStatus: "accepted",
-        shiprocketOrderId: shiprocketRes.order_id,
-        shiprocketShipmentId: shiprocketRes.shipment_id,
-      },
-      { where: { id: orderItemId } },
-    );
-
-    return successResponse(
-      statusCode.SUCCESS.OK,
-      "Shipment created successfully",
-    );
-  } catch (err) {
-    throw rejectResponse(
-      statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err.message,
-    );
-  }
-};
 
 module.exports = {
   onboardVendorUser,
@@ -419,5 +280,4 @@ module.exports = {
   vendorStatusUser,
   vendorDocumentsUser,
   vendorDocumentStatusUser,
-  vendorOrderAcceptUser,
 };

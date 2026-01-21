@@ -12,6 +12,7 @@ const {
   getSettlementsUser,
   checkServiceAvailabilityUser,
   initiatePaymentUser,
+  orderAcceptUser,
 } = require("../services/orderMngServices");
 
 const initiatePayment = async (req, res) => {
@@ -143,6 +144,16 @@ const getSettlements = async (req, res) => {
   }
 };
 
+const orderAccept = async (req, res) => {
+  try {
+    const params = req.params;
+    const result = await orderAcceptUser(params, req.query);
+    res.status(result.status).json(result);
+  } catch (err) {
+    res.status(err?.status).json(err);
+  }
+};
+
 module.exports = {
   initiatePayment,
   placeOrder,
@@ -157,4 +168,5 @@ module.exports = {
   getFinancialLedgers,
   getSettlements,
   checkServiceAvailability,
+  orderAccept
 };

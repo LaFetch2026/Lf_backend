@@ -5,7 +5,6 @@ const {
   vendorStatusUser,
   vendorDocumentsUser,
   vendorDocumentStatusUser,
-  vendorOrderAcceptUser,
 } = require("../services/vendorServices");
 
 const onboardVendor = async (req, res) => {
@@ -72,15 +71,7 @@ const vendorDocumentStatus = async (req, res) => {
   }
 };
 
-const vendorOrderAccept = async (req, res) => {
-  try {
-    const params = req.params;
-    const result = await vendorOrderAcceptUser(params);
-    res.status(result.status).json(result);
-  } catch (err) {
-    res.status(err?.status).json(err);
-  }
-};
+
 
 module.exports = {
   onboardVendor,
@@ -89,5 +80,4 @@ module.exports = {
   vendorStatus,
   vendorDocuments,
   vendorDocumentStatus,
-  vendorOrderAccept,
 };

@@ -9,7 +9,6 @@ const {
   vendorStatus,
   vendorDocuments,
   vendorDocumentStatus,
-  vendorOrderAccept,
 } = require("../controllers/vendorController");
 
 router.post("/onboard-vendor", isAuthorized, onboardVendor);
@@ -30,11 +29,6 @@ router.patch(
   "/vendor-document-status/:vendorId",
   isAuthorized,
   vendorDocumentStatus,
-);
-router.patch(
-  "/vendor/orders/:orderId/accept",
-  isAuthorized,
-  vendorOrderAccept,
 );
 
 module.exports = router;

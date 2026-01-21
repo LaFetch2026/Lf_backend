@@ -15,6 +15,7 @@ const {
   getSettlements,
   checkServiceAvailability,
   initiatePayment,
+  orderAccept,
 } = require("../controllers/orderMngController");
 
 router.post("/initiate-payment", isAuthorized, initiatePayment);
@@ -40,5 +41,7 @@ router.post("/check-serviceability", checkServiceAvailability);
 // accounting & settlement
 router.get("/get-financial-ledgers", isAuthorized, getFinancialLedgers);
 router.get("/get-settlements", isAuthorized, getSettlements);
+
+router.patch("/orders/:orderItemId/accept", isAuthorized, orderAccept);
 
 module.exports = router;
