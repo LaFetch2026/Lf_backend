@@ -1577,10 +1577,11 @@ const orderAcceptUser = async (params, query) => {
     const shiprocketPayload = {
       order_id: `ORDER-${item.orderId}-${item.variantId}`,
       order_date: new Date().toISOString().slice(0, 19).replace("T", " "),
-      pickup_location: item.productVariant.inventory.warehouse.name,
+      pickup_location: item.product_variant.inventory.warehouse.name,
       comment: "LaFetch Order",
 
       billing_customer_name: item.order.user_address.contactName,
+      billing_last_name: "",
       billing_address: item.order.user_address.line1,
       billing_address_2: item.order.user_address.line2,
       billing_city: item.order.user_address.city,
@@ -1589,11 +1590,11 @@ const orderAcceptUser = async (params, query) => {
       billing_country: item.order.user_address.country,
       billing_email: item.order.user_address.user.email,
       billing_phone: item.order.user_address.contactPhone,
-
+      shipping_is_billing: true,
       order_items: [
         {
           name: item.product.title,
-          sku: item.product.sku,
+          sku: item.product.sku || "laFetch",
           units: item.quantity,
           selling_price: item.unitPrice,
           tax: item.tax || 0,
@@ -1645,11 +1646,10 @@ const orderAcceptUser = async (params, query) => {
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err.message,
+      err.message || err.response.data,
     );
   }
 };
-
 
 module.exports = {
   placeOrderUser,

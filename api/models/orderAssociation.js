@@ -3,6 +3,7 @@ const order_items = require("./orderItemsModel");
 const orders = require("./ordersModel");
 const payments = require("./paymentsModel");
 const products = require("./productsModel");
+const productVariants = require("./productVariantModel");
 const user_addresses = require("./userAddressesModel");
 const users = require("./userModel");
 const warehouse = require("./warehouseModel");
@@ -18,6 +19,9 @@ const associateOrderModels = () => {
   orders.hasOne(payments, { foreignKey: "orderId" });
   order_items.hasOne(financialLedger, {
     foreignKey: "orderItemId",
+  });
+  order_items.belongsTo(productVariants, {
+    foreignKey: "variantId",
   });
 };
 
