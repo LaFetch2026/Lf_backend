@@ -1314,6 +1314,7 @@ const getCollectionWithProductsUser = async (query) => {
             "redirectUrl",
             "displayFor",
             "mobileImageUrl",
+            "tile",
           ],
         },
       ],

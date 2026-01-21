@@ -8,6 +8,7 @@ const {
   updateCollectionBanner,
   deleteCollectionBanner,
   collectionBannerStatus,
+  updateCollectionBannerTile,
 } = require("../controllers/collectionBannerController");
 
 router.get("/collection-banners", getCollectionBanners);
@@ -19,7 +20,7 @@ router.post(
     { name: "image", maxCount: 1 },
     { name: "mobileImage", maxCount: 1 },
   ]),
-  addCollectionBanner
+  addCollectionBanner,
 );
 
 router.put(
@@ -29,19 +30,25 @@ router.put(
     { name: "image", maxCount: 1 },
     { name: "mobileImage", maxCount: 1 },
   ]),
-  updateCollectionBanner
+  updateCollectionBanner,
 );
 
 router.delete(
   "/collection-banner/:bannerId",
   isAuthorized,
-  deleteCollectionBanner
+  deleteCollectionBanner,
 );
 
 router.patch(
   "/collection-banner-status/:bannerId",
   isAuthorized,
-  collectionBannerStatus
+  collectionBannerStatus,
+);
+
+router.patch(
+  "/collection-banner/tile",
+  isAuthorized,
+  updateCollectionBannerTile,
 );
 
 module.exports = router;
