@@ -8,6 +8,7 @@ const {
   updateCollectionBanner,
   deleteCollectionBanner,
   collectionBannerStatus,
+  updateCollectionBannerTile,
 } = require("../controllers/collectionBannerController");
 
 router.get("/collection-banners", getCollectionBanners);
@@ -43,5 +44,7 @@ router.patch(
   isAuthorized,
   collectionBannerStatus
 );
+
+router.patch("/collection-banner/tile", updateCollectionBannerTile);
 
 module.exports = router;

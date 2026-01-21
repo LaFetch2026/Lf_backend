@@ -257,10 +257,50 @@ const collectionBannerStatusUser = async (payload) => {
   }
 };
 
+const updateCollectionBannerTileUser = async (payload) => {
+  const transaction = await sequelize.transaction();
+  try {
+    const { bannerIds, tile } = payload;
+
+    if (!Array.isArray(bannerIds) || bannerIds.length === 0) {
+      throw rejectResponse(
+        statusCode.CLIENT_ERROR.BAD_REQUEST,
+        "bannerIds must be a non-empty array"
+      );
+    }
+
+    if (tile === undefined) {
+      throw rejectResponse(
+        statusCode.CLIENT_ERROR.BAD_REQUEST,
+        "tile is required"
+      );
+    }
+
+    await collectionBanner.update(
+      { tile },
+      { where: { id: bannerIds }, transaction }
+    );
+
+    await transaction.commit();
+
+    return successResponse(
+      statusCode.SUCCESS.OK,
+      "Tile updated successfully"
+    );
+  } catch (err) {
+    await transaction.rollback();
+    throw rejectResponse(
+      err.statusCode || statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
+      err.message
+    );
+  }
+};
+
 module.exports = {
   getCollectionBannersUser,
   addCollectionBannerUser,
   updateCollectionBannerUser,
   deleteCollectionBannerUser,
   collectionBannerStatusUser,
+  updateCollectionBannerTileUser,
 };

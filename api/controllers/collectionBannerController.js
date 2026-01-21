@@ -4,6 +4,7 @@ const {
   updateCollectionBannerUser,
   deleteCollectionBannerUser,
   collectionBannerStatusUser,
+  updateCollectionBannerTileUser
 } = require("../services/collectionBannerServices");
 
 const getCollectionBanners = async (req, res) => {
@@ -59,10 +60,21 @@ const collectionBannerStatus = async (req, res) => {
   }
 };
 
+const updateCollectionBannerTile = async (req, res) => {
+  try {
+    const payload = req.body;
+    const result = await updateCollectionBannerTileUser(payload);
+    res.status(result.status).json(result);
+  } catch (err) {
+    res.status(err?.status).json(err);
+  }
+};
+
 module.exports = {
   getCollectionBanners,
   addCollectionBanner,
   updateCollectionBanner,
   deleteCollectionBanner,
   collectionBannerStatus,
+  updateCollectionBannerTile,
 };
