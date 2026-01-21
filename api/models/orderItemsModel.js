@@ -56,6 +56,11 @@ const order_items = sequelize.define("order_items", {
     type: DataTypes.STRING,
     defaultValue: "pending",
   },
+  vendorStatus: {
+    type: DataTypes.ENUM("pending", "accepted", "rejected"),
+    allowNull: true,
+    comment: "Vendor can accept or reject the order item",
+  },
 
   // Shiprocket fields
   shiprocketOrderId: { type: DataTypes.STRING, allowNull: true },

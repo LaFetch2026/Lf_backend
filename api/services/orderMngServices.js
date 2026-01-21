@@ -46,6 +46,9 @@ const {
 const generateInvoiceBuffer = require("../utils/templates/pdf/orderInvoice");
 const { uploadToS3 } = require("../utils/s3Uploader");
 const { calculateGST } = require("./gstService");
+const {
+  orderConfirmationTemplate,
+} = require("../utils/templates/email/orders/orderConfirmationTemplate");
 
 const razorpay = new Razorpay({
   key_id: process.env.RAZORPAY_KEY_ID,
@@ -75,7 +78,7 @@ const initiatePaymentUser = async (payload) => {
         total,
         status: "pending",
       },
-      { transaction }
+      { transaction },
     );
 
     let totalTax = 0;
@@ -113,7 +116,7 @@ const initiatePaymentUser = async (payload) => {
           gstAmount: item.gstAmount || itemTax,
           gstRuleApplied: item.gstRuleApplied || null,
         },
-        { transaction }
+        { transaction },
       );
     }
 
@@ -127,7 +130,7 @@ const initiatePaymentUser = async (payload) => {
         tax: finalTax,
         total: finalTotal,
       },
-      { where: { id: newOrder.id }, transaction }
+      { where: { id: newOrder.id }, transaction },
     );
 
     // Create Razorpay order
@@ -149,7 +152,7 @@ const initiatePaymentUser = async (payload) => {
         status: "initiated",
         providerOrderId: rzpOrder.id,
       },
-      { transaction }
+      { transaction },
     );
 
     await transaction.commit();
@@ -161,14 +164,14 @@ const initiatePaymentUser = async (payload) => {
         orderId: newOrder.id,
         paymentId: paymentRecord.id,
         providerOrderId: rzpOrder.id,
-      }
+      },
     );
   } catch (err) {
     await transaction.rollback();
     // Fix: properly wrap error in rejectResponse
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message || "Error initiating payment"
+      err?.message || "Error initiating payment",
     );
   }
 };
@@ -188,7 +191,7 @@ const placeOrderUser = async (payload) => {
     if (!existingOrder) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
-        "Order not found!"
+        "Order not found!",
       );
     }
 
@@ -196,13 +199,20 @@ const placeOrderUser = async (payload) => {
     const body = `${paymentInfo.providerOrderId}|${paymentInfo.providerPaymentId}`;
     const expectedSignature = CryptoJS.HmacSHA256(
       body,
-      process.env.RAZORPAY_KEY_SECRET
+      process.env.RAZORPAY_KEY_SECRET,
     ).toString(CryptoJS.enc.Hex);
 
     if (expectedSignature !== paymentInfo.providerSignature) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.UNAUTHORIZED,
-        "Invalid Signature!"
+        "Invalid Signature!",
+      );
+    }
+
+    if (existingOrder.status === "confirmed") {
+      return rejectResponse(
+        statusCode.CLIENT_ERROR.BAD_REQUEST,
+        "Order already confirmed",
       );
     }
 
@@ -216,7 +226,7 @@ const placeOrderUser = async (payload) => {
       {
         where: { orderId },
         transaction,
-      }
+      },
     );
 
     // Reduce inventory for all items
@@ -279,7 +289,7 @@ const placeOrderUser = async (payload) => {
 
         if (variant.inventory.availableStock < item.quantity) {
           throw new Error(
-            `Insufficient stock for variant ${item.variantId} in warehouse ${variant.inventory.warehouse.name}`
+            `Insufficient stock for variant ${item.variantId} in warehouse ${variant.inventory.warehouse.name}`,
           );
         }
 
@@ -291,7 +301,7 @@ const placeOrderUser = async (payload) => {
 
         await inventories.update(
           { availableStock: updatedStock },
-          { where: { id: variant.inventory.id }, transaction }
+          { where: { id: variant.inventory.id }, transaction },
         );
 
         return {
@@ -303,18 +313,21 @@ const placeOrderUser = async (payload) => {
           tax: parseFloat(item.tax || 0),
           warehouse: variant.inventory.warehouse,
         };
-      })
+      }),
     );
 
     // Update order status
     await orders.update(
       { status: "confirmed" },
-      { where: { id: orderId }, transaction }
+      { where: { id: orderId }, transaction },
     );
 
     await order_items.update(
-      { status: "confirmed" },
-      { where: { orderId }, transaction }
+      {
+        status: "confirmed",
+        vendorStatus: "pending",
+      },
+      { where: { orderId }, transaction },
     );
 
     // === Create Financial Ledger Entries ===
@@ -381,28 +394,17 @@ const placeOrderUser = async (payload) => {
           statutoryGSTRate: gstCalculation.statutoryGSTRate,
           hsnCode: gstCalculation.hsnCode,
         },
-        { transaction }
+        { transaction },
       );
     }
 
     await transaction.commit();
 
-    // Create Shiprocket order
-    const loginRes = await authenticateShiprocket();
-    if (!loginRes) {
-      return rejectResponse(
-        statusCode.CLIENT_ERROR.UNAUTHORIZED,
-        "Error generating ShipRocket token!"
-      );
-    }
-
-    const shiprocketToken = loginRes.token;
     const findAddress = await user_addresses.findOne({
       where: { id: existingOrder.shippingAddressId },
       include: [{ model: users, attributes: ["id", "email"] }],
     });
 
-    let shiprocketOrderRes;
     let charges = {
       convenienceFee: 0,
       convenienceGST: 0,
@@ -412,105 +414,77 @@ const placeOrderUser = async (payload) => {
       shippingGST: 0,
       gstTotal: 0, // if needed
     };
+
     for (const item of itemsWithWarehouse) {
-      const ledger = await financialLedger.findOne({
-        where: { orderItemId: item.id },
-      });
-      const { buffer, invoiceNo } = await generateInvoiceBuffer(
-        {
-          ...existingOrder.toJSON(),
-          address: findAddress,
-          seller: {
-            name: item?.productInfo?.brand?.name,
-            gstin: "",
-            address: `${item?.warehouse?.address}, ${item?.warehouse?.city}, ${item?.warehouse?.state}, ${item?.warehouse?.postalCode}, ${item?.warehouse?.country}`,
-          },
-        },
-        [item], // only this single order item
-        charges,
-        paymentInfo,
-        ledger
-      );
+      try {
+        const ledger = await financialLedger.findOne({
+          where: { orderItemId: item.id },
+        });
 
-      // Upload invoice PDF
-      const s3Url = await uploadToS3(
-        buffer,
-        `${invoiceNo}.pdf`,
-        "application/pdf",
-        "invoices"
-      );
-
-      await order_items.update(
-        { invoiceUrl: s3Url },
-        { where: { orderId: existingOrder.id, variantId: item.variantId } }
-      );
-
-      const shiprocketOrderPayload = {
-        order_id: `ORDER-${orderId}-${item.variantId}`,
-        order_date: new Date().toISOString().slice(0, 19).replace("T", " "),
-        pickup_location: item.pickup_location || "Primary",
-        comment: "LaFetch Order",
-        billing_customer_name: findAddress?.contactName,
-        billing_last_name: "",
-        billing_address: findAddress?.line1,
-        billing_address_2: findAddress?.line2,
-        billing_city: findAddress?.city,
-        billing_pincode: findAddress?.postalCode,
-        billing_state: findAddress?.state,
-        billing_country: findAddress?.country,
-        billing_email: findAddress?.user?.email,
-        billing_phone: findAddress?.contactPhone,
-        shipping_is_billing: true,
-        order_items: [
+        // invoice
+        const { buffer, invoiceNo } = await generateInvoiceBuffer(
           {
-            name: item.productInfo?.title,
-            sku: item.productInfo?.sku || "laFetch",
-            units: item.quantity,
-            selling_price: item.unitPrice,
-            tax: parseFloat(item.gstAmount || 0).toFixed(2), // Use stored GST
-            hsn: item.hsnCode || "", // Use stored HSN code
+            ...existingOrder.toJSON(),
+            address: findAddress,
+            seller: {
+              name: item?.productInfo?.brand?.name,
+              gstin: "",
+              address: `${item?.warehouse?.address}, ${item?.warehouse?.city}, ${item?.warehouse?.state}, ${item?.warehouse?.postalCode}, ${item?.warehouse?.country}`,
+            },
           },
-        ],
-        payment_method:
-          existingOrder.paymentMethod === "cod" ? "COD" : "Prepaid",
-        sub_total: existingOrder.total,
-        length: item.productInfo.length || 10,
-        breadth: item.productInfo.breadth || 10,
-        height: item.productInfo.height || 5,
-        weight: item.productInfo.weight || 0.5,
-      };
+          [item],
+          charges,
+          paymentInfo,
+          ledger,
+        );
 
-      shiprocketOrderRes = await placeShiprocket(
-        shiprocketOrderPayload,
-        shiprocketToken
-      );
+        const s3Url = await uploadToS3(
+          buffer,
+          `${invoiceNo}.pdf`,
+          "application/pdf",
+          "invoices",
+        );
+
+        await order_items.update(
+          { invoiceUrl: s3Url },
+          { where: { id: item.id } },
+        );
+
+        // email
+        await sendSESEmail({
+          to: findAddress.user.email,
+          subject: "Order Confirmed | laFetch",
+          htmlBody: orderConfirmationTemplate(
+            existingOrder.id,
+            item.productInfo.title,
+            invoiceNo,
+          ),
+          attachments: [
+            {
+              filename: `Invoice-${invoiceNo}.pdf`,
+              content: buffer,
+              contentType: "application/pdf",
+            },
+          ],
+        });
+      } catch (err) {
+        console.error(
+          `Error processing invoice/email for order item ${item.id}:`,
+          err.message,
+        );
+      }
     }
 
-    if (shiprocketOrderRes?.order_id && shiprocketOrderRes?.shipment_id) {
-      await order_items.update(
-        {
-          shiprocketOrderId: shiprocketOrderRes.order_id,
-          shiprocketShipmentId: shiprocketOrderRes.shipment_id,
-        },
-        { where: { orderId } }
-      );
-
-      return successResponse(
-        statusCode.SUCCESS.OK,
-        "Order placed successfully!",
-        itemsWithWarehouse
-      );
-    } else {
-      return rejectResponse(
-        statusCode.SERVER_ERROR.BAD_GATEWAY,
-        shiprocketOrderRes?.message
-      );
-    }
+    return successResponse(
+      statusCode.SUCCESS.OK,
+      "Order placed successfully. Waiting for vendor confirmation.",
+      itemsWithWarehouse,
+    );
   } catch (err) {
     await transaction.rollback();
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -526,7 +500,7 @@ const orderHistoryUser = async (params) => {
     if (!isUserExist) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
-        "User doesn't exist!"
+        "User doesn't exist!",
       );
     }
 
@@ -546,12 +520,12 @@ const orderHistoryUser = async (params) => {
     return successResponse(
       statusCode.SUCCESS.OK,
       "Order history fetched successfully!",
-      userOrders
+      userOrders,
     );
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -595,7 +569,7 @@ const requestReturnUser = async (body) => {
     if (!orderItem) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
-        "Order item not found or doesn't belong to user!"
+        "Order item not found or doesn't belong to user!",
       );
     }
 
@@ -603,7 +577,7 @@ const requestReturnUser = async (body) => {
     if (orderItem.status !== "delivered") {
       return rejectResponse(
         statusCode.CLIENT_ERROR.BAD_REQUEST,
-        "Only delivered orders can be returned!"
+        "Only delivered orders can be returned!",
       );
     }
 
@@ -686,7 +660,7 @@ const requestReturnUser = async (body) => {
 
       const shiprocketOrderRes = await returnShiprocketOrder(
         shiprocketOrderPayload,
-        shiprocketToken
+        shiprocketToken,
       );
 
       if (shiprocketOrderRes) {
@@ -697,7 +671,7 @@ const requestReturnUser = async (body) => {
             shiprocketChannelId: shiprocketOrderRes?.channel_order_id || null,
             status: shiprocketOrderRes?.status,
           },
-          { where: { id: newReturn.id } }
+          { where: { id: newReturn.id } },
         );
         await orderItem.update({
           status: shiprocketOrderRes?.status,
@@ -730,7 +704,7 @@ const requestReturnUser = async (body) => {
         htmlBody: returnRequestedTemplate(
           orderItem.product.title,
           orderItem.id,
-          reason
+          reason,
         ),
       });
 
@@ -738,13 +712,13 @@ const requestReturnUser = async (body) => {
       return successResponse(
         statusCode.SUCCESS.CREATED,
         "Return request submitted successfully!",
-        shiprocketOrderRes
+        shiprocketOrderRes,
       );
     }
   } catch (err) {
     return rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.response?.data || err?.message
+      err?.response?.data || err?.message,
     );
   }
 };
@@ -778,12 +752,12 @@ const returnHistoryUser = async (params) => {
     return successResponse(
       statusCode.SUCCESS.OK,
       "User return requests fetched successfully!",
-      returnRequests
+      returnRequests,
     );
   } catch (err) {
     return rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -819,14 +793,14 @@ const requestExchangeUser = async (body) => {
     if (!orderItem) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
-        "Order item not found or doesn't belong to this user!"
+        "Order item not found or doesn't belong to this user!",
       );
     }
 
     if (orderItem.status !== "delivered") {
       return rejectResponse(
         statusCode.CLIENT_ERROR.BAD_REQUEST,
-        "Exchange can only be requested for delivered orders!"
+        "Exchange can only be requested for delivered orders!",
       );
     }
 
@@ -861,7 +835,7 @@ const requestExchangeUser = async (body) => {
             ],
           },
         ],
-      }
+      },
     );
 
     const findNewProductWarehouse = await productVariants.findByPk(
@@ -892,16 +866,15 @@ const requestExchangeUser = async (body) => {
             ],
           },
         ],
-      }
+      },
     );
 
     const loginRes = await authenticateShiprocket();
     if (loginRes) {
       const shiprocketToken = loginRes.token;
 
-      const channelID = await fetchIntegratedShiprocketChannels(
-        shiprocketToken
-      );
+      const channelID =
+        await fetchIntegratedShiprocketChannels(shiprocketToken);
 
       const shiprocketExchangePayload = {
         order_items: [
@@ -969,7 +942,7 @@ const requestExchangeUser = async (body) => {
 
       const shiprocketOrderRes = await excahngeShiprocketOrder(
         shiprocketExchangePayload,
-        shiprocketToken
+        shiprocketToken,
       );
       if (shiprocketOrderRes) {
         await exchangeOrders.update(
@@ -982,7 +955,7 @@ const requestExchangeUser = async (body) => {
               shiprocketOrderRes?.data?.forward_orders?.awb_code || null,
             shiprocketChannelId: channelID || null,
           },
-          { where: { id: newExchange.id } }
+          { where: { id: newExchange.id } },
         );
 
         if (findOldProductWarehouse && findNewProductWarehouse) {
@@ -1018,7 +991,7 @@ const requestExchangeUser = async (body) => {
           if (newInventory) {
             const deductedQty = Math.max(
               0,
-              newInventory.availableStock - orderItem.quantity
+              newInventory.availableStock - orderItem.quantity,
             );
             await newInventory.update({
               availableStock: deductedQty,
@@ -1034,21 +1007,21 @@ const requestExchangeUser = async (body) => {
             orderItem.product.title,
             orderItem.id,
             findOldProductWarehouse.title,
-            findNewProductWarehouse.title
+            findNewProductWarehouse.title,
           ),
         });
 
         return successResponse(
           statusCode.SUCCESS.CREATED,
           "Exchange request submitted successfully!",
-          shiprocketOrderRes
+          shiprocketOrderRes,
         );
       }
     }
   } catch (err) {
     return rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.response?.data
+      err?.response?.data,
     );
   }
 };
@@ -1079,12 +1052,12 @@ const exchangeHistoryUser = async (params) => {
     return successResponse(
       statusCode.SUCCESS.OK,
       "Exchange history fetched successfully!",
-      history
+      history,
     );
   } catch (err) {
     return rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -1117,7 +1090,7 @@ const requestCancelUser = async (body) => {
     if (!orderItem) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
-        "Order item not found or doesn't belong to this user!"
+        "Order item not found or doesn't belong to this user!",
       );
     }
 
@@ -1140,7 +1113,7 @@ const requestCancelUser = async (body) => {
 
         await inventories.update(
           { availableStock: newStock },
-          { where: { id: inventoryRecord.id } }
+          { where: { id: inventoryRecord.id } },
         );
       }
 
@@ -1160,7 +1133,7 @@ const requestCancelUser = async (body) => {
 
         if (findPayment && findPayment?.providerPaymentId) {
           const paymentDetails = await razorpay.payments.fetch(
-            findPayment.providerPaymentId
+            findPayment.providerPaymentId,
           );
 
           if (paymentDetails.status === "captured") {
@@ -1169,7 +1142,7 @@ const requestCancelUser = async (body) => {
               {
                 amount: paymentDetails.amount, // full refund
                 // speed: "optimum",
-              }
+              },
             );
 
             const userEmail = orderItem.order.user.email;
@@ -1180,32 +1153,32 @@ const requestCancelUser = async (body) => {
               htmlBody: orderCancelledTemplate(
                 orderItem.product?.title,
                 orderItem.id,
-                reason
+                reason,
               ),
             });
 
             return successResponse(
               statusCode.SUCCESS.OK,
               "Order cancelled successfully!",
-              orderItem.order
+              orderItem.order,
             );
           } else {
             return rejectResponse(
               statusCode.CLIENT_ERROR.BAD_REQUEST,
-              "Payment not captured yet, refund not possible."
+              "Payment not captured yet, refund not possible.",
             );
           }
         } else {
           return rejectResponse(
             statusCode.CLIENT_ERROR.BAD_REQUEST,
-            "No valid providerPaymentId found for this order."
+            "No valid providerPaymentId found for this order.",
           );
         }
       }
     } else {
       return rejectResponse(
         statusCode.CLIENT_ERROR.BAD_REQUEST,
-        "Cancel can only be requested for placed or confirmed orders!"
+        "Cancel can only be requested for placed or confirmed orders!",
       );
     }
   } catch (err) {
@@ -1214,7 +1187,7 @@ const requestCancelUser = async (body) => {
       err?.response?.data?.error?.description ||
         err?.response?.data ||
         err?.message ||
-        "Unexpected error during order cancellation."
+        "Unexpected error during order cancellation.",
     );
   }
 };
@@ -1314,12 +1287,12 @@ const orderHistoryAdminUser = async (query, vendorId) => {
     return successResponse(
       statusCode.SUCCESS.OK,
       "Order history fetched successfully!",
-      result
+      result,
     );
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -1331,7 +1304,7 @@ const viewOrderHistoryUser = async (params) => {
     if (!orderItemId) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.BAD_REQUEST,
-        "Order item ID is required"
+        "Order item ID is required",
       );
     }
 
@@ -1359,19 +1332,19 @@ const viewOrderHistoryUser = async (params) => {
     if (!orderItem) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
-        "Order item not found"
+        "Order item not found",
       );
     }
 
     return successResponse(
       statusCode.SUCCESS.OK,
       "Order details fetched successfully!",
-      orderItem
+      orderItem,
     );
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -1415,14 +1388,14 @@ const checkServiceAvailabilityUser = async (body) => {
 
       const result = await checkShiprocketServiceAvailability(
         payload,
-        shiprocketToken
+        shiprocketToken,
       );
 
       const isDeliverable = result.data.available_courier_companies.length > 0;
 
       if (isDeliverable) {
         const fastestCourier = result.data.available_courier_companies.sort(
-          (a, b) => a.etd_hours - b.etd_hours
+          (a, b) => a.etd_hours - b.etd_hours,
         )[0];
         return successResponse(
           statusCode.SUCCESS.OK,
@@ -1431,19 +1404,19 @@ const checkServiceAvailabilityUser = async (body) => {
             courier: fastestCourier.courier_name,
             estimatedDate: fastestCourier.etd,
             estimatedDays: fastestCourier.estimated_delivery_days,
-          }
+          },
         );
       } else {
         return rejectResponse(
           statusCode.CLIENT_ERROR.UNPROCESSABLE_ENTITY,
-          "Product is not deliverable to the specified location."
+          "Product is not deliverable to the specified location.",
         );
       }
     }
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.response?.data
+      err?.response?.data,
     );
   }
 };
@@ -1479,12 +1452,12 @@ const getFinancialLedgersUser = async () => {
     return successResponse(
       statusCode.SUCCESS.OK,
       "Financial ledgers fetched successfully!",
-      result
+      result,
     );
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -1496,12 +1469,12 @@ const getSettlementsUser = async () => {
     return successResponse(
       statusCode.SUCCESS.OK,
       "settlements fetched successfully!",
-      result
+      result,
     );
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -1518,7 +1491,7 @@ async function updateTrackingForOrderItem(item) {
         headers: {
           Authorization: `Bearer ${loginRes.token}`,
         },
-      }
+      },
     );
 
     const trackingData = response.data?.tracking_data;
@@ -1548,7 +1521,7 @@ async function updateTrackingForOrderItem(item) {
   } catch (err) {
     console.error(
       `Error updating shipment ${item.shiprocketShipmentId}:`,
-      err.response?.data || err.message
+      err.response?.data || err.message,
     );
   }
 }
