@@ -6,11 +6,15 @@ const { GoogleAuth } = require("google-auth-library");
 const { scopes } = require("./dataUtils");
 const serviceAccountPath = path.join(
   __dirname,
-  "../../public/la-fetch-3b250-firebase-adminsdk-sf4o8-de007eed09.json"
+  "../../public/la-fetch-3b250-firebase-adminsdk-sf4o8-de007eed09.json",
 );
 
 const serviceAccount = JSON.parse(fs.readFileSync(serviceAccountPath, "utf-8"));
-const { SESClient, SendEmailCommand } = require("@aws-sdk/client-ses");
+const {
+  SESClient,
+  SendEmailCommand,
+  SendRawEmailCommand,
+} = require("@aws-sdk/client-ses");
 const sesClient = new SESClient({ region: process.env.AWS_REGION });
 const products = require("../models/productsModel");
 
@@ -42,7 +46,7 @@ const verifyToken = (token) => {
 const encryptText = (text) => {
   const ciphertext = CryptoJS.AES.encrypt(
     text,
-    process.env.CRYPT_SECRET
+    process.env.CRYPT_SECRET,
   ).toString();
   return ciphertext;
 };
@@ -114,33 +118,73 @@ const generateOrderID = (type = "RETURN") => {
   return `${prefix}_LF${uniqueSuffix}${randomNum}`;
 };
 
-
-
-const sendSESEmail = async ({ to, subject, htmlBody, textBody }) => {
-  const params = {
-    Source: process.env.FROM_EMAIL,
-    Destination: {
-      ToAddresses: [to],
-    },
-    Message: {
-      Subject: {
-        Data: subject,
-      },
-      Body: {
-        Html: {
-          Data: htmlBody,
-        },
-        Text: {
-          Data: textBody || "",
-        },
-      },
-    },
-  };
-
+const sendSESEmail = async ({
+  to,
+  subject,
+  htmlBody,
+  textBody = "",
+  attachment,
+}) => {
   try {
-    const command = new SendEmailCommand(params);
-    await sesClient.send(command);
-  } catch (err) {}
+    // without attachment
+    if (!attachment) {
+      const params = {
+        Source: process.env.FROM_EMAIL,
+        Destination: {
+          ToAddresses: [to],
+        },
+        Message: {
+          Subject: { Data: subject },
+          Body: {
+            Html: { Data: htmlBody },
+            Text: { Data: textBody },
+          },
+        },
+      };
+
+      return await sesClient.send(new SendEmailCommand(params));
+    }
+
+    // with attachment
+    const boundary = `----=_Part_${Date.now()}`;
+
+    const rawEmail = [
+      `From: ${process.env.FROM_EMAIL}`,
+      `To: ${to}`,
+      `Subject: ${subject}`,
+      `MIME-Version: 1.0`,
+      `Content-Type: multipart/mixed; boundary="${boundary}"`,
+      ``,
+
+      `--${boundary}`,
+      `Content-Type: text/html; charset="UTF-8"`,
+      `Content-Transfer-Encoding: 7bit`,
+      ``,
+      htmlBody,
+      ``,
+
+      `--${boundary}`,
+      `Content-Type: ${attachment.contentType || "application/pdf"}; name="${attachment.fileName}"`,
+      `Content-Disposition: attachment; filename="${attachment.fileName}"`,
+      `Content-Transfer-Encoding: base64`,
+      ``,
+      attachment.buffer.toString("base64"),
+      ``,
+
+      `--${boundary}--`,
+    ].join("\n");
+
+    const params = {
+      RawMessage: {
+        Data: Buffer.from(rawEmail),
+      },
+    };
+
+    return await sesClient.send(new SendRawEmailCommand(params));
+  } catch (err) {
+    console.error("SES Email Error:", err);
+    throw err;
+  }
 };
 
 const generateInvoiceNumber = (orderId) => {

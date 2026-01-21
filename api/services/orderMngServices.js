@@ -459,13 +459,11 @@ const placeOrderUser = async (payload) => {
             item.productInfo.title,
             invoiceNo,
           ),
-          attachments: [
-            {
-              filename: `Invoice-${invoiceNo}.pdf`,
-              content: buffer,
-              contentType: "application/pdf",
-            },
-          ],
+          attachment: {
+            buffer, // PDF buffer from generateInvoiceBuffer
+            fileName: `Invoice-${invoiceNo}.pdf`,
+            contentType: "application/pdf",
+          },
         });
       } catch (err) {
         console.error(
@@ -1117,63 +1115,64 @@ const requestCancelUser = async (body) => {
         );
       }
 
-      const loginRes = await authenticateShiprocket();
-      if (loginRes) {
-        const shiprocketToken = loginRes.token;
+      if (shipRocketId) {
+        const loginRes = await authenticateShiprocket();
+        if (loginRes) {
+          const shiprocketToken = loginRes.token;
+          const cancelPayload = {
+            ids: [shipRocketId],
+          };
 
-        const cancelPayload = {
-          ids: [shipRocketId],
-        };
+          await cancelShiprocketOrder(cancelPayload, shiprocketToken);
+        }
+      }
 
-        await cancelShiprocketOrder(cancelPayload, shiprocketToken);
+      const findPayment = await payments.findOne({
+        where: { orderId: orderItem.order.id },
+      });
 
-        const findPayment = await payments.findOne({
-          where: { orderId: orderItem.order.id },
-        });
+      if (findPayment && findPayment?.providerPaymentId) {
+        const paymentDetails = await razorpay.payments.fetch(
+          findPayment.providerPaymentId,
+        );
 
-        if (findPayment && findPayment?.providerPaymentId) {
-          const paymentDetails = await razorpay.payments.fetch(
+        if (paymentDetails.status === "captured") {
+          const refund = await razorpay.payments.refund(
             findPayment.providerPaymentId,
+            {
+              amount: paymentDetails.amount, // full refund
+              // speed: "optimum",
+            },
           );
 
-          if (paymentDetails.status === "captured") {
-            const refund = await razorpay.payments.refund(
-              findPayment.providerPaymentId,
-              {
-                amount: paymentDetails.amount, // full refund
-                // speed: "optimum",
-              },
-            );
+          const userEmail = orderItem.order.user.email;
 
-            const userEmail = orderItem.order.user.email;
+          await sendSESEmail({
+            to: userEmail,
+            subject: "Your Order Has Been Cancelled",
+            htmlBody: orderCancelledTemplate(
+              orderItem.product?.title,
+              orderItem.id,
+              reason,
+            ),
+          });
 
-            await sendSESEmail({
-              to: userEmail,
-              subject: "Your Order Has Been Cancelled",
-              htmlBody: orderCancelledTemplate(
-                orderItem.product?.title,
-                orderItem.id,
-                reason,
-              ),
-            });
-
-            return successResponse(
-              statusCode.SUCCESS.OK,
-              "Order cancelled successfully!",
-              orderItem.order,
-            );
-          } else {
-            return rejectResponse(
-              statusCode.CLIENT_ERROR.BAD_REQUEST,
-              "Payment not captured yet, refund not possible.",
-            );
-          }
+          return successResponse(
+            statusCode.SUCCESS.OK,
+            "Order cancelled successfully!",
+            orderItem.order,
+          );
         } else {
           return rejectResponse(
             statusCode.CLIENT_ERROR.BAD_REQUEST,
-            "No valid providerPaymentId found for this order.",
+            "Payment not captured yet, refund not possible.",
           );
         }
+      } else {
+        return rejectResponse(
+          statusCode.CLIENT_ERROR.BAD_REQUEST,
+          "No valid providerPaymentId found for this order.",
+        );
       }
     } else {
       return rejectResponse(
