@@ -24,7 +24,7 @@ const signUpSendOtpUser = async (payload) => {
     if (!phone) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
-        "Phone is required!"
+        "Phone is required!",
       );
     } else {
       const isAccountDeleted = await users.findOne({
@@ -36,7 +36,7 @@ const signUpSendOtpUser = async (payload) => {
       if (isAccountDeleted) {
         return rejectResponse(
           statusCode.CLIENT_ERROR.FORBIDDEN,
-          responseMessages.ACCOUNT_DELETED
+          responseMessages.ACCOUNT_DELETED,
         );
       } else {
         const isActivePhoneExist = await users.findOne({
@@ -48,7 +48,7 @@ const signUpSendOtpUser = async (payload) => {
         if (isActivePhoneExist) {
           return rejectResponse(
             statusCode.CLIENT_ERROR.CONFLICT,
-            responseMessages.PHONE_ALREADY_EXIST
+            responseMessages.PHONE_ALREADY_EXIST,
           );
         } else {
           const code = getRandomNumber(otpStartRange, otpEndRange);
@@ -70,7 +70,7 @@ const signUpSendOtpUser = async (payload) => {
               if (updateUser) {
                 return successResponse(
                   statusCode.SUCCESS.OK,
-                  responseMessages.OTP_SENT
+                  responseMessages.OTP_SENT,
                 );
               }
             } else {
@@ -80,7 +80,7 @@ const signUpSendOtpUser = async (payload) => {
               if (createUser) {
                 return successResponse(
                   statusCode.SUCCESS.OK,
-                  responseMessages.OTP_SENT
+                  responseMessages.OTP_SENT,
                 );
               }
             }
@@ -91,7 +91,7 @@ const signUpSendOtpUser = async (payload) => {
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -102,7 +102,7 @@ const verifyOtpUser = async (payload) => {
     if (!phone || !otp) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
-        "Phone and otp is required!"
+        "Phone and otp is required!",
       );
     } else {
       const isPhoneExist = await users.findOne({
@@ -113,13 +113,13 @@ const verifyOtpUser = async (payload) => {
       if (!isPhoneExist) {
         return rejectResponse(
           statusCode.CLIENT_ERROR.NOT_FOUND,
-          responseMessages.PHONE_NOT_EXIST
+          responseMessages.PHONE_NOT_EXIST,
         );
       } else {
         if (isPhoneExist.isAccountDeleted) {
           return rejectResponse(
             statusCode.CLIENT_ERROR.FORBIDDEN,
-            responseMessages.ACCOUNT_DELETED
+            responseMessages.ACCOUNT_DELETED,
           );
         } else {
           if (Number(isPhoneExist?.sentOtp) === Number(otp)) {
@@ -146,18 +146,18 @@ const verifyOtpUser = async (payload) => {
               return successResponse(
                 statusCode.SUCCESS.OK,
                 responseMessages.OTP_VERIFIED,
-                tokenData
+                tokenData,
               );
             } else {
               return successResponse(
                 statusCode.SUCCESS.OK,
-                responseMessages.OTP_VERIFIED
+                responseMessages.OTP_VERIFIED,
               );
             }
           } else {
             return rejectResponse(
               statusCode.CLIENT_ERROR.NOT_FOUND,
-              responseMessages.INCORRECT_OTP
+              responseMessages.INCORRECT_OTP,
             );
           }
         }
@@ -166,7 +166,7 @@ const verifyOtpUser = async (payload) => {
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -177,7 +177,7 @@ const resendOtpUser = async (payload) => {
     if (!phone) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
-        "Phone is required!"
+        "Phone is required!",
       );
     } else {
       const code = getRandomNumber(otpStartRange, otpEndRange);
@@ -191,7 +191,7 @@ const resendOtpUser = async (payload) => {
         if (findUser.isAccountDeleted) {
           return rejectResponse(
             statusCode.CLIENT_ERROR.FORBIDDEN,
-            responseMessages.ACCOUNT_DELETED
+            responseMessages.ACCOUNT_DELETED,
           );
         } else {
           const isMessageSent = await sendCodeInNumber(code, phone);
@@ -204,7 +204,7 @@ const resendOtpUser = async (payload) => {
             if (updateUser) {
               return successResponse(
                 statusCode.SUCCESS.OK,
-                responseMessages.OTP_SENT
+                responseMessages.OTP_SENT,
               );
             }
           }
@@ -212,14 +212,14 @@ const resendOtpUser = async (payload) => {
       } else {
         return rejectResponse(
           statusCode.CLIENT_ERROR.NOT_FOUND,
-          responseMessages.PHONE_NOT_EXIST
+          responseMessages.PHONE_NOT_EXIST,
         );
       }
     }
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -230,7 +230,7 @@ const updateUserProfileService = async (payload) => {
     if (!phone || !email || !gender || !fullName) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.BAD_REQUEST,
-        "Validation Error!"
+        "Validation Error!",
       );
     } else {
       const findUser = await users.findOne({
@@ -242,7 +242,7 @@ const updateUserProfileService = async (payload) => {
         if (findUser.isAccountDeleted) {
           return rejectResponse(
             statusCode.CLIENT_ERROR.FORBIDDEN,
-            responseMessages.ACCOUNT_DELETED
+            responseMessages.ACCOUNT_DELETED,
           );
         } else {
           const data = {
@@ -281,12 +281,12 @@ const updateUserProfileService = async (payload) => {
               return successResponse(
                 statusCode.SUCCESS.OK,
                 "Profile created Successfully",
-                tokenData
+                tokenData,
               );
             } else {
               return successResponse(
                 statusCode.SUCCESS.OK,
-                "Profile updated Successfully"
+                "Profile updated Successfully",
               );
             }
           }
@@ -294,14 +294,14 @@ const updateUserProfileService = async (payload) => {
       } else {
         return rejectResponse(
           statusCode.CLIENT_ERROR.NOT_FOUND,
-          responseMessages.PHONE_NOT_EXIST
+          responseMessages.PHONE_NOT_EXIST,
         );
       }
     }
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -352,25 +352,25 @@ const signInUser = async (payload) => {
         } else {
           return rejectResponse(
             statusCode.CLIENT_ERROR.UNAUTHORIZED,
-            "Incorrect password! Please try again"
+            "Incorrect password! Please try again",
           );
         }
       } else {
         return rejectResponse(
           statusCode.CLIENT_ERROR.CONFLICT,
-          "Failed cryptography"
+          "Failed cryptography",
         );
       }
     } else {
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
-        "Email doesn't exist!"
+        "Email doesn't exist!",
       );
     }
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -381,7 +381,7 @@ const signInSendOtpUser = async (payload) => {
     if (!phone) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
-        "Phone is required!"
+        "Phone is required!",
       );
     } else {
       const isPhoneExist = await users.findOne({
@@ -393,13 +393,13 @@ const signInSendOtpUser = async (payload) => {
         if (!isPhoneExist.isActive) {
           return rejectResponse(
             statusCode.CLIENT_ERROR.CONFLICT,
-            responseMessages.INCOMPLETE_USER_PROFILE
+            responseMessages.INCOMPLETE_USER_PROFILE,
           );
         } else {
           if (isPhoneExist.isAccountDeleted) {
             return rejectResponse(
               statusCode.CLIENT_ERROR.FORBIDDEN,
-              responseMessages.ACCOUNT_DELETED
+              responseMessages.ACCOUNT_DELETED,
             );
           } else {
             const code = getRandomNumber(otpStartRange, otpEndRange);
@@ -413,7 +413,7 @@ const signInSendOtpUser = async (payload) => {
               if (updateUser) {
                 return successResponse(
                   statusCode.SUCCESS.OK,
-                  responseMessages.OTP_SENT
+                  responseMessages.OTP_SENT,
                 );
               }
             }
@@ -422,14 +422,14 @@ const signInSendOtpUser = async (payload) => {
       } else {
         return rejectResponse(
           statusCode.CLIENT_ERROR.NOT_FOUND,
-          responseMessages.PHONE_NOT_EXIST
+          responseMessages.PHONE_NOT_EXIST,
         );
       }
     }
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -450,19 +450,19 @@ const deleteAccountUser = async (payload) => {
       if (result) {
         return successResponse(
           statusCode.SUCCESS.OK,
-          "Your account has been deleted successfully!"
+          "Your account has been deleted successfully!",
         );
       }
     } else {
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
-        responseMessages.USER_NOT_EXIST
+        responseMessages.USER_NOT_EXIST,
       );
     }
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -486,13 +486,13 @@ const signOutUser = async (payload) => {
     } else {
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
-        responseMessages.USER_NOT_EXIST
+        responseMessages.USER_NOT_EXIST,
       );
     }
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -503,7 +503,7 @@ const refreshTokenUser = async (payload) => {
   if (!refreshToken)
     return rejectResponse(
       statusCode.CLIENT_ERROR.UNAUTHORIZED,
-      "Missing refresh token"
+      "Missing refresh token",
     );
 
   try {
@@ -519,7 +519,7 @@ const refreshTokenUser = async (payload) => {
     if (!findUser || findUser.refreshToken !== refreshToken) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.FORBIDDEN,
-        "Invalid refresh token"
+        "Invalid refresh token",
       );
     }
 
@@ -544,13 +544,13 @@ const refreshTokenUser = async (payload) => {
       return successResponse(
         statusCode.SUCCESS.OK,
         "Refresh token generated successfully!",
-        tokenData
+        tokenData,
       );
     }
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -561,7 +561,7 @@ const checkAuthUser = async (token) => {
       return rejectResponse(
         statusCode.CLIENT_ERROR.UNAUTHORIZED,
         "No token",
-        false
+        false,
       );
     }
 
@@ -571,7 +571,7 @@ const checkAuthUser = async (token) => {
     if (!authData) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.UNAUTHORIZED,
-        "Invalid token"
+        "Invalid token",
       );
     } else {
       const findUser = await users.findOne({
@@ -591,7 +591,67 @@ const checkAuthUser = async (token) => {
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
+    );
+  }
+};
+
+const socialSignInUser = async (body) => {
+  try {
+    const { email, name, provider, providerId } = body;
+
+    if (!email) {
+      return rejectResponse(
+        statusCode.CLIENT_ERROR.BAD_REQUEST,
+        "Email is required",
+      );
+    }
+
+    const deletedUser = await users.findOne({
+      where: { email, isAccountDeleted: true },
+    });
+
+    if (deletedUser) {
+      return rejectResponse(
+        statusCode.CLIENT_ERROR.FORBIDDEN,
+        responseMessages.ACCOUNT_DELETED,
+      );
+    }
+
+    // Check if user already exists
+    let user = await users.findOne({
+      where: { email },
+    });
+
+    // If user does not exist → create
+    if (!user) {
+      user = await users.create({
+        email,
+        fullName: name,
+        roleId: ROLES.USER,
+        isActive: true,
+        provider,
+        providerId,
+      });
+    }
+
+    // Generate token
+    const tokenData = {
+      id: user.id,
+      fullName: user?.fullName,
+      email: user.email,
+      phone: user?.phone,
+      roleId: user.roleId,
+    };
+
+    const generateTokenResult = generateToken(tokenData);
+    if (generateToken) tokenData.token = generateTokenResult;
+
+    return successResponse(statusCode.SUCCESS.OK, "Success!", tokenData);
+  } catch (err) {
+    return rejectResponse(
+      statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
+      err.message,
     );
   }
 };
@@ -607,4 +667,5 @@ module.exports = {
   signOutUser,
   refreshTokenUser,
   checkAuthUser,
+  socialSignInUser,
 };

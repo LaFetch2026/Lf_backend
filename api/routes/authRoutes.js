@@ -11,6 +11,7 @@ const {
   refreshToken,
   signIn,
   checkAuth,
+  socialSignIn,
 } = require("../controllers/authController");
 const { isAuthorized } = require("../middleware/authMiddleware");
 
@@ -30,5 +31,6 @@ router.post("/delete-account/:userId", isAuthorized, deleteAccount);
 router.post("/sign-out/:userId", signOut);
 router.post("/refresh-token", refreshToken);
 router.post("/check-auth", checkAuth);
+router.post("/social-sign-in", socialSignIn);
 
 module.exports = router;
