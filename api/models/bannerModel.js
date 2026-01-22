@@ -31,6 +31,11 @@ const banners = sequelize.define("banners", {
     type: DataTypes.INTEGER,
     allowNull: false,
   },
+  isCartBanner: {
+    type: DataTypes.BOOLEAN,
+    allowNull: false,
+    defaultValue: false,
+  },
   isActive: {
     type: DataTypes.BOOLEAN,
     defaultValue: true,

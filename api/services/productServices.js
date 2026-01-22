@@ -659,10 +659,18 @@ const deleteProductUser = async (productIds) => {
 const getBannersUser = async (query) => {
   try {
     const categoryId = Number(query.gender);
+    const isCartBanner =
+      query.isCartBanner !== undefined
+        ? query.isCartBanner === "true" || query.isCartBanner === true
+        : undefined;
     const whereClause = {};
 
     if (!isNaN(categoryId)) {
       whereClause.categoryId = categoryId;
+    }
+
+    if (isCartBanner !== undefined) {
+      whereClause.isCartBanner = isCartBanner;
     }
     const result = await banners.findAll({
       where: whereClause,
@@ -717,7 +725,14 @@ const getBannerByIdUser = async (params) => {
 
 const addBannerUser = async (payload, reqFiles) => {
   try {
-    const { title, categoryId, brandId, productIds, redirectUrl } = payload;
+    const {
+      title,
+      categoryId,
+      brandId,
+      productIds,
+      redirectUrl,
+      isCartBanner,
+    } = payload;
     if (categoryId > 3 || categoryId < 1) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.CONFLICT,
@@ -729,6 +744,7 @@ const addBannerUser = async (payload, reqFiles) => {
         categoryId,
         brandId,
         redirectUrl,
+        isCartBanner: isCartBanner || false,
       };
       if (reqFiles && Object.keys(reqFiles).length) {
         const image = reqFiles?.image[0];
@@ -787,7 +803,14 @@ const updateBannerUser = async (params, payload, reqFiles) => {
         responseMessages.BANNER_NOT_EXIST,
       );
     }
-    const { title, categoryId, brandId, productIds, redirectUrl } = payload;
+    const {
+      title,
+      categoryId,
+      brandId,
+      productIds,
+      redirectUrl,
+      isCartBanner,
+    } = payload;
     if (categoryId > 3 || categoryId < 1) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.CONFLICT,
@@ -799,6 +822,7 @@ const updateBannerUser = async (params, payload, reqFiles) => {
       categoryId,
       brandId,
       redirectUrl,
+      isCartBanner: isCartBanner || false,
     };
     if (reqFiles && Object.keys(reqFiles).length) {
       // Web image
