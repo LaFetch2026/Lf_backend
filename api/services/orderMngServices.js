@@ -1620,28 +1620,28 @@ const orderAcceptUser = async (params, query) => {
       );
     }
 
-    // const shiprocketRes = await placeShiprocket(
-    //   shiprocketPayload,
-    //   loginRes.token,
-    // );
+    const shiprocketRes = await placeShiprocket(
+      shiprocketPayload,
+      loginRes.token,
+    );
 
-    // if (!shiprocketRes?.shipment_id) {
-    //   throw new Error("Shiprocket order creation failed");
-    // }
+    if (!shiprocketRes?.shipment_id) {
+      throw new Error("Shiprocket order creation failed");
+    }
 
     // Save shipment IDs
-    // await order_items.update(
-    //   {
-    //     vendorStatus: "accepted",
-    //     shiprocketOrderId: shiprocketRes.order_id,
-    //     shiprocketShipmentId: shiprocketRes.shipment_id,
-    //   },
-    //   { where: { id: orderItemId } },
-    // );
+    await order_items.update(
+      {
+        vendorStatus: "accepted",
+        shiprocketOrderId: shiprocketRes.order_id,
+        shiprocketShipmentId: shiprocketRes.shipment_id,
+      },
+      { where: { id: orderItemId } },
+    );
 
     return successResponse(
       statusCode.SUCCESS.OK,
-      shiprocketPayload
+      "Shipment created successfully",
     );
   } catch (err) {
     throw rejectResponse(
