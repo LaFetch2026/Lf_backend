@@ -1646,15 +1646,15 @@ const filterProductsUser = async (query) => {
                 "lower",
                 Sequelize.cast(
                   Sequelize.col("variants.selectedOptions"),
-                  "text",
-                ),
+                  "text"
+                )
               ),
               normalizeRegex,
               "",
-              "g",
+              "g"
             ),
-            { [Op.like]: `%${c}%` },
-          ),
+            { [Op.like]: `%${c}%` }
+          )
         ),
       });
     }
@@ -1669,15 +1669,15 @@ const filterProductsUser = async (query) => {
                 "lower",
                 Sequelize.cast(
                   Sequelize.col("variants.selectedOptions"),
-                  "text",
-                ),
+                  "text"
+                )
               ),
               normalizeRegex,
               "",
-              "g",
+              "g"
             ),
-            { [Op.like]: `%${s}%` },
-          ),
+            { [Op.like]: `%${s}%` }
+          )
         ),
       });
     }
@@ -1691,7 +1691,6 @@ const filterProductsUser = async (query) => {
       {
         model: productVariants,
         as: "variants",
-        separate: true,
         required: variantConditions.length > 0,
         where: variantConditions.length
           ? { [Op.and]: variantConditions }
@@ -1705,7 +1704,7 @@ const filterProductsUser = async (query) => {
         as: "collectionMaps",
         where: { collectionId },
         required: true,
-        attributes: ["createdAt"],
+        attributes: [],
       });
     }
 
@@ -1715,8 +1714,7 @@ const filterProductsUser = async (query) => {
       order,
       limit: pageSize,
       offset,
-      distinct: true,
-      subQuery: false,
+      distinct: true, // IMPORTANT when using include
     });
 
     return successResponse(
@@ -1730,12 +1728,12 @@ const filterProductsUser = async (query) => {
           currentPage: pageNumber,
           pageSize,
         },
-      },
+      }
     );
   } catch (error) {
     return rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      "Something went wrong!",
+      "Something went wrong!"
     );
   }
 };
