@@ -1634,10 +1634,14 @@ const filterProductsUser = async (query) => {
       EXISTS (
         SELECT 1
         FROM jsonb_array_elements(
-          COALESCE("variants"."selectedOptions", '[]'::jsonb)
+          CASE
+            WHEN jsonb_typeof("variants"."selectedOptions") = 'array'
+            THEN "variants"."selectedOptions"
+            ELSE '[]'::jsonb
+          END
         ) opt
         WHERE lower(opt->>'name') = 'color'
-        AND lower(opt->>'value') IN (${sqlList(colors)})
+        AND lower(opt->>'value') IN (${colors.map((c) => `'${c}'`).join(",")})
       )
     `),
       );
@@ -1649,10 +1653,14 @@ const filterProductsUser = async (query) => {
       EXISTS (
         SELECT 1
         FROM jsonb_array_elements(
-          COALESCE("variants"."selectedOptions", '[]'::jsonb)
+          CASE
+            WHEN jsonb_typeof("variants"."selectedOptions") = 'array'
+            THEN "variants"."selectedOptions"
+            ELSE '[]'::jsonb
+          END
         ) opt
         WHERE lower(opt->>'name') = 'size'
-        AND lower(opt->>'value') IN (${sqlList(sizes)})
+        AND lower(opt->>'value') IN (${sizes.map((s) => `'${s}'`).join(",")})
       )
     `),
       );
