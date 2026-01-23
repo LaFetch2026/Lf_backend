@@ -771,15 +771,17 @@ const addBannerUser = async (payload, reqFiles) => {
         }
       }
       const result = await banners.create(data);
-      const parseIDs = JSON.parse(productIds);
-      if (parseIDs && parseIDs.length > 0) {
-        const bannerProductData = parseIDs.map((pid, index) => ({
-          bannerId: result.id,
-          productId: pid,
-          sortOrder: index + 1,
-        }));
+      if (productIds) {
+        const parseIDs = JSON.parse(productIds);
+        if (parseIDs && parseIDs.length > 0) {
+          const bannerProductData = parseIDs.map((pid, index) => ({
+            bannerId: result.id,
+            productId: pid,
+            sortOrder: index + 1,
+          }));
 
-        await banner_products.bulkCreate(bannerProductData);
+          await banner_products.bulkCreate(bannerProductData);
+        }
       }
       return successResponse(statusCode.SUCCESS.CREATED, "Success!", result);
     }
@@ -1628,48 +1630,30 @@ const filterProductsUser = async (query) => {
 
     if (colors.length) {
       variantConditions.push({
-        [Op.or]: colors.map((c) =>
-          Sequelize.where(
-            Sequelize.fn(
-              "regexp_replace",
-              Sequelize.fn(
-                "lower",
-                Sequelize.cast(
-                  Sequelize.col("variants.selectedOptions"),
-                  "text",
-                ),
-              ),
-              normalizeRegex,
-              "",
-              "g",
-            ),
-            { [Op.like]: `%${c}%` },
-          ),
+        [Op.or]: colors.map((color) =>
+          Sequelize.literal(`
+        EXISTS (
+          SELECT 1
+          FROM jsonb_array_elements("variants"."selectedOptions") AS opt
+          WHERE lower(opt->>'name') = 'color'
+          AND lower(opt->>'value') = '${color.toLowerCase()}'
+        )
+      `),
         ),
       });
     }
 
     if (sizes.length) {
-      variantConditions.push({
-        [Op.or]: sizes.map((s) =>
-          Sequelize.where(
-            Sequelize.fn(
-              "regexp_replace",
-              Sequelize.fn(
-                "lower",
-                Sequelize.cast(
-                  Sequelize.col("variants.selectedOptions"),
-                  "text",
-                ),
-              ),
-              normalizeRegex,
-              "",
-              "g",
-            ),
-            { [Op.like]: `%${s}%` },
-          ),
-        ),
-      });
+      variantConditions.push(
+        Sequelize.literal(`
+      EXISTS (
+        SELECT 1
+        FROM jsonb_array_elements("variants"."selectedOptions") AS opt
+        WHERE lower(opt->>'name') = 'size'
+        AND lower(opt->>'value') IN (${sizes.map((s) => `'${s.toLowerCase()}'`).join(",")})
+      )
+    `),
+      );
     }
 
     const include = [
