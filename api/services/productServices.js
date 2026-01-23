@@ -1636,15 +1636,15 @@ const filterProductsUser = async (query) => {
                 "lower",
                 Sequelize.cast(
                   Sequelize.col("variants.selectedOptions"),
-                  "text"
-                )
+                  "text",
+                ),
               ),
               normalizeRegex,
               "",
-              "g"
+              "g",
             ),
-            { [Op.like]: `%${c}%` }
-          )
+            { [Op.like]: `%${c}%` },
+          ),
         ),
       });
     }
@@ -1659,15 +1659,15 @@ const filterProductsUser = async (query) => {
                 "lower",
                 Sequelize.cast(
                   Sequelize.col("variants.selectedOptions"),
-                  "text"
-                )
+                  "text",
+                ),
               ),
               normalizeRegex,
               "",
-              "g"
+              "g",
             ),
-            { [Op.like]: `%${s}%` }
-          )
+            { [Op.like]: `%${s}%` },
+          ),
         ),
       });
     }
@@ -1698,7 +1698,19 @@ const filterProductsUser = async (query) => {
       });
     }
 
+    const productAttributes = [
+      "id",
+      "title",
+      "basePrice",
+      "brandId",
+      "mrp",
+      "imageUrls",
+      "rating",
+      "createdAt",
+    ];
+
     const { rows, count } = await products.findAndCountAll({
+      attributes: productAttributes,
       where,
       include,
       order,
@@ -1718,12 +1730,12 @@ const filterProductsUser = async (query) => {
           currentPage: pageNumber,
           pageSize,
         },
-      }
+      },
     );
   } catch (error) {
     return rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      "Something went wrong!"
+      "Something went wrong!",
     );
   }
 };
