@@ -25,11 +25,11 @@ const banners = sequelize.define("banners", {
   },
   categoryId: {
     type: DataTypes.INTEGER,
-    allowNull: false,
+    allowNull: true,
   },
   brandId: {
     type: DataTypes.INTEGER,
-    allowNull: false,
+    allowNull: true,
   },
   isCartBanner: {
     type: DataTypes.BOOLEAN,

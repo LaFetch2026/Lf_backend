@@ -1630,30 +1630,48 @@ const filterProductsUser = async (query) => {
 
     if (colors.length) {
       variantConditions.push({
-        [Op.or]: colors.map((color) =>
-          Sequelize.literal(`
-        EXISTS (
-          SELECT 1
-          FROM jsonb_array_elements("variants"."selectedOptions") AS opt
-          WHERE lower(opt->>'name') = 'color'
-          AND lower(opt->>'value') = '${color.toLowerCase()}'
-        )
-      `),
+        [Op.or]: colors.map((c) =>
+          Sequelize.where(
+            Sequelize.fn(
+              "regexp_replace",
+              Sequelize.fn(
+                "lower",
+                Sequelize.cast(
+                  Sequelize.col("variants.selectedOptions"),
+                  "text",
+                ),
+              ),
+              normalizeRegex,
+              "",
+              "g",
+            ),
+            { [Op.like]: `%${c}%` },
+          ),
         ),
       });
     }
 
     if (sizes.length) {
-      variantConditions.push(
-        Sequelize.literal(`
-      EXISTS (
-        SELECT 1
-        FROM jsonb_array_elements("variants"."selectedOptions") AS opt
-        WHERE lower(opt->>'name') = 'size'
-        AND lower(opt->>'value') IN (${sizes.map((s) => `'${s.toLowerCase()}'`).join(",")})
-      )
-    `),
-      );
+      variantConditions.push({
+        [Op.or]: sizes.map((s) =>
+          Sequelize.where(
+            Sequelize.fn(
+              "regexp_replace",
+              Sequelize.fn(
+                "lower",
+                Sequelize.cast(
+                  Sequelize.col("variants.selectedOptions"),
+                  "text",
+                ),
+              ),
+              normalizeRegex,
+              "",
+              "g",
+            ),
+            { [Op.like]: `%${s}%` },
+          ),
+        ),
+      });
     }
 
     const include = [
