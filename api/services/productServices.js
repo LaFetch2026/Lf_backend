@@ -1626,50 +1626,36 @@ const filterProductsUser = async (query) => {
     const variantConditions = [];
     const normalizeRegex = "[^a-z0-9]";
 
+    const sqlList = (arr) => arr.map((v) => `'${v}'`).join(",");
+
     if (colors.length) {
-      variantConditions.push({
-        [Op.or]: colors.map((c) =>
-          Sequelize.where(
-            Sequelize.fn(
-              "regexp_replace",
-              Sequelize.fn(
-                "lower",
-                Sequelize.cast(
-                  Sequelize.col("variants.selectedOptions"),
-                  "text",
-                ),
-              ),
-              normalizeRegex,
-              "",
-              "g",
-            ),
-            { [Op.like]: `%${c}%` },
-          ),
-        ),
-      });
+      variantConditions.push(
+        Sequelize.literal(`
+      EXISTS (
+        SELECT 1
+        FROM jsonb_array_elements(
+          COALESCE("variants"."selectedOptions", '[]'::jsonb)
+        ) opt
+        WHERE lower(opt->>'name') = 'color'
+        AND lower(opt->>'value') IN (${sqlList(colors)})
+      )
+    `),
+      );
     }
 
     if (sizes.length) {
-      variantConditions.push({
-        [Op.or]: sizes.map((s) =>
-          Sequelize.where(
-            Sequelize.fn(
-              "regexp_replace",
-              Sequelize.fn(
-                "lower",
-                Sequelize.cast(
-                  Sequelize.col("variants.selectedOptions"),
-                  "text",
-                ),
-              ),
-              normalizeRegex,
-              "",
-              "g",
-            ),
-            { [Op.like]: `%${s}%` },
-          ),
-        ),
-      });
+      variantConditions.push(
+        Sequelize.literal(`
+      EXISTS (
+        SELECT 1
+        FROM jsonb_array_elements(
+          COALESCE("variants"."selectedOptions", '[]'::jsonb)
+        ) opt
+        WHERE lower(opt->>'name') = 'size'
+        AND lower(opt->>'value') IN (${sqlList(sizes)})
+      )
+    `),
+      );
     }
 
     const include = [
@@ -1735,7 +1721,7 @@ const filterProductsUser = async (query) => {
   } catch (error) {
     return rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      "Something went wrong!",
+      error.message || "Something went wrong!",
     );
   }
 };
