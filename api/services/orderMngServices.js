@@ -1625,10 +1625,6 @@ const orderAcceptUser = async (params, query) => {
       loginRes.token,
     );
 
-    if (!shiprocketRes?.shipment_id) {
-      throw new Error("Shiprocket order creation failed");
-    }
-
     // Save shipment IDs
     await order_items.update(
       {
@@ -1644,9 +1640,9 @@ const orderAcceptUser = async (params, query) => {
       "Shipment created successfully",
     );
   } catch (err) {
-    throw rejectResponse(
-      statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err.message || err.response.data,
+    return rejectResponse(
+      statusCode.SERVER_ERROR.BAD_GATEWAY,
+      err?.response?.data || err?.message || err,
     );
   }
 };
