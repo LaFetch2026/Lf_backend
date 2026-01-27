@@ -7,6 +7,7 @@ const wishlistBoards = require("../models/wishlistBoardsModel");
 const users = require("../models/userModel");
 const { sequelize } = require("../db/dbConfig");
 const { Sequelize } = require("sequelize");
+const brands = require("../models/brandsModel");
 
 const getWishlistBoardsUser = async (params) => {
   try {
@@ -51,7 +52,7 @@ const getWishlistBoardsUser = async (params) => {
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -75,18 +76,18 @@ const addWishlistBoardUser = async (payload) => {
       if (addWishlist)
         return successResponse(
           statusCode.SUCCESS.CREATED,
-          "Product added to Wishlist Board!"
+          "Product added to Wishlist Board!",
         );
     } else {
       return successResponse(
         statusCode.SUCCESS.CREATED,
-        "Wishlist Board added successfully!"
+        "Wishlist Board added successfully!",
       );
     }
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -118,14 +119,14 @@ const deleteWishlistBoardUser = async (payload) => {
       if (result) {
         return successResponse(
           statusCode.SUCCESS.OK,
-          "Wishlist Board deleted successfully!"
+          "Wishlist Board deleted successfully!",
         );
       }
     }
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -146,14 +147,14 @@ const renameBoardUser = async (params, payload) => {
       if (result) {
         return successResponse(
           statusCode.SUCCESS.OK,
-          "Wishlist Board renamed successfully!"
+          "Wishlist Board renamed successfully!",
         );
       }
     }
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -164,21 +165,36 @@ const getWishlistUser = async (payload) => {
       where: {
         boardId: payload?.boardId,
       },
-      include: [products],
       attributes: ["id"],
+      include: [
+        {
+          model: products,
+          include: [
+            {
+              model: brands,
+              attributes: ["id", "name"],
+            },
+          ],
+        },
+        {
+          model: wishlistBoards,
+          attributes: ["id", "name"],
+        },
+      ],
     });
-    if (result) {
+
+    if (result && result.length) {
       return successResponse(statusCode.SUCCESS.OK, "Success!", result);
     } else {
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
-        responseMessages.USER_NOT_EXIST
+        responseMessages.PRODUCT_NOT_EXIST,
       );
     }
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -203,7 +219,7 @@ const addToWishlistUser = async (payload) => {
     if (isExist) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.CONFLICT,
-        "Product already exist in wishlist!"
+        "Product already exist in wishlist!",
       );
     }
 
@@ -212,13 +228,13 @@ const addToWishlistUser = async (payload) => {
     if (result) {
       return successResponse(
         statusCode.SUCCESS.CREATED,
-        "Wishlist added successfully!"
+        "Wishlist added successfully!",
       );
     }
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -238,13 +254,13 @@ const removeFromWishlistUser = async (payload) => {
     if (result) {
       return successResponse(
         statusCode.SUCCESS.OK,
-        "Product removed from wishlist successfully!"
+        "Product removed from wishlist successfully!",
       );
     }
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -261,7 +277,7 @@ const getAllWishlistUser = async () => {
               // attributes: ["id", "title", "price", "image"], // optional
             },
           ],
-          // ✅ use separate: true to avoid join grouping issues
+          // use separate: true to avoid join grouping issues
           separate: true,
         },
       ],
@@ -285,13 +301,13 @@ const getAllWishlistUser = async () => {
       return successResponse(
         statusCode.SUCCESS.OK,
         "Success!",
-        boardsWithProducts
+        boardsWithProducts,
       );
     }
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
