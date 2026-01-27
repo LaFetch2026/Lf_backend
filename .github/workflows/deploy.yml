@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Deploy via SSH
+      - name: Deploy to EC2
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.EC2_HOST }}
@@ -18,5 +18,8 @@ jobs:
           key: ${{ secrets.EC2_SSH_KEY }}
           script: |
             cd /home/ubuntu/LaFetch_Backend
-            git pull origin main
-            pm2 restart all
+            git fetch origin
+            git checkout main
+            git reset --hard origin/main
+            npm install
+            pm2 restart lafetch-backend

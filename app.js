@@ -36,6 +36,7 @@ const corsOptions = {
 
 app.use(cors(corsOptions));
 app.use("/api", routes);
+console.log("CI DEPLOY:", new Date().toISOString());
 
 cron.schedule("0 */6 * * *", async () => {
   try {
