@@ -28,15 +28,19 @@ const getVideoAdUser = async (query) => {
 
 const addVideoAdUser = async (payload, reqFiles) => {
   try {
-    const activeVideoExists = await videoAd.findOne({
-      where: { isActive: true },
-    });
+    const isActive = payload?.isActive === "true";
 
-    if (activeVideoExists) {
-      return rejectResponse(
-        statusCode.CLIENT_ERROR.CONFLICT,
-        "An active video ad already exists. Deactivate it before adding a new one.",
-      );
+    if (isActive) {
+      const activeVideoExists = await videoAd.findOne({
+        where: { isActive: true },
+      });
+
+      if (activeVideoExists) {
+        return rejectResponse(
+          statusCode.CLIENT_ERROR.CONFLICT,
+          "An active video ad already exists. Deactivate it before adding a new one.",
+        );
+      }
     }
 
     const data = {
