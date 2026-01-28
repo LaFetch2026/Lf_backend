@@ -18,6 +18,7 @@ const getBrandsUser = async (query) => {
   try {
     let whereClause = {};
     const status = query.status;
+    const isAdmin = query.fetch === "admin"; // check admin mode
 
     if (query?.isFeatured === "true") {
       whereClause.isFeatured = true;
@@ -44,8 +45,9 @@ const getBrandsUser = async (query) => {
 
     const superCatId = query?.gender;
 
-    const andConditions = [
-      sequelize.literal(`
+    if (!isAdmin) {
+      const andConditions = [
+        sequelize.literal(`
         EXISTS (
           SELECT 1
           FROM products p
@@ -53,11 +55,11 @@ const getBrandsUser = async (query) => {
           AND p.status = true
         )
       `),
-    ];
+      ];
 
-    if (superCatId) {
-      andConditions.push(
-        sequelize.literal(`
+      if (superCatId) {
+        andConditions.push(
+          sequelize.literal(`
           EXISTS (
             SELECT 1
             FROM products p
@@ -65,8 +67,9 @@ const getBrandsUser = async (query) => {
             AND p."superCatId" = ${superCatId}
             AND p.status = true
           )
-        `)
-      );
+        `),
+        );
+      }
     }
 
     const result = await brands.findAll({
@@ -88,7 +91,7 @@ const getBrandsUser = async (query) => {
         JOIN inventories i ON i."variantId" = pv.id
         JOIN warehouses w ON w.id = i."warehouseId";
         `,
-      { type: sequelize.QueryTypes.SELECT }
+      { type: sequelize.QueryTypes.SELECT },
     );
     const warehouseMap = {};
 
@@ -112,7 +115,7 @@ const getBrandsUser = async (query) => {
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -126,7 +129,7 @@ const viewBrandUser = async (params) => {
     if (!brandInfo) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
-        "Brand not found"
+        "Brand not found",
       );
     }
 
@@ -144,7 +147,7 @@ const viewBrandUser = async (params) => {
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -154,7 +157,7 @@ const viewBrandPreviewUser = async (params) => {
     if (!params?.brandId) {
       throw rejectResponse(
         statusCode.CLIENT_ERROR.BAD_REQUEST,
-        "Brand ID is required"
+        "Brand ID is required",
       );
     }
 
@@ -165,7 +168,7 @@ const viewBrandPreviewUser = async (params) => {
     if (!brandInfo) {
       throw rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
-        "Brand not found"
+        "Brand not found",
       );
     }
 
@@ -194,7 +197,7 @@ const makeBrandFeaturedUser = async (params, query) => {
     if (featured !== "true" && featured !== "false") {
       return rejectResponse(
         statusCode.CLIENT_ERROR.CONFLICT,
-        "query param must be boolean!"
+        "query param must be boolean!",
       );
     }
     const isBrandExist = await brands.findOne({
@@ -208,19 +211,19 @@ const makeBrandFeaturedUser = async (params, query) => {
       if (result) {
         return successResponse(
           statusCode.SUCCESS.OK,
-          "Brand updated successfully!!"
+          "Brand updated successfully!!",
         );
       }
     } else {
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
-        "Brand not found!"
+        "Brand not found!",
       );
     }
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -236,7 +239,7 @@ const brandOnboardUser = async (body, reqFiles) => {
     if (!isVendorExist) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
-        "Vendor doesn't exist!"
+        "Vendor doesn't exist!",
       );
     } else {
       const isBrandExist = await brands.findOne({
@@ -245,7 +248,7 @@ const brandOnboardUser = async (body, reqFiles) => {
       if (isBrandExist) {
         return rejectResponse(
           statusCode.CLIENT_ERROR.CONFLICT,
-          "Brand already exist!"
+          "Brand already exist!",
         );
       } else {
         const data = {
@@ -269,7 +272,7 @@ const brandOnboardUser = async (body, reqFiles) => {
             file.buffer,
             file.originalname,
             file.mimetype,
-            "brand-assets"
+            "brand-assets",
           );
           uploadedFiles[fieldName] = url;
         }
@@ -313,7 +316,7 @@ const brandOnboardUser = async (body, reqFiles) => {
               } catch (err) {
                 return rejectResponse(
                   statusCode.CLIENT_ERROR.BAD_REQUEST,
-                  "Invalid warehouses JSON format"
+                  "Invalid warehouses JSON format",
                 );
               }
 
@@ -340,7 +343,7 @@ const brandOnboardUser = async (body, reqFiles) => {
                     {
                       returning: true,
                       transaction,
-                    }
+                    },
                   );
 
                   // Prepare brand-warehouse links
@@ -354,7 +357,7 @@ const brandOnboardUser = async (body, reqFiles) => {
                     brandWarehouseLinks,
                     {
                       transaction,
-                    }
+                    },
                   );
 
                   // Commit transaction
@@ -363,7 +366,7 @@ const brandOnboardUser = async (body, reqFiles) => {
                   await transaction.rollback();
                   return rejectResponse(
                     statusCode.SERVER_ERROR.INTERNAL,
-                    "Failed to create warehouses"
+                    "Failed to create warehouses",
                   );
                 }
               }
@@ -372,14 +375,14 @@ const brandOnboardUser = async (body, reqFiles) => {
             if (createdResult) {
               return successResponse(
                 statusCode.SUCCESS.CREATED,
-                "Brand onboarded successfully!!"
+                "Brand onboarded successfully!!",
               );
             }
           }
         } else {
           return rejectResponse(
             statusCode.CLIENT_ERROR.NOT_FOUND,
-            "There's some issue in onboarding the brand!"
+            "There's some issue in onboarding the brand!",
           );
         }
       }
@@ -387,7 +390,7 @@ const brandOnboardUser = async (body, reqFiles) => {
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -402,7 +405,7 @@ const editBrandUser = async (params, body, reqFiles) => {
     if (!isBrandExist) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
-        "Brand doesn't exist!"
+        "Brand doesn't exist!",
       );
     } else {
       const data = {
@@ -429,17 +432,17 @@ const editBrandUser = async (params, body, reqFiles) => {
           });
 
           const existingWarehouseIds = existingLinks.map(
-            (link) => link.warehouseId
+            (link) => link.warehouseId,
           );
 
           // Find warehouses to add
           const toAdd = newWarehouseIds.filter(
-            (id) => !existingWarehouseIds.includes(id)
+            (id) => !existingWarehouseIds.includes(id),
           );
 
           // Find warehouses to remove
           const toRemove = existingWarehouseIds.filter(
-            (id) => !newWarehouseIds.includes(id)
+            (id) => !newWarehouseIds.includes(id),
           );
 
           // Add new associations
@@ -471,7 +474,7 @@ const editBrandUser = async (params, body, reqFiles) => {
           file.buffer,
           file.originalname,
           file.mimetype,
-          "brand-assets"
+          "brand-assets",
         );
         uploadedFiles[fieldName] = url;
       }
@@ -491,19 +494,19 @@ const editBrandUser = async (params, body, reqFiles) => {
       if (result) {
         return successResponse(
           statusCode.SUCCESS.OK,
-          "Brand updated successfully!!"
+          "Brand updated successfully!!",
         );
       } else {
         return rejectResponse(
           statusCode.CLIENT_ERROR.NOT_FOUND,
-          "There's some issue in onboarding the brand!"
+          "There's some issue in onboarding the brand!",
         );
       }
     }
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -518,7 +521,7 @@ const deleteBrandUser = async (params) => {
     if (!isBrandExist) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
-        "Brand doesn't exist!"
+        "Brand doesn't exist!",
       );
     } else {
       // delete all warehouses associate to brand
@@ -536,19 +539,19 @@ const deleteBrandUser = async (params) => {
       if (deleteBrand) {
         return successResponse(
           statusCode.SUCCESS.OK,
-          "Brand deleted successfully!!"
+          "Brand deleted successfully!!",
         );
       } else {
         return rejectResponse(
           statusCode.CLIENT_ERROR.NOT_FOUND,
-          "There's some issue in deleting the brand!"
+          "There's some issue in deleting the brand!",
         );
       }
     }
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -561,7 +564,7 @@ const updateBrandStatusUser = async (body) => {
     if (!Array.isArray(brandIds) || brandIds.length === 0) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.BAD_REQUEST,
-        "Brands array is required!"
+        "Brands array is required!",
       );
     }
 
@@ -572,17 +575,17 @@ const updateBrandStatusUser = async (body) => {
       },
       {
         where: { id: brandIds },
-      }
+      },
     );
 
     return successResponse(
       statusCode.SUCCESS.OK,
-      "Brands updated successfully!"
+      "Brands updated successfully!",
     );
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -609,7 +612,7 @@ const getBrandLinkedWarehousesUser = async (params) => {
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -625,7 +628,7 @@ const assignWarehouseToBrandUser = async (brandId, warehouseId) => {
     if (!productsOfBrand.length)
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
-        "No products found for this brand"
+        "No products found for this brand",
       );
 
     const productIds = productsOfBrand.map((p) => p.id);
@@ -639,7 +642,7 @@ const assignWarehouseToBrandUser = async (brandId, warehouseId) => {
     if (!variants.length) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
-        "No variants found for products of this brand"
+        "No variants found for products of this brand",
       );
     }
     const variantIds = variants.map((v) => v.id);
@@ -647,18 +650,18 @@ const assignWarehouseToBrandUser = async (brandId, warehouseId) => {
     // update inventories
     await inventories.update(
       { warehouseId },
-      { where: { variantId: variantIds } }
+      { where: { variantId: variantIds } },
     );
 
     return successResponse(
       statusCode.SUCCESS.OK,
       "Success!",
-      `Warehouse updated for ${variantIds.length} variants`
+      `Warehouse updated for ${variantIds.length} variants`,
     );
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -674,7 +677,7 @@ const unlinkWarehouseFromBrandUser = async (brandId) => {
     if (!productsOfBrand.length) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
-        "No products found for this brand"
+        "No products found for this brand",
       );
     }
 
@@ -689,7 +692,7 @@ const unlinkWarehouseFromBrandUser = async (brandId) => {
     if (!variants.length) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
-        "No variants found for this brand"
+        "No variants found for this brand",
       );
     }
 
@@ -698,18 +701,18 @@ const unlinkWarehouseFromBrandUser = async (brandId) => {
     // unlink warehouse (set NULL)
     await inventories.update(
       { warehouseId: null },
-      { where: { variantId: variantIds } }
+      { where: { variantId: variantIds } },
     );
 
     return successResponse(
       statusCode.SUCCESS.OK,
       "Success!",
-      `Warehouse unlinked from ${variantIds.length} variants`
+      `Warehouse unlinked from ${variantIds.length} variants`,
     );
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };

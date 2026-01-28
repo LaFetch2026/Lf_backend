@@ -437,13 +437,16 @@ const signInSendOtpUser = async (payload) => {
 const deleteAccountUser = async (payload) => {
   try {
     const isUserExist = await users.findOne({
-      id: payload?.userId,
+      where: {
+        id: payload?.userId,
+      },
     });
     if (isUserExist) {
       const data = {
         isAccountDeleted: true,
         isActive: false,
         isLoggedIn: false,
+        refreshToken: null,
         updatedAt: new Date(),
       };
       const result = await isUserExist.update(data);
