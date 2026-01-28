@@ -45,8 +45,10 @@ const getBrandsUser = async (query) => {
 
     const superCatId = query?.gender;
 
+    const andConditions = [];
+
     if (!isAdmin) {
-      const andConditions = [
+      andConditions.push(
         sequelize.literal(`
         EXISTS (
           SELECT 1
@@ -55,7 +57,7 @@ const getBrandsUser = async (query) => {
           AND p.status = true
         )
       `),
-      ];
+      );
 
       if (superCatId) {
         andConditions.push(
