@@ -2,6 +2,7 @@ const { rejectResponse, successResponse } = require("../utils/response");
 const { statusCode } = require("../utils/statusCode");
 const { uploadToS3 } = require("../utils/s3Uploader");
 const videoAd = require("../models/videoAdModel");
+const { Op } = require("sequelize");
 
 const getVideoAdUser = async (query) => {
   try {
@@ -27,6 +28,17 @@ const getVideoAdUser = async (query) => {
 
 const addVideoAdUser = async (payload, reqFiles) => {
   try {
+    const activeVideoExists = await videoAd.findOne({
+      where: { isActive: true },
+    });
+
+    if (activeVideoExists) {
+      return rejectResponse(
+        statusCode.CLIENT_ERROR.CONFLICT,
+        "An active video ad already exists. Deactivate it before adding a new one.",
+      );
+    }
+
     const data = {
       isActive: payload?.isActive || true,
     };
@@ -89,40 +101,57 @@ const deleteVideoAdUser = async (payload) => {
 const updateVideoAdUser = async (payload, reqFiles, params) => {
   try {
     const isVideoAdExist = await videoAd.findOne({
-      where: {
-        id: params?.videoAdId,
-      },
+      where: { id: params?.videoAdId },
     });
-    if (isVideoAdExist) {
-      const data = {
-        isActive: payload?.isActive,
-        updatedAt: new Date(),
-      };
-      if (Object.keys(reqFiles).length) {
-        const video = reqFiles?.video[0];
-        if (video) {
-          const url = await uploadToS3(
-            video.buffer,
-            video.originalname,
-            video.mimetype,
-            "videoad-assets",
-          );
-          data.videoURL = url;
-        }
-      }
-      const updateVideoAd = await isVideoAdExist.update(data);
-      if (updateVideoAd) {
-        return successResponse(
-          statusCode.SUCCESS.OK,
-          "Video Ad updated successfully!",
-        );
-      }
-    } else {
+
+    if (!isVideoAdExist) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
         "Video Ad not found!",
       );
     }
+
+    const isActive = payload?.isActive === "true";
+
+    // Rule check (exclude current record)
+    if (isActive) {
+      const activeVideoExists = await videoAd.findOne({
+        where: {
+          isActive: true,
+          id: { [Op.ne]: params.videoAdId },
+        },
+      });
+
+      if (activeVideoExists) {
+        return rejectResponse(
+          statusCode.CLIENT_ERROR.CONFLICT,
+          "Another active video ad already exists. Deactivate it first.",
+        );
+      }
+    }
+
+    const data = {
+      isActive,
+      updatedAt: new Date(),
+    };
+
+    if (reqFiles?.video?.length) {
+      const video = reqFiles.video[0];
+      const url = await uploadToS3(
+        video.buffer,
+        video.originalname,
+        video.mimetype,
+        "videoad-assets",
+      );
+      data.videoURL = url;
+    }
+
+    await isVideoAdExist.update(data);
+
+    return successResponse(
+      statusCode.SUCCESS.OK,
+      "Video Ad updated successfully!",
+    );
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
