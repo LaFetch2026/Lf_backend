@@ -1,7 +1,7 @@
 const { DataTypes } = require("sequelize");
 const { sequelize } = require("../db/dbConfig.js");
 
-const videoAd = sequelize.define("videoAds", {
+const videoAd = sequelize.define("video_ads", {
   id: {
     type: DataTypes.INTEGER,
     primaryKey: true,
