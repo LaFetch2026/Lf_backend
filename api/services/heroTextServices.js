@@ -55,7 +55,7 @@ const addHeroTextUser = async (payload) => {
     const data = {
       text: payload?.text,
       superCatId: payload?.superCatId,
-      isActive: true,
+      isActive: payload?.isActive || true,
     };
 
     await heroText.create(data);
