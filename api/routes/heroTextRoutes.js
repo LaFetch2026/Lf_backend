@@ -11,5 +11,5 @@ const { isAuthorized } = require("../middleware/authMiddleware");
 router.get("/hero-text", getHeroText);
 router.post("/hero-text", isAuthorized, addHeroText);
 router.put("/hero-text", isAuthorized, updateHeroText);
-router.delete("/hero-text", isAuthorized, deleteHeroText);
+router.delete("/hero-text/:superCatId", isAuthorized, deleteHeroText);
 module.exports = router;
