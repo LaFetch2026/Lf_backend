@@ -1,5 +1,6 @@
 const { DataTypes } = require("sequelize");
 const { sequelize } = require("../db/dbConfig.js");
+const category = require("./categoryModel.js");
 
 const heroText = sequelize.define("hero_texts", {
   id: {
@@ -11,11 +12,17 @@ const heroText = sequelize.define("hero_texts", {
     type: DataTypes.TEXT,
     allowNull: false,
   },
+  superCatId: {
+    type: DataTypes.INTEGER,
+    allowNull: false,
+  },
   isActive: {
     type: DataTypes.BOOLEAN,
     defaultValue: true,
   },
 });
+
+heroText.belongsTo(category, { foreignKey: "superCatId" });
 
 // sequelize
 //   .sync({ force: false })
