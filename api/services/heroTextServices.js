@@ -4,12 +4,6 @@ const heroText = require("../models/heroTextModel");
 
 const getHeroTextUser = async (query) => {
   try {
-    if (!query?.superCatId) {
-      return rejectResponse(
-        statusCode.CLIENT_ERROR.BAD_REQUEST,
-        "superCatId is required",
-      );
-    }
 
     const whereCondition = {
       superCatId: query.superCatId,
