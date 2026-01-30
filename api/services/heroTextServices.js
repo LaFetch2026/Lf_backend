@@ -63,6 +63,9 @@ const addHeroTextUser = async (payload) => {
 
 const deleteHeroTextUser = async (payload) => {
   try {
+    if (payload.superCatId === "null") {
+      payload.superCatId = null;
+    }
     const existing = await heroText.findOne({
       where: { superCatId: payload.superCatId },
     });
