@@ -7,8 +7,14 @@ const videoAd = sequelize.define("video_ads", {
     primaryKey: true,
     autoIncrement: true,
   },
-  videoURL: {
-    type: DataTypes.STRING,
+
+  webVideoURL: {
+    type: DataTypes.TEXT,
+    allowNull: false,
+  },
+
+  mobileVideoURL: {
+    type: DataTypes.TEXT,
     allowNull: false,
   },
   isActive: {
@@ -20,7 +26,7 @@ const videoAd = sequelize.define("video_ads", {
 // sequelize
 //   .sync({ force: false })
 //   .then(() => {
-//     console.log("videoAd table created successfully.");
+//     console.log("video_ads table created successfully.");
 //   })
 //   .catch((err) => {
 //     console.error("Error creating table:", err);

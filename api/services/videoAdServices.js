@@ -38,33 +38,48 @@ const addVideoAdUser = async (payload, reqFiles) => {
       if (activeVideoExists) {
         return rejectResponse(
           statusCode.CLIENT_ERROR.CONFLICT,
-          "An active video ad already exists. Deactivate it before adding a new one.",
+          "An active video ad already exists. Deactivate it first.",
         );
       }
     }
 
-    const data = {
-      isActive: payload?.isActive || true,
-    };
-    if (Object.keys(reqFiles).length) {
-      const video = reqFiles?.video[0];
-      if (video) {
-        const url = await uploadToS3(
-          video.buffer,
-          video.originalname,
-          video.mimetype,
-          "videoad-assets",
-        );
-        data.videoURL = url;
-      }
-    }
-    const result = await videoAd.create(data);
-    if (result) {
-      return successResponse(
-        statusCode.SUCCESS.CREATED,
-        "Video Ad Added Successfully!",
+    if (!reqFiles?.webVideo || !reqFiles?.mobileVideo) {
+      return rejectResponse(
+        statusCode.CLIENT_ERROR.BAD_REQUEST,
+        "Both web and mobile videos are required.",
       );
     }
+
+    const data = {
+      isActive,
+    };
+
+    // ---- Web Video Upload ----
+    const webVideo = reqFiles.webVideo[0];
+    const webUrl = await uploadToS3(
+      webVideo.buffer,
+      webVideo.originalname,
+      webVideo.mimetype,
+      "videoad-assets",
+    );
+    data.webVideoURL = webUrl;
+
+    // ---- Mobile Video Upload ----
+    const mobileVideo = reqFiles.mobileVideo[0];
+    const mobileUrl = await uploadToS3(
+      mobileVideo.buffer,
+      mobileVideo.originalname,
+      mobileVideo.mimetype,
+      "videoad-assets",
+    );
+    data.mobileVideoURL = mobileUrl;
+
+    await videoAd.create(data);
+
+    return successResponse(
+      statusCode.SUCCESS.CREATED,
+      "Video Ad Added Successfully!",
+    );
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
@@ -111,13 +126,12 @@ const updateVideoAdUser = async (payload, reqFiles, params) => {
     if (!isVideoAdExist) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
-        "Video Ad not found!",
+        "Video Ad not found!"
       );
     }
 
     const isActive = payload?.isActive === "true";
 
-    // Rule check (exclude current record)
     if (isActive) {
       const activeVideoExists = await videoAd.findOne({
         where: {
@@ -129,7 +143,7 @@ const updateVideoAdUser = async (payload, reqFiles, params) => {
       if (activeVideoExists) {
         return rejectResponse(
           statusCode.CLIENT_ERROR.CONFLICT,
-          "Another active video ad already exists. Deactivate it first.",
+          "Another active video ad already exists."
         );
       }
     }
@@ -139,27 +153,38 @@ const updateVideoAdUser = async (payload, reqFiles, params) => {
       updatedAt: new Date(),
     };
 
-    if (reqFiles?.video?.length) {
-      const video = reqFiles.video[0];
-      const url = await uploadToS3(
-        video.buffer,
-        video.originalname,
-        video.mimetype,
-        "videoad-assets",
+    // ---- Replace Web Video (optional) ----
+    if (reqFiles?.webVideo?.length) {
+      const webVideo = reqFiles.webVideo[0];
+      data.webVideoURL = await uploadToS3(
+        webVideo.buffer,
+        webVideo.originalname,
+        webVideo.mimetype,
+        "videoad-assets"
       );
-      data.videoURL = url;
+    }
+
+    // ---- Replace Mobile Video (optional) ----
+    if (reqFiles?.mobileVideo?.length) {
+      const mobileVideo = reqFiles.mobileVideo[0];
+      data.mobileVideoURL = await uploadToS3(
+        mobileVideo.buffer,
+        mobileVideo.originalname,
+        mobileVideo.mimetype,
+        "videoad-assets"
+      );
     }
 
     await isVideoAdExist.update(data);
 
     return successResponse(
       statusCode.SUCCESS.OK,
-      "Video Ad updated successfully!",
+      "Video Ad updated successfully!"
     );
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message,
+      err?.message
     );
   }
 };
