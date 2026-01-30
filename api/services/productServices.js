@@ -1708,6 +1708,7 @@ const filterProductsUser = async (query) => {
       "mrp",
       "imageUrls",
       "rating",
+      "status",
       "createdAt",
     ];
 
