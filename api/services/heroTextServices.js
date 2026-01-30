@@ -44,7 +44,7 @@ const addHeroTextUser = async (payload) => {
     const data = {
       text: payload?.text,
       superCatId: payload?.superCatId,
-      isActive: payload?.isActive || true,
+      isActive: payload?.isActive === "true" || payload?.isActive === true,
     };
 
     await heroText.create(data);
@@ -106,7 +106,7 @@ const updateHeroTextUser = async (payload) => {
 
     await existing.update({
       text: payload?.text,
-      isActive: payload?.isActive,
+      isActive: payload?.isActive === "true" || payload?.isActive === true,
       updatedAt: new Date(),
     });
 
