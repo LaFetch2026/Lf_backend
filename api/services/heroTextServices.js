@@ -34,13 +34,6 @@ const getHeroTextUser = async (query) => {
 
 const addHeroTextUser = async (payload) => {
   try {
-    if (!payload?.superCatId) {
-      return rejectResponse(
-        statusCode.CLIENT_ERROR.BAD_REQUEST,
-        "superCatId is required",
-      );
-    }
-
     const existing = await heroText.findOne({
       where: { superCatId: payload.superCatId },
     });
@@ -101,13 +94,6 @@ const deleteHeroTextUser = async (payload) => {
 
 const updateHeroTextUser = async (payload) => {
   try {
-    if (!payload?.superCatId) {
-      return rejectResponse(
-        statusCode.CLIENT_ERROR.BAD_REQUEST,
-        "superCatId is required",
-      );
-    }
-
     const existing = await heroText.findOne({
       where: { superCatId: payload.superCatId },
     });
