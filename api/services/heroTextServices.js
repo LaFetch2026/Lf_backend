@@ -4,7 +4,9 @@ const heroText = require("../models/heroTextModel");
 
 const getHeroTextUser = async (query) => {
   try {
-
+    if (query.superCatId === "null") {
+      query.superCatId = null;
+    }
     const whereCondition = {
       superCatId: query.superCatId,
     };
