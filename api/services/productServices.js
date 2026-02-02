@@ -559,10 +559,10 @@ const deleteProductVariantUser = async (params) => {
       });
 
       if (inventory) {
-        await inventories.destroy();
+        await inventory.destroy();
       }
 
-      await productVariants.destroy();
+      await isVariantExist.destroy();
 
       return successResponse(
         statusCode.SUCCESS.OK,
