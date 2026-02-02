@@ -1592,7 +1592,12 @@ const filterProductsUser = async (query) => {
         break;
       case "discount":
         order = [
-          [Sequelize.literal('((mrp - "basePrice") / mrp) * 100'), "DESC"],
+          [
+            Sequelize.literal(
+              '((products."mrp" - products."basePrice") / NULLIF(products."mrp", 0)) * 100',
+            ),
+            "DESC",
+          ],
         ];
         break;
       case "whats_new":
