@@ -181,8 +181,8 @@ const syncProducts = async (req, res) => {
 
 const getSizeCharts = async (req, res) => {
   try {
-    const vendorID = req.user?.vendorID;
-    const result = await getSizeChartsUser(vendorID);
+    const query = req.query;
+    const result = await getSizeChartsUser(query);
     res.status(result.status).json(result);
   } catch (err) {
     res.status(err?.status).json(err);

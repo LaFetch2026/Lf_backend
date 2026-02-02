@@ -929,7 +929,7 @@ const syncProductsUser = async (query) => {
   }
 };
 
-const getSizeChartsUser = async (vendorID) => {
+const getSizeChartsUser = async (query) => {
   try {
     const includeClause = [
       {
@@ -953,7 +953,7 @@ const getSizeChartsUser = async (vendorID) => {
       },
     ];
 
-    if (vendorID) {
+    if (query?.of) {
       includeClause.push({
         model: brands,
         required: true,
@@ -961,7 +961,7 @@ const getSizeChartsUser = async (vendorID) => {
         include: [
           {
             model: vendors,
-            where: { id: vendorID },
+            where: { id: query?.of },
             attributes: [],
             through: { attributes: [] },
             required: true,
