@@ -49,20 +49,7 @@ const getProductsUser = async (query) => {
     const includeClause = [];
 
     if (query?.of) {
-      includeClause.push({
-        model: brands,
-        required: true,
-        include: [
-          {
-            model: vendors,
-            where: { id: query?.of },
-            attributes: [],
-            through: { attributes: [] },
-            required: true,
-          },
-        ],
-        attributes: [],
-      });
+      whereClause.vendorId = query.of;
     } else {
       includeClause.push({
         model: brands,
