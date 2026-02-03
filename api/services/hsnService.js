@@ -21,7 +21,7 @@ const getAllHSNCodesUser = async (query) => {
       where: whereClause,
       limit: parseInt(limit),
       offset: parseInt(offset),
-      order: [["hsnCode", "ASC"]],
+      order: [["hsnCode", "DESC"]],
     });
 
     return successResponse(

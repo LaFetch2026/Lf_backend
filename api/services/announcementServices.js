@@ -8,7 +8,7 @@ const createAnnouncementUser = async (payload, file) => {
     if (!payload.text) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
-        "Text is required"
+        "Text is required",
       );
     }
 
@@ -18,7 +18,7 @@ const createAnnouncementUser = async (payload, file) => {
         file.buffer,
         file.originalname,
         file.mimetype,
-        "announcement-assets"
+        "announcement-assets",
       );
     }
 
@@ -28,12 +28,12 @@ const createAnnouncementUser = async (payload, file) => {
     });
     return successResponse(
       statusCode.SUCCESS.CREATED,
-      "Announcement created successfully"
+      "Announcement created successfully",
     );
   } catch (error) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -46,12 +46,17 @@ const getAllAnnouncementsUser = async (query) => {
     if (query.status !== undefined) {
       whereCondition.isActive = query.status === "true";
     }
-    const result = await announcement.findAll({ where: whereCondition });
+
+    const result = await announcement.findAll({
+      where: whereCondition,
+      order: [["createdAt", "DESC"]],
+    });
+
     return successResponse(statusCode.SUCCESS.OK, "Success!", result);
-  } catch (error) {
+  } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -62,7 +67,7 @@ const updateAnnouncementUser = async (id, payload, file) => {
     if (!existing) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.BAD_REQUEST,
-        "Announcement not found"
+        "Announcement not found",
       );
     }
 
@@ -72,7 +77,7 @@ const updateAnnouncementUser = async (id, payload, file) => {
         file.buffer,
         file.originalname,
         file.mimetype,
-        "announcement-assets"
+        "announcement-assets",
       );
     }
 
@@ -83,12 +88,12 @@ const updateAnnouncementUser = async (id, payload, file) => {
 
     return successResponse(
       statusCode.SUCCESS.OK,
-      "Announcement updated successfully"
+      "Announcement updated successfully",
     );
   } catch (error) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -99,7 +104,7 @@ const deleteAnnouncementUser = async (id) => {
     if (!existing) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.BAD_REQUEST,
-        "Announcement not found"
+        "Announcement not found",
       );
     }
 
@@ -107,12 +112,12 @@ const deleteAnnouncementUser = async (id) => {
 
     return successResponse(
       statusCode.SUCCESS.OK,
-      "Announcement deleted successfully"
+      "Announcement deleted successfully",
     );
   } catch (error) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };

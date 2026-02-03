@@ -28,12 +28,13 @@ const getReturnPoliciesUser = async (vendorID) => {
           ],
         },
       ],
+      order: [["createdAt", "DESC"]],
     });
     return successResponse(statusCode.SUCCESS.OK, "Success!", isPolicyExist);
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -51,7 +52,7 @@ const addReturnPolicyUser = async (payload) => {
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -74,19 +75,19 @@ const updateReturnPolicyUser = async (params, payload) => {
       if (result) {
         return successResponse(
           statusCode.SUCCESS.OK,
-          "Return policy updated successfully!"
+          "Return policy updated successfully!",
         );
       }
     } else {
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
-        "Return policy not found!"
+        "Return policy not found!",
       );
     }
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -103,19 +104,19 @@ const deleteReturnPolicyUser = async (params) => {
       if (result) {
         return successResponse(
           statusCode.SUCCESS.OK,
-          "Return policy deleted successfully!"
+          "Return policy deleted successfully!",
         );
       }
     } else {
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
-        "Policy not found!"
+        "Policy not found!",
       );
     }
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };

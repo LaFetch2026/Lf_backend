@@ -14,7 +14,7 @@ const addCouponUser = async (payload, vendorID) => {
     if (isCouponExist) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.CONFLICT,
-        "Coupon code already exist!"
+        "Coupon code already exist!",
       );
     } else {
       const data = {
@@ -48,7 +48,7 @@ const addCouponUser = async (payload, vendorID) => {
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -60,18 +60,21 @@ const getCouponUser = async (vendorID) => {
     if (vendorID) {
       whereClause.vendorId = vendorID;
     }
+
     const isCouponExist = await coupons.findAll({
       where: whereClause,
+      order: [["createdAt", "DESC"]],
     });
+
     return successResponse(
       statusCode.SUCCESS.CREATED,
       "Success!",
-      isCouponExist
+      isCouponExist,
     );
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -112,19 +115,19 @@ const updateCouponUser = async (params, payload) => {
       if (result) {
         return successResponse(
           statusCode.SUCCESS.OK,
-          "Coupon updated successfully!"
+          "Coupon updated successfully!",
         );
       }
     } else {
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
-        "Coupon not found!"
+        "Coupon not found!",
       );
     }
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -141,19 +144,19 @@ const deleteCouponUser = async (params) => {
       if (result) {
         return successResponse(
           statusCode.SUCCESS.OK,
-          "Coupon deleted successfully!"
+          "Coupon deleted successfully!",
         );
       }
     } else {
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
-        "Coupon not found!"
+        "Coupon not found!",
       );
     }
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -170,13 +173,13 @@ const getCouponByIdUser = async (params) => {
     } else {
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
-        "Coupon not found!"
+        "Coupon not found!",
       );
     }
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -199,7 +202,7 @@ const getPromotionsUser = async (query, vendorID) => {
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -226,7 +229,7 @@ const addPromotionUser = async (payload, reqFiles, vendorID) => {
         file.buffer,
         file.originalname,
         file.mimetype,
-        "promotion-assets"
+        "promotion-assets",
       );
       uploadedFiles[fieldName] = url;
     }
@@ -236,12 +239,12 @@ const addPromotionUser = async (payload, reqFiles, vendorID) => {
     return successResponse(
       statusCode.SUCCESS.CREATED,
       "Promotion added!",
-      result
+      result,
     );
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -256,7 +259,7 @@ const updatePromotionUser = async (params, payload, reqFiles) => {
     if (!isPromotionExist) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.CONFLICT,
-        "Promotion doesn't exist!"
+        "Promotion doesn't exist!",
       );
     } else {
       const data = {
@@ -279,7 +282,7 @@ const updatePromotionUser = async (params, payload, reqFiles) => {
           file.buffer,
           file.originalname,
           file.mimetype,
-          "promotion-assets"
+          "promotion-assets",
         );
         uploadedFiles[fieldName] = url;
       }
@@ -289,14 +292,14 @@ const updatePromotionUser = async (params, payload, reqFiles) => {
       if (result) {
         return successResponse(
           statusCode.SUCCESS.OK,
-          "Promotion updated successfully!"
+          "Promotion updated successfully!",
         );
       }
     }
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -313,19 +316,19 @@ const deletePromotionUser = async (params) => {
       if (result) {
         return successResponse(
           statusCode.SUCCESS.OK,
-          "Promotion deleted successfully!"
+          "Promotion deleted successfully!",
         );
       }
     } else {
       return rejectResponse(
         statusCode.CLIENT_ERROR.CONFLICT,
-        "Promotion doesn't exist!"
+        "Promotion doesn't exist!",
       );
     }
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -340,7 +343,7 @@ const updatePromotionStatusUser = async (params, query) => {
     if (!isPromotionExist) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.CONFLICT,
-        "Promotion doesn't exist!"
+        "Promotion doesn't exist!",
       );
     } else {
       const data = {
@@ -351,14 +354,14 @@ const updatePromotionStatusUser = async (params, query) => {
       if (result) {
         return successResponse(
           statusCode.SUCCESS.OK,
-          "Promotion updated successfully!"
+          "Promotion updated successfully!",
         );
       }
     }
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };

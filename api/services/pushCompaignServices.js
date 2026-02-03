@@ -33,13 +33,13 @@ const createPushCompaignUser = async (body) => {
       await pushCampaignSegment.create(data);
       return successResponse(
         statusCode.SUCCESS.CREATED,
-        "Compaign added successfully!"
+        "Compaign added successfully!",
       );
     }
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -51,23 +51,25 @@ const getPushCompaignByIdUser = async (params) => {
         campaignId: params?.id,
       },
       include: pushCampaign,
+      order: [["createdAt", "DESC"]],
     });
+
     if (isCompaignExist) {
       return successResponse(
         statusCode.SUCCESS.OK,
         "Success!",
-        isCompaignExist
+        isCompaignExist,
       );
     } else {
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
-        "Compaign not found!"
+        "Compaign not found!",
       );
     }
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -96,19 +98,19 @@ const updatePushCompaignUser = async (params, body) => {
       if (result) {
         return successResponse(
           statusCode.SUCCESS.OK,
-          "Compaign updated successfully!"
+          "Compaign updated successfully!",
         );
       }
     } else {
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
-        "Compaign not found!"
+        "Compaign not found!",
       );
     }
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -120,7 +122,7 @@ const getPushCompaignsUser = async () => {
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -139,18 +141,18 @@ const deletePushCompaignUser = async (params) => {
       await isCompaignExist.destroy();
       return successResponse(
         statusCode.SUCCESS.OK,
-        "Campaign and related segments deleted successfully!"
+        "Campaign and related segments deleted successfully!",
       );
     } else {
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
-        "Compaign not found!"
+        "Compaign not found!",
       );
     }
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -174,7 +176,7 @@ const sendCompaignNotificationUser = async (params) => {
       if (!tokens.length) {
         return rejectResponse(
           statusCode.CLIENT_ERROR.NOT_FOUND,
-          "No FCM tokens found"
+          "No FCM tokens found",
         );
       }
 
@@ -184,9 +186,9 @@ const sendCompaignNotificationUser = async (params) => {
             token,
             isCompaignExist?.title,
             isCompaignExist?.body,
-            isCompaignExist?.richMediaUrl
-          )
-        )
+            isCompaignExist?.richMediaUrl,
+          ),
+        ),
       );
 
       return successResponse(
@@ -195,18 +197,18 @@ const sendCompaignNotificationUser = async (params) => {
         {
           sent: results.length,
           tokensCount: tokens.length,
-        }
+        },
       );
     } else {
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
-        "Compaign not found!"
+        "Compaign not found!",
       );
     }
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -224,21 +226,21 @@ const createFCMTokenUser = async (body) => {
     if (isFCMExist) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.CONFLICT,
-        "FCM token already exist!"
+        "FCM token already exist!",
       );
     } else {
       const result = await userFcmTokens.create(data);
       if (result) {
         return successResponse(
           statusCode.SUCCESS.OK,
-          "FCM token created successfully!"
+          "FCM token created successfully!",
         );
       }
     }
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };

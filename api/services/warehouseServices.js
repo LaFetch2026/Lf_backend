@@ -18,7 +18,7 @@ const addWarehouseUser = async (payload) => {
     if (isWarehouseExist) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.CONFLICT,
-        "Warehouse already exist with the same name!"
+        "Warehouse already exist with the same name!",
       );
     } else {
       const data = {
@@ -39,7 +39,7 @@ const addWarehouseUser = async (payload) => {
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -68,12 +68,13 @@ const getWarehousesUser = async (vendorID) => {
 
     const result = await warehouse.findAll({
       include: includeClause,
+      order: [["createdAt", "DESC"]],
     });
     return successResponse(statusCode.SUCCESS.OK, "Success!", result);
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -101,19 +102,19 @@ const updateWarehouseUser = async (params, payload) => {
       if (result) {
         return successResponse(
           statusCode.SUCCESS.OK,
-          "Warehouse updated successfully!"
+          "Warehouse updated successfully!",
         );
       }
     } else {
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
-        "Warehouse not found!"
+        "Warehouse not found!",
       );
     }
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -130,19 +131,19 @@ const deleteWarehouseUser = async (params) => {
       if (result) {
         return successResponse(
           statusCode.SUCCESS.OK,
-          "Warehouse deleted successfully!"
+          "Warehouse deleted successfully!",
         );
       }
     } else {
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
-        "Warehouse not found!"
+        "Warehouse not found!",
       );
     }
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -157,7 +158,7 @@ const syncWarehousesUser = async (params) => {
       if (!locations?.data?.shipping_address?.length) {
         return rejectResponse(
           statusCode.CLIENT_ERROR.NOT_FOUND,
-          "No pickup locations found from Shiprocket"
+          "No pickup locations found from Shiprocket",
         );
       }
 
@@ -178,13 +179,13 @@ const syncWarehousesUser = async (params) => {
       }
       return successResponse(
         statusCode.SUCCESS.CREATED,
-        "Warehouses synced successfully!"
+        "Warehouses synced successfully!",
       );
     }
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };

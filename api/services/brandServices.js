@@ -80,6 +80,7 @@ const getBrandsUser = async (query) => {
         [Op.and]: andConditions,
       },
       include: includeClause,
+      order: [["createdAt", "DESC"]],
     });
 
     const brandWarehouses = await sequelize.query(

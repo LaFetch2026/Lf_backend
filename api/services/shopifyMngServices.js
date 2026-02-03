@@ -15,7 +15,7 @@ const addShopifyAccountUser = async (payload) => {
     if (isAccountExist) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.CONFLICT,
-        "Vendor shopify credentials already exist!"
+        "Vendor shopify credentials already exist!",
       );
     } else {
       const data = {
@@ -26,13 +26,13 @@ const addShopifyAccountUser = async (payload) => {
       await shopifyAccounts.create(data);
       return successResponse(
         statusCode.SUCCESS.CREATED,
-        "Shopify account added!"
+        "Shopify account added!",
       );
     }
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -52,13 +52,14 @@ const getShopifyAccountsUser = async () => {
           ],
         },
       ],
+      order: [["createdAt", "DESC"]],
     });
 
     return successResponse(statusCode.SUCCESS.OK, "Success!", result);
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -80,19 +81,19 @@ const updateShopifyAccountUser = async (params, body) => {
       if (result) {
         return successResponse(
           statusCode.SUCCESS.OK,
-          "Shopify account updated successfully!"
+          "Shopify account updated successfully!",
         );
       }
     } else {
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
-        "Shopify account not found!"
+        "Shopify account not found!",
       );
     }
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -109,19 +110,19 @@ const deleteShopifyAccountUser = async (params) => {
       if (result) {
         return successResponse(
           statusCode.SUCCESS.OK,
-          "Shopify account deleted successfully!"
+          "Shopify account deleted successfully!",
         );
       }
     } else {
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
-        "Shopify account not found!"
+        "Shopify account not found!",
       );
     }
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };

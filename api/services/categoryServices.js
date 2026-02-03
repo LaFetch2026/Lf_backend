@@ -36,6 +36,7 @@ const getCategoriesUser = async (query) => {
             attributes: ["id", "name"],
           },
         ],
+        order: [["createdAt", "DESC"]],
       });
 
       return successResponse(statusCode.SUCCESS.OK, "Success!", result);
@@ -45,6 +46,7 @@ const getCategoriesUser = async (query) => {
     const categories = await category.findAll({
       where: whereClause,
       raw: true,
+      order: [["createdAt", "DESC"]],
     });
 
     if (!categories.length) {
@@ -72,7 +74,7 @@ const getCategoriesUser = async (query) => {
     });
 
     const filteredCategories = categories.filter((cat) =>
-      validCategoryIds.has(cat.id)
+      validCategoryIds.has(cat.id),
     );
 
     const parentIds = [
@@ -101,7 +103,7 @@ const getCategoriesUser = async (query) => {
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -118,7 +120,7 @@ const getCategoryByIdUser = async (params) => {
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -139,7 +141,7 @@ const addCategoryUser = async (payload, reqFiles) => {
         file.buffer,
         file.originalname,
         file.mimetype,
-        "category-assets"
+        "category-assets",
       );
       uploadedFiles[fieldName] = url;
     }
@@ -151,7 +153,7 @@ const addCategoryUser = async (payload, reqFiles) => {
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -183,7 +185,7 @@ const updateCategoryUser = async (params, payload, reqFiles) => {
           file.buffer,
           file.originalname,
           file.mimetype,
-          "category-assets"
+          "category-assets",
         );
         uploadedFiles[fieldName] = url;
       }
@@ -194,18 +196,18 @@ const updateCategoryUser = async (params, payload, reqFiles) => {
       if (result)
         return successResponse(
           statusCode.SUCCESS.OK,
-          "Category updated successfully!"
+          "Category updated successfully!",
         );
     } else {
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
-        "Category not found!"
+        "Category not found!",
       );
     }
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -227,19 +229,19 @@ const deleteCategoryUser = async (params) => {
       if (result) {
         return successResponse(
           statusCode.SUCCESS.OK,
-          "Category deleted successfully!"
+          "Category deleted successfully!",
         );
       }
     } else {
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
-        "Category not found!"
+        "Category not found!",
       );
     }
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -302,12 +304,12 @@ const getCategoryHierarchyUser = async () => {
     return successResponse(
       statusCode.SUCCESS.OK,
       "Success!",
-      filteredHierarchy
+      filteredHierarchy,
     );
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -376,12 +378,12 @@ const subCategoryProductsUser = async (query) => {
     return successResponse(
       statusCode.SUCCESS.OK,
       "Success!",
-      categoryMap[catId]
+      categoryMap[catId],
     );
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -394,7 +396,7 @@ const updateCategoryStatusUser = async (body) => {
     if (!Array.isArray(categoryIds) || categoryIds.length === 0) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.BAD_REQUEST,
-        "Categories array is required!"
+        "Categories array is required!",
       );
     }
 
@@ -405,17 +407,17 @@ const updateCategoryStatusUser = async (body) => {
       },
       {
         where: { id: categoryIds },
-      }
+      },
     );
 
     return successResponse(
       statusCode.SUCCESS.OK,
-      "Categories updated successfully!"
+      "Categories updated successfully!",
     );
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };

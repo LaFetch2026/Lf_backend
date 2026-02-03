@@ -23,13 +23,16 @@ const getInternalUsersService = async () => {
         "isActive",
         "isAccountDeleted",
         "isInvited",
+        "createdAt",
       ],
+      order: [["createdAt", "DESC"]],
     });
+
     return successResponse(statusCode.SUCCESS.OK, "Success!", result);
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -51,13 +54,16 @@ const getCustomersService = async () => {
         "phone",
         "roleId",
         "isActive",
+        "createdAt",
       ],
+      order: [["createdAt", "DESC"]],
     });
+
     return successResponse(statusCode.SUCCESS.OK, "Success!", result);
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -73,12 +79,12 @@ const onboardInternalUserService = async (payload) => {
       if (!isUserExist.isAccountDeleted) {
         return rejectResponse(
           statusCode.CLIENT_ERROR.CONFLICT,
-          "User already exists!"
+          "User already exists!",
         );
       } else {
         return rejectResponse(
           statusCode.CLIENT_ERROR.CONFLICT,
-          "This account was deleted. Please contact support."
+          "This account was deleted. Please contact support.",
         );
       }
     }
@@ -101,18 +107,18 @@ const onboardInternalUserService = async (payload) => {
       return successResponse(
         statusCode.SUCCESS.OK,
         "Success!",
-        userCredentials
+        userCredentials,
       );
     } else {
       return rejectResponse(
         statusCode.CLIENT_ERROR.CONFLICT,
-        "Error in creating the user!"
+        "Error in creating the user!",
       );
     }
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -134,19 +140,19 @@ const updateInternalUserService = async (params, body) => {
       if (result) {
         return successResponse(
           statusCode.SUCCESS.OK,
-          "User updated successfully!"
+          "User updated successfully!",
         );
       }
     } else {
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
-        "User not found!"
+        "User not found!",
       );
     }
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -168,19 +174,19 @@ const deleteInternalUserService = async (params) => {
       if (result) {
         return successResponse(
           statusCode.SUCCESS.OK,
-          "User deleted successfully!"
+          "User deleted successfully!",
         );
       }
     } else {
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
-        "User not found!"
+        "User not found!",
       );
     }
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };

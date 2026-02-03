@@ -671,12 +671,13 @@ const getBannersUser = async (query) => {
           attributes: ["id", "name"],
         },
       ],
+      order: [["createdAt", "DESC"]],
     });
     return successResponse(statusCode.SUCCESS.OK, "Success!", result);
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message,
+      err?.message
     );
   }
 };

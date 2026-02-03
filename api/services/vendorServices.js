@@ -170,7 +170,9 @@ const getVendorsUser = async (query) => {
         "onBoardingCompletedAt",
         "isVerified",
         "isDocumentsSubmitted",
+        "createdAt",
       ],
+      order: [["createdAt", "DESC"]],
     });
     return successResponse(statusCode.SUCCESS.OK, "Success!", findVendor);
   } catch (err) {
@@ -270,8 +272,6 @@ const vendorDocumentStatusUser = async (params, query) => {
     );
   }
 };
-
-
 
 module.exports = {
   onboardVendorUser,
