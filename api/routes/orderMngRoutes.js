@@ -17,6 +17,7 @@ const {
   initiatePayment,
   orderAccept,
   printManifest,
+  shiprocketWebhookHandler,
 } = require("../controllers/orderMngController");
 
 router.post("/initiate-payment", isAuthorized, initiatePayment);
@@ -46,5 +47,7 @@ router.get("/get-settlements", isAuthorized, getSettlements);
 router.patch("/orders/:orderItemId/accept", isAuthorized, orderAccept);
 
 router.get("/order/:shipRocketId/print-manifest", isAuthorized, printManifest);
+
+router.post("/webhook-order-status", shiprocketWebhookHandler);
 
 module.exports = router;
