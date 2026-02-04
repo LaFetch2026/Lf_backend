@@ -19,6 +19,7 @@ const {
   checkShiprocketServiceAvailability,
   fetchIntegratedShiprocketChannels,
   excahngeShiprocketOrder,
+  printOrderManifest,
 } = require("../utils/shipRocketAPIs");
 const inventories = require("../models/inventoriesModel");
 const warehouse = require("../models/warehouseModel");
@@ -1647,6 +1648,40 @@ const orderAcceptUser = async (params, query) => {
   }
 };
 
+const printManifestUser = async (params) => {
+  try {
+    const { shipRocketId } = params;
+    if (shipRocketId) {
+      const loginRes = await authenticateShiprocket();
+      if (loginRes) {
+        const shiprocketToken = loginRes.token;
+        const payload = {
+          order_ids: [shipRocketId],
+        };
+
+        const manifestUrl = await printOrderManifest(payload, shiprocketToken);
+
+        if (!manifestUrl) {
+          return rejectResponse(
+            statusCode.SERVER_ERROR.BAD_GATEWAY,
+            "Manifest URL not returned from Shiprocket",
+          );
+        }
+        return successResponse(
+          statusCode.SUCCESS.OK,
+          "Shipment manifest printed successfully",
+          { manifest_url: manifestUrl },
+        );
+      }
+    }
+  } catch (err) {
+    return rejectResponse(
+      statusCode.SERVER_ERROR.BAD_GATEWAY,
+      err?.response?.data || err?.message || err,
+    );
+  }
+};
+
 module.exports = {
   placeOrderUser,
   orderHistoryUser,
@@ -1663,4 +1698,5 @@ module.exports = {
   initiatePaymentUser,
   updateTrackingForOrderItem,
   orderAcceptUser,
+  printManifestUser,
 };

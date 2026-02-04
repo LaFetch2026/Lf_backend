@@ -11,7 +11,7 @@ const authenticateShiprocket = async () => {
     {
       email: SHIPROCKET_EMAIL,
       password: SHIPROCKET_PAAS,
-    }
+    },
   );
 
   return loginRes;
@@ -26,7 +26,7 @@ const placeShiprocket = async (shiprocketOrderPayload, shiprocketToken) => {
         Authorization: `Bearer ${shiprocketToken}`,
         "Content-Type": "application/json",
       },
-    }
+    },
   );
   return shiprocketOrderRes;
 };
@@ -40,14 +40,14 @@ const cancelShiprocketOrder = async (cancelPayload, shiprocketToken) => {
         Authorization: `Bearer ${shiprocketToken}`,
         "Content-Type": "application/json",
       },
-    }
+    },
   );
   return shiprocketOrderRes;
 };
 
 const returnShiprocketOrder = async (
   shiprocketOrderPayload,
-  shiprocketToken
+  shiprocketToken,
 ) => {
   const { data: shiprocketOrderRes } = await axios.post(
     `${SHIPROCKET_BASE_URL}/orders/create/return`,
@@ -57,14 +57,14 @@ const returnShiprocketOrder = async (
         Authorization: `Bearer ${shiprocketToken}`,
         "Content-Type": "application/json",
       },
-    }
+    },
   );
   return shiprocketOrderRes;
 };
 
 const checkShiprocketServiceAvailability = async (
   shiprocketOrderPayload,
-  shiprocketToken
+  shiprocketToken,
 ) => {
   const { data: shiprocketOrderRes } = await axios.get(
     `${SHIPROCKET_BASE_URL}/courier/serviceability/${shiprocketOrderPayload}`,
@@ -73,7 +73,7 @@ const checkShiprocketServiceAvailability = async (
         Authorization: `Bearer ${shiprocketToken}`,
         "Content-Type": "application/json",
       },
-    }
+    },
   );
 
   return shiprocketOrderRes;
@@ -87,7 +87,7 @@ const fetchIntegratedShiprocketChannels = async (shiprocketToken) => {
         Authorization: `Bearer ${shiprocketToken}`,
         "Content-Type": "application/json",
       },
-    }
+    },
   );
 
   if (shiprocketOrderRes?.data.length) {
@@ -97,7 +97,7 @@ const fetchIntegratedShiprocketChannels = async (shiprocketToken) => {
 
 const excahngeShiprocketOrder = async (
   shiprocketOrderPayload,
-  shiprocketToken
+  shiprocketToken,
 ) => {
   const { data: shiprocketOrderRes } = await axios.post(
     `${SHIPROCKET_BASE_URL}/orders/create/exchange`,
@@ -107,7 +107,7 @@ const excahngeShiprocketOrder = async (
         Authorization: `Bearer ${shiprocketToken}`,
         "Content-Type": "application/json",
       },
-    }
+    },
   );
   return shiprocketOrderRes;
 };
@@ -120,10 +120,35 @@ const fetchAllPickupLocations = async (shiprocketToken) => {
         Authorization: `Bearer ${shiprocketToken}`,
         "Content-Type": "application/json",
       },
-    }
+    },
   );
 
   return shiprocketOrderRes;
+};
+
+const printOrderManifest = async (shiprocketOrderPayload, shiprocketToken) => {
+  try {
+    const { data } = await axios.post(
+      `${SHIPROCKET_BASE_URL}/manifests/print`,
+      shiprocketOrderPayload,
+      {
+        headers: {
+          Authorization: `Bearer ${shiprocketToken}`,
+          "Content-Type": "application/json",
+        },
+      },
+    );
+
+    // Only return manifest URL
+    if (data?.manifest_url) {
+      return data.manifest_url;
+    }
+
+    throw new Error("Manifest URL not found in Shiprocket response");
+  } catch (err) {
+    console.error("Error printing manifest:", err.message);
+    throw err;
+  }
 };
 
 module.exports = {
@@ -135,4 +160,5 @@ module.exports = {
   fetchIntegratedShiprocketChannels,
   excahngeShiprocketOrder,
   fetchAllPickupLocations,
+  printOrderManifest,
 };
