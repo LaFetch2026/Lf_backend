@@ -1738,33 +1738,42 @@ const filterProductsUser = async (query) => {
 
 const filterMetadataUser = async (query) => {
   try {
+    const {
+      superCatId,
+      catId,
+      subCatId,
+      collectionId,
+      brandId, // important for color/size narrowing
+    } = query;
+
+    /* ---------- BASE PRODUCT FILTER ---------- */
     const where = { status: true };
 
-    if (query.superCatId) where.superCatId = query.superCatId;
-    if (query.catId) where.catId = query.catId;
-    if (query.subCatId) where.subCatId = query.subCatId;
+    if (superCatId) where.superCatId = superCatId;
+    if (catId) where.catId = catId;
+    if (subCatId) where.subCatId = subCatId;
 
-    /* ---------- PRODUCTS (WITH OPTIONAL COLLECTION FILTER) ---------- */
-    const productQuery = {
-      where,
-      attributes: ["id", "brandId"],
-      raw: true,
-    };
+    /* ---------- INCLUDE (COLLECTION) ---------- */
+    const include = [];
 
-    if (query.collectionId) {
-      productQuery.include = [
-        {
-          model: productCollection,
-          as: "collections",
-          attributes: [],
-          where: { id: query.collectionId },
-          through: { attributes: [] },
-          required: true,
-        },
-      ];
+    if (collectionId) {
+      include.push({
+        model: productCollection,
+        as: "collections",
+        attributes: [],
+        where: { id: collectionId },
+        through: { attributes: [] },
+        required: true,
+      });
     }
 
-    const productRows = await products.findAll(productQuery);
+    /* ---------- FETCH ELIGIBLE PRODUCTS ---------- */
+    const productRows = await products.findAll({
+      where,
+      include,
+      attributes: ["id", "brandId"],
+      raw: true,
+    });
 
     if (!productRows.length) {
       return successResponse(statusCode.SUCCESS.OK, "Success!", {
@@ -1774,9 +1783,9 @@ const filterMetadataUser = async (query) => {
       });
     }
 
-    /* ---------- PRODUCT & BRAND IDS ---------- */
-    const productIds = [...new Set(productRows.map((p) => p.id))];
+    const allProductIds = [...new Set(productRows.map((p) => p.id))];
 
+    /* ---------- BRAND IDS (IGNORE brandId FILTER) ---------- */
     const brandIds = [
       ...new Set(
         productRows
@@ -1785,7 +1794,6 @@ const filterMetadataUser = async (query) => {
       ),
     ];
 
-    /* ---------- BRANDS (ONLY IF PRODUCTS EXIST) ---------- */
     let brandsList = [];
     if (brandIds.length) {
       brandsList = await brands.findAll({
@@ -1795,9 +1803,26 @@ const filterMetadataUser = async (query) => {
       });
     }
 
+    /* ---------- PRODUCT IDS FOR VARIANTS ---------- */
+    let variantProductIds = allProductIds;
+
+    if (brandId) {
+      variantProductIds = productRows
+        .filter((p) => String(p.brandId) === String(brandId))
+        .map((p) => p.id);
+    }
+
+    if (!variantProductIds.length) {
+      return successResponse(statusCode.SUCCESS.OK, "Success!", {
+        brands: brandsList,
+        colors: [],
+        sizes: [],
+      });
+    }
+
     /* ---------- VARIANTS → COLORS & SIZES ---------- */
     const variants = await productVariants.findAll({
-      where: { productId: { [Op.in]: productIds } },
+      where: { productId: { [Op.in]: variantProductIds } },
       attributes: ["selectedOptions"],
       raw: true,
     });
