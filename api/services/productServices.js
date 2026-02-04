@@ -1743,7 +1743,7 @@ const filterMetadataUser = async (query) => {
       catId,
       subCatId,
       collectionId,
-      brandId, // important for color/size narrowing
+      brandId, // can be single or multiple
     } = query;
 
     /* ---------- BASE PRODUCT FILTER ---------- */
@@ -1785,7 +1785,7 @@ const filterMetadataUser = async (query) => {
 
     const allProductIds = [...new Set(productRows.map((p) => p.id))];
 
-    /* ---------- BRAND IDS (IGNORE brandId FILTER) ---------- */
+    /* ---------- BRAND IDS FOR METADATA (IGNORE FILTER) ---------- */
     const brandIds = [
       ...new Set(
         productRows
@@ -1803,12 +1803,21 @@ const filterMetadataUser = async (query) => {
       });
     }
 
+    /* ---------- NORMALIZE brandId FILTER (SINGLE / MULTI) ---------- */
+    const brandIdsFilter = brandId
+      ? Array.isArray(brandId)
+        ? brandId.map(String)
+        : String(brandId)
+            .split(",")
+            .map((id) => id.trim())
+      : [];
+
     /* ---------- PRODUCT IDS FOR VARIANTS ---------- */
     let variantProductIds = allProductIds;
 
-    if (brandId) {
+    if (brandIdsFilter.length) {
       variantProductIds = productRows
-        .filter((p) => String(p.brandId) === String(brandId))
+        .filter((p) => brandIdsFilter.includes(String(p.brandId)))
         .map((p) => p.id);
     }
 
