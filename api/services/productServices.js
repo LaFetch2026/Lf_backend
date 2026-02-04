@@ -1597,7 +1597,7 @@ const filterProductsUser = async (query) => {
             Sequelize.literal(
               '((products."mrp" - products."basePrice") / NULLIF(products."mrp", 0)) * 100',
             ),
-            "ASC",
+            "DESC",
           ],
         ];
         break;
