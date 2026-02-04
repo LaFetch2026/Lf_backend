@@ -677,7 +677,7 @@ const getBannersUser = async (query) => {
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message
+      err?.message,
     );
   }
 };
@@ -1774,17 +1774,26 @@ const filterMetadataUser = async (query) => {
       });
     }
 
+    /* ---------- PRODUCT & BRAND IDS ---------- */
     const productIds = [...new Set(productRows.map((p) => p.id))];
+
     const brandIds = [
-      ...new Set(productRows.map((p) => p.brandId).filter(Boolean)),
+      ...new Set(
+        productRows
+          .map((p) => p.brandId)
+          .filter((id) => id !== null && id !== undefined),
+      ),
     ];
 
-    /* ---------- BRANDS ---------- */
-    const brandsList = await brands.findAll({
-      where: { id: { [Op.in]: brandIds } },
-      attributes: ["id", "name"],
-      order: [["name", "ASC"]],
-    });
+    /* ---------- BRANDS (ONLY IF PRODUCTS EXIST) ---------- */
+    let brandsList = [];
+    if (brandIds.length) {
+      brandsList = await brands.findAll({
+        where: { id: { [Op.in]: brandIds } },
+        attributes: ["id", "name"],
+        order: [["name", "ASC"]],
+      });
+    }
 
     /* ---------- VARIANTS → COLORS & SIZES ---------- */
     const variants = await productVariants.findAll({
