@@ -1642,7 +1642,6 @@ const shiprocketWebhookHandlerService = async (payload) => {
       courier_name: courierName,
       current_status: shipmentCurrentStatus,
       shipment_status_id: shipmentStatusId,
-      shipment_status: shipmentStatus,
       etd: etd,
       order_id: orderId,
     } = payload;
@@ -1669,7 +1668,6 @@ const shiprocketWebhookHandlerService = async (payload) => {
           shiprocketAwbCode: awb,
           shiprocketCourierName: courierName,
           shiprocketShipmentStatus: shipmentStatusId,
-          shiprocketShipmentId: shipmentStatus,
           status: shipmentCurrentStatus,
           trackURL: etd,
         });
