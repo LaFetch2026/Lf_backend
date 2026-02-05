@@ -14,6 +14,7 @@ const {
   initiatePaymentUser,
   orderAcceptUser,
   printManifestUser,
+  shiprocketWebhookHandlerService,
 } = require("../services/orderMngServices");
 
 const initiatePayment = async (req, res) => {
@@ -169,46 +170,21 @@ const shiprocketWebhookHandler = async (req, res) => {
   try {
     const token = req.headers["x-api-key"];
 
-    // Verify token
     if (token !== process.env.SHIPROCKET_WEBHOOK_TOKEN) {
-      return res.status(401).json({ message: "Invalid webhook token" });
+      console.log("Invalid webhook token");
+      return res.status(200).json({ received: true });
     }
 
     const payload = req.body;
 
-    console.log("Webhook Received:", payload);
+    await shiprocketWebhookHandlerService(payload);
 
-    // const shipmentId = payload?.shipment_id;
-    // const awb = payload?.awb;
-    // const courierName = payload?.courier_name;
-    // const shipmentStatus = payload?.current_status;
-    // const trackURL = payload?.tracking_url;
-
-    // if (!shipmentId) {
-    //   return res.status(200).json({ message: "No shipment id" });
-    // }
-
-    // const items = await order_items.findAll({
-    //   where: { shiprocketShipmentId: shipmentId },
-    // });
-
-    // for (const item of items) {
-    //   await item.update({
-    //     shiprocketAwbCode: awb,
-    //     shiprocketCourierName: courierName,
-    //     shiprocketShipmentStatus: shipmentStatus,
-    //     status: shipmentStatus,
-    //     trackURL,
-    //   });
-    // }
-
-    // return res.status(200).json({ success: true });
+    return res.status(200).json({ received: true });
   } catch (err) {
     console.error("Webhook Error:", err);
-    return res.status(500).json({ error: "Webhook failed" });
+    return res.status(200).json({ received: true });
   }
 };
-
 
 module.exports = {
   initiatePayment,
@@ -226,5 +202,5 @@ module.exports = {
   checkServiceAvailability,
   orderAccept,
   printManifest,
-  shiprocketWebhookHandler
+  shiprocketWebhookHandler,
 };

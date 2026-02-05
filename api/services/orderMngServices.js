@@ -1479,53 +1479,6 @@ const getSettlementsUser = async () => {
   }
 };
 
-async function updateTrackingForOrderItem(item) {
-  try {
-    const loginRes = await authenticateShiprocket();
-
-    const shipmentId = item.shiprocketShipmentId;
-
-    const response = await axios.get(
-      `https://apiv2.shiprocket.in/v1/external/courier/track/shipment/${shipmentId}`,
-      {
-        headers: {
-          Authorization: `Bearer ${loginRes.token}`,
-        },
-      },
-    );
-
-    const trackingData = response.data?.tracking_data;
-
-    if (!trackingData) {
-      console.log(`No tracking data for shipment ${shipmentId}`);
-      return;
-    }
-
-    // Extract data
-    const awb = trackingData.shipment_track?.[0]?.awb_code || null;
-    const courierName = trackingData.shipment_track?.[0]?.courier_name || null;
-    const shipmentStatus = trackingData.shipment_status || null;
-    const status = trackingData.shipment_track[0]?.current_status || null;
-    const trackURL = trackingData.track_url || null;
-
-    // Update DB
-    await item.update({
-      shiprocketAwbCode: awb,
-      shiprocketCourierName: courierName,
-      shiprocketShipmentStatus: shipmentStatus,
-      status,
-      trackURL,
-    });
-
-    console.log(`Updated shipment ${shipmentId}`);
-  } catch (err) {
-    console.error(
-      `Error updating shipment ${item.shiprocketShipmentId}:`,
-      err.response?.data || err.message,
-    );
-  }
-}
-
 const orderAcceptUser = async (params, query) => {
   try {
     const { orderItemId } = params;
@@ -1682,6 +1635,52 @@ const printManifestUser = async (params) => {
   }
 };
 
+const shiprocketWebhookHandlerService = async (payload) => {
+  try {
+    const {
+      awb,
+      courier_name: courierName,
+      current_status: shipmentCurrentStatus,
+      shipment_status_id: shipmentStatusId,
+      shipment_status: shipmentStatus,
+      etd: etd,
+      order_id: orderId,
+    } = payload;
+    if (!orderId) {
+      throw new Error("No Order ID found in webhook payload");
+    }
+
+    const items = await order_items.findAll({
+      where: { shiprocketOrderId: orderId },
+    });
+
+    if (!items.length) {
+      console.log("No order items found for:", orderId);
+      return;
+    }
+
+    await Promise.all(
+      items.map(async (item) => {
+        if (item.shiprocketShipmentStatus === shipmentCurrentStatus) {
+          return; // avoid duplicate updates
+        }
+
+        await item.update({
+          shiprocketAwbCode: awb,
+          shiprocketCourierName: courierName,
+          shiprocketShipmentStatus: shipmentStatusId,
+          shiprocketShipmentId: shipmentStatus,
+          status: shipmentCurrentStatus,
+          trackURL: etd,
+        });
+      }),
+    );
+  } catch (err) {
+    console.error("Webhook update error:", err);
+    throw err;
+  }
+};
+
 module.exports = {
   placeOrderUser,
   orderHistoryUser,
@@ -1696,7 +1695,7 @@ module.exports = {
   getSettlementsUser,
   checkServiceAvailabilityUser,
   initiatePaymentUser,
-  updateTrackingForOrderItem,
   orderAcceptUser,
   printManifestUser,
+  shiprocketWebhookHandlerService,
 };
