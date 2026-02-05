@@ -1643,7 +1643,7 @@ const shiprocketWebhookHandlerService = async (payload) => {
       current_status: shipmentCurrentStatus,
       shipment_status_id: shipmentStatusId,
       etd: etd,
-      order_id: orderId,
+      sr_order_id: orderId,
     } = payload;
     if (!orderId) {
       throw new Error("No Order ID found in webhook payload");
