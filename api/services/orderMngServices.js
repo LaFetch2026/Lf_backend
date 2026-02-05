@@ -1648,9 +1648,9 @@ const shiprocketWebhookHandlerService = async (payload) => {
     if (!orderId) {
       throw new Error("No Order ID found in webhook payload");
     }
-
+    
     const items = await order_items.findAll({
-      where: { shiprocketOrderId: orderId },
+      where: { shiprocketOrderId: orderId.toString() },
     });
 
     if (!items.length) {
