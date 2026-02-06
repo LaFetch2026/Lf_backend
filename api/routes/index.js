@@ -28,6 +28,7 @@ const newsletterRoutes = require("./newsletterRoutes");
 const promoRoutes = require("./promoRoutes");
 const videoAdRoutes = require("./videoAdRoutes");
 const heroTextRoutes = require("./heroTextRoutes");
+const productCollectionRoutes = require("./productCollectionRoutes");
 
 router.get("/", (req, res) => {
   res.send("Welcome to la-fetch backend");
@@ -60,5 +61,6 @@ router.use("/", newsletterRoutes);
 router.use("/", promoRoutes);
 router.use("/", videoAdRoutes);
 router.use("/", heroTextRoutes);
+router.use("/", productCollectionRoutes);
 
 module.exports = router;

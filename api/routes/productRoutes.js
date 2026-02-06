@@ -22,11 +22,6 @@ const {
   onboardProduct,
   updateProductVariant,
   deleteProductVariant,
-  getProductCollections,
-  addProductCollection,
-  updateProductCollection,
-  deleteProductCollection,
-  getCollectionWithProducts,
   productSuggestion,
   getBrandProducts,
   viewProductVariants,
@@ -41,7 +36,7 @@ router.put(
   "/product/:productId",
   isAuthorized,
   upload.fields([{ name: "image" }]),
-  updateProduct
+  updateProduct,
 );
 router.patch("/product-status", isAuthorized, updateProductStatus);
 router.delete("/product", isAuthorized, deleteProduct);
@@ -50,12 +45,12 @@ router.put(
   "/product-variant/:variantId",
   isAuthorized,
   upload.single("variantImage"),
-  updateProductVariant
+  updateProductVariant,
 );
 router.delete(
   "/product-variant/:variantId",
   isAuthorized,
-  deleteProductVariant
+  deleteProductVariant,
 );
 
 // banner routes
@@ -68,7 +63,7 @@ router.post(
     { name: "image", maxCount: 1 },
     { name: "mobileImage", maxCount: 1 },
   ]),
-  addBanner
+  addBanner,
 );
 router.put(
   "/banner/:bannerId",
@@ -77,7 +72,7 @@ router.put(
     { name: "image", maxCount: 1 },
     { name: "mobileImage", maxCount: 1 },
   ]),
-  updateBanner
+  updateBanner,
 );
 router.delete("/banner/:bannerId", isAuthorized, deleteBanner);
 
@@ -91,36 +86,20 @@ router.post(
   "/product-size-chart",
   isAuthorized,
   upload.fields([{ name: "sizeGuideImage" }]),
-  addSizeChart
+  addSizeChart,
 );
 router.put(
   "/product-size-chart/:sizeChartId",
   isAuthorized,
   upload.fields([{ name: "sizeGuideImage" }]),
-  updateSizeChart
+  updateSizeChart,
 );
 router.delete(
   "/product-size-chart/:sizeChartId",
   isAuthorized,
-  deleteSizeChart
+  deleteSizeChart,
 );
 router.get("/product-size-chart/:sizeChartId", getSizeChartById);
-
-// product collection
-router.get("/product-collections", getProductCollections);
-router.post("/product-collection", isAuthorized, addProductCollection);
-router.put(
-  "/product-collection/:collectionId",
-  isAuthorized,
-  updateProductCollection
-);
-
-router.delete(
-  "/product-collection/:collectionId",
-  isAuthorized,
-  deleteProductCollection
-);
-router.get("/collection-with-products", getCollectionWithProducts);
 
 router.post("/product-suggestion", productSuggestion);
 

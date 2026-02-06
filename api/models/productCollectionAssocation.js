@@ -4,6 +4,7 @@ const productCollection = require("./productCollectionModel");
 const productCollectionMap = require("./productCollectionMapModel");
 const vendors = require("./vendorsModel");
 const collectionBanner = require("./collectionBannerModel");
+const ProductCollectionDisplay = require("./productCollectionDisplay");
 
 const associateProductCollection = () => {
   // =========================
@@ -65,6 +66,14 @@ const associateProductCollection = () => {
 
   collectionBanner.belongsTo(productCollection, {
     foreignKey: "collectionId",
+  });
+
+  productCollection.hasMany(ProductCollectionDisplay, {
+    foreignKey: "productCollectionId",
+  });
+
+  ProductCollectionDisplay.belongsTo(productCollection, {
+    foreignKey: "productCollectionId",
   });
 };
 
