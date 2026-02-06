@@ -1650,7 +1650,7 @@ const shiprocketWebhookHandlerService = async (payload) => {
     }
     
     const items = await order_items.findAll({
-      where: { shiprocketOrderId: orderId.toString() },
+      where: { shiprocketOrderId: orderId },
     });
 
     if (!items.length) {
