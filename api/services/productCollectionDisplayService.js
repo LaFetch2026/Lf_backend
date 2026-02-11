@@ -167,8 +167,46 @@ const updateCollectionPositionUser = async (payload) => {
   }
 };
 
+const delinkCollectionPositionUser = async (payload) => {
+  const transaction = await sequelize.transaction();
+
+  try {
+    const { productCollectionId, displayFor } = payload;
+
+    const mapping = await ProductCollectionDisplay.findOne({
+      where: { productCollectionId, displayFor },
+      transaction,
+    });
+
+    if (!mapping) {
+      await transaction.rollback();
+      return rejectResponse(
+        statusCode.CLIENT_ERROR.NOT_FOUND,
+        "Position mapping not found",
+      );
+    }
+
+    await mapping.destroy({ transaction });
+
+    await transaction.commit();
+
+    return successResponse(
+      statusCode.SUCCESS.OK,
+      "Collection delinked successfully",
+      { productCollectionId, displayFor },
+    );
+  } catch (err) {
+    await transaction.rollback();
+    throw rejectResponse(
+      statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
+      err.message,
+    );
+  }
+};
+
 module.exports = {
   getCollectionsByDisplayForUser,
   assignCollectionPositionUser,
   updateCollectionPositionUser,
+  delinkCollectionPositionUser,
 };

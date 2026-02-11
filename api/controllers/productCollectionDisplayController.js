@@ -2,6 +2,7 @@ const {
   getCollectionsByDisplayForUser,
   assignCollectionPositionUser,
   updateCollectionPositionUser,
+  delinkCollectionPositionUser,
 } = require("../services/productCollectionDisplayService");
 
 const getCollectionsByDisplayFor = async (req, res) => {
@@ -34,8 +35,19 @@ const updateCollectionPosition = async (req, res) => {
   }
 };
 
+const delinkCollectionPosition = async (req, res) => {
+  try {
+    const body = req.body;
+    const result = await delinkCollectionPositionUser(body);
+    res.status(result.status).json(result);
+  } catch (err) {
+    res.status(err?.status).json(err);
+  }
+};
+
 module.exports = {
   getCollectionsByDisplayFor,
   assignCollectionPosition,
   updateCollectionPosition,
+  delinkCollectionPosition,
 };

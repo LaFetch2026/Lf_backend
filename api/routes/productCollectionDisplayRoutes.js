@@ -6,6 +6,7 @@ const {
   getCollectionsByDisplayFor,
   assignCollectionPosition,
   updateCollectionPosition,
+  delinkCollectionPosition,
 } = require("../controllers/productCollectionDisplayController");
 
 // collection display position
@@ -26,5 +27,7 @@ router.put(
   isAuthorized,
   updateCollectionPosition,
 );
+
+router.delete("/collection-delink", isAuthorized, delinkCollectionPosition);
 
 module.exports = router;
