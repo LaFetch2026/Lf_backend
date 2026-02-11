@@ -26,7 +26,7 @@ const getCollectionsByDisplayForUser = async (query) => {
           model: ProductCollectionDisplay,
           required: false,
           where: { displayFor },
-          attributes: ["position"],
+          attributes: ["displayFor", "position"],
         },
       ],
       order: [[ProductCollectionDisplay, "position", "ASC"]],
@@ -153,18 +153,11 @@ const updateCollectionPositionUser = async (payload) => {
       );
     }
 
-    const result = await mapping.update(
-      { position },
-      { transaction },
-    );
+    const result = await mapping.update({ position }, { transaction });
 
     await transaction.commit();
 
-    return successResponse(
-      statusCode.SUCCESS.OK,
-      "Position updated",
-      result,
-    );
+    return successResponse(statusCode.SUCCESS.OK, "Position updated", result);
   } catch (err) {
     await transaction.rollback();
     throw rejectResponse(

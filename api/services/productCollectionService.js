@@ -14,8 +14,16 @@ const getProductCollectionsUser = async (query) => {
   try {
     const whereClause = {};
 
+    // vendor filter
     if (query?.of) {
       whereClause.vendorId = query.of;
+    }
+
+    // displayFor filter
+    if (query?.displayFor) {
+      whereClause.displayFor = {
+        [Op.contains]: [query.displayFor],
+      };
     }
 
     const result = await productCollection.findAll({
@@ -26,7 +34,6 @@ const getProductCollectionsUser = async (query) => {
           as: "banners",
           required: false,
           where: query?.onlyActive === "true" ? { isActive: true } : undefined,
-          order: [["position", "ASC"]],
         },
       ],
       order: [["id", "DESC"]],
