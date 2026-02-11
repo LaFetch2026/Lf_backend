@@ -70,30 +70,16 @@ const assignCollectionPositionUser = async (payload) => {
         "Collection not found",
       );
     }
-
-    const totalCollections = await productCollection.count({
-      where: {
-        displayFor: { [Op.contains]: [displayFor] },
-      },
+    const alreadyAssigned = await ProductCollectionDisplay.findOne({
+      where: { productCollectionId, displayFor },
+      transaction,
     });
 
-    if (position > totalCollections) {
-      await transaction.rollback();
-      return rejectResponse(
-        statusCode.CLIENT_ERROR.BAD_REQUEST,
-        "Invalid position",
-      );
-    }
-
-    const existing = await ProductCollectionDisplay.findOne({
-      where: { displayFor, position },
-    });
-
-    if (existing) {
+    if (alreadyAssigned) {
       await transaction.rollback();
       return rejectResponse(
         statusCode.CLIENT_ERROR.CONFLICT,
-        "Position already assigned",
+        "Position already assigned for this display",
       );
     }
 
