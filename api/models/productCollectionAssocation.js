@@ -70,10 +70,12 @@ const associateProductCollection = () => {
 
   productCollection.hasMany(ProductCollectionDisplay, {
     foreignKey: "productCollectionId",
+    as: "displayPositions",
   });
 
   ProductCollectionDisplay.belongsTo(productCollection, {
     foreignKey: "productCollectionId",
+    as: "collection",
   });
 };
 

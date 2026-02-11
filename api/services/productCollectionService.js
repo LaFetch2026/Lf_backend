@@ -9,17 +9,16 @@ const productCollection = require("../models/productCollectionModel");
 const productVariants = require("../models/productVariantModel");
 const { successResponse, rejectResponse } = require("../utils/response");
 const { statusCode } = require("../utils/statusCode");
+const ProductCollectionDisplay = require("../models/productCollectionDisplay");
 
 const getProductCollectionsUser = async (query) => {
   try {
     const whereClause = {};
 
-    // vendor filter
     if (query?.of) {
       whereClause.vendorId = query.of;
     }
 
-    // displayFor filter
     if (query?.displayFor) {
       whereClause.displayFor = {
         [Op.contains]: [query.displayFor],
@@ -30,13 +29,29 @@ const getProductCollectionsUser = async (query) => {
       where: whereClause,
       include: [
         {
+          model: ProductCollectionDisplay,
+          as: "displayPositions",
+          required: false,
+          attributes: ["displayFor", "position"],
+          where: query?.displayFor
+            ? { displayFor: query.displayFor }
+            : undefined,
+        },
+        {
           model: collectionBanner,
           as: "banners",
           required: false,
           where: query?.onlyActive === "true" ? { isActive: true } : undefined,
         },
       ],
-      order: [["id", "DESC"]],
+      order: [
+        [
+          { model: ProductCollectionDisplay, as: "displayPositions" },
+          "position",
+          "ASC",
+        ],
+        ["id", "DESC"],
+      ],
     });
 
     return successResponse(statusCode.SUCCESS.OK, "Success!", result);
