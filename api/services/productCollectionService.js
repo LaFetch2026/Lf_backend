@@ -199,6 +199,13 @@ const getCollectionWithProductsUser = async (query) => {
       attributes: ["id", "name", "desc", "vendorId", "displayFor"],
       include: [
         {
+          model: ProductCollectionDisplay,
+          as: "displayPositions",
+          required: false,
+          attributes: ["displayFor", "position"],
+          where: displayForParam ? { displayFor: displayForParam } : undefined,
+        },
+        {
           model: collectionBanner,
           as: "banners",
           required: false,
@@ -213,6 +220,13 @@ const getCollectionWithProductsUser = async (query) => {
             "tile",
           ],
         },
+      ],
+      order: [
+        [
+          { model: ProductCollectionDisplay, as: "displayPositions" },
+          "position",
+          "ASC",
+        ],
       ],
     });
 

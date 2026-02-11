@@ -79,7 +79,7 @@ const assignCollectionPositionUser = async (payload) => {
       await transaction.rollback();
       return rejectResponse(
         statusCode.CLIENT_ERROR.CONFLICT,
-        "Position already assigned for this display",
+        "A position has already been assigned for this display. Kindly delink the current assignment before proceeding.",
       );
     }
 
