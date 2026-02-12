@@ -117,7 +117,10 @@ const updatePushCompaignUser = async (params, body) => {
 
 const getPushCompaignsUser = async () => {
   try {
-    const result = await pushCampaign.findAll();
+    const result = await pushCampaign.findAll({
+      order: [["createdAt", "DESC"]],
+    });
+
     return successResponse(statusCode.SUCCESS.OK, result);
   } catch (err) {
     throw rejectResponse(
