@@ -1151,63 +1151,69 @@ const getSizeChartByIdUser = async (params) => {
 
 const productSuggestionUser = async (query) => {
   try {
-    const search = query?.key;
+    const search = query?.key?.trim();
 
-    if (!search || search.trim() === "") {
+    if (!search) {
       return rejectResponse(
-        res,
         statusCode.CLIENT_ERROR.BAD_REQUEST,
         "Search term is required!",
       );
     }
 
+    // Fetch matching products
     const result = await products.findAll({
-      attributes: [
-        //  title + tags
-        "title",
-        "tags",
-      ],
+      attributes: ["title", "tags"],
       where: {
         status: true,
         [Op.or]: [
           { title: { [Op.iLike]: `%${search}%` } },
           sequelize.where(
             sequelize.literal(
-              `EXISTS (SELECT 1 FROM unnest("products"."tags") AS tag WHERE tag ILIKE '%${search}%')`,
+              `EXISTS (
+                SELECT 1 FROM unnest("products"."tags") AS tag
+                WHERE tag ILIKE '%${search}%'
+              )`,
             ),
             true,
           ),
         ],
       },
-      limit: 10,
     });
 
-    // Extract keywords from results
-    let suggestions = [];
+    // Build keyword count map
+    const suggestionMap = {};
 
     result.forEach((item) => {
+      // title
       if (
         item.title &&
         item.title.toLowerCase().includes(search.toLowerCase())
       ) {
-        suggestions.push(item.title);
+        suggestionMap[item.title] = (suggestionMap[item.title] || 0) + 1;
       }
-      if (item.tags && item.tags.length > 0) {
+
+      // tags
+      if (item.tags?.length) {
         item.tags.forEach((tag) => {
           if (tag.toLowerCase().includes(search.toLowerCase())) {
-            suggestions.push(tag);
+            suggestionMap[tag] = (suggestionMap[tag] || 0) + 1;
           }
         });
       }
     });
 
-    // Deduplicate
-    suggestions = [...new Set(suggestions)];
+    // Convert to array format
+    const suggestions = Object.entries(suggestionMap).map(
+      ([keyword, count]) => ({
+        keyword,
+        count,
+      }),
+    );
 
     return successResponse(
       statusCode.SUCCESS.OK,
       "Suggestions fetched successfully!",
-      suggestions,
+      suggestions.slice(0, 10),
     );
   } catch (error) {
     return rejectResponse(
