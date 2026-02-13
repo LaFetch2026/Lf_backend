@@ -223,27 +223,17 @@ const createFCMTokenUser = async (body) => {
       token: body?.token,
       deviceType: body?.deviceType,
     };
-    const isFCMExist = await userFcmTokens.findOne({
-      where: data,
-    });
-    if (isFCMExist) {
-      return rejectResponse(
-        statusCode.CLIENT_ERROR.CONFLICT,
-        "FCM token already exist!",
-      );
-    } else {
-      const result = await userFcmTokens.create(data);
-      if (result) {
-        return successResponse(
-          statusCode.SUCCESS.OK,
-          "FCM token created successfully!",
-        );
-      }
-    }
+
+    await userFcmTokens.upsert(data);
+
+    return successResponse(
+      statusCode.SUCCESS.OK,
+      "FCM token saved/updated successfully!"
+    );
   } catch (err) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      err?.message,
+      err?.message
     );
   }
 };
