@@ -6,7 +6,7 @@ const { GoogleAuth } = require("google-auth-library");
 const { scopes } = require("./dataUtils");
 const serviceAccountPath = path.join(
   __dirname,
-  "../../public/la-fetch-3b250-firebase-adminsdk-sf4o8-de007eed09.json",
+  "../../public/lafetch-11b74-firebase-adminsdk-fbsvc-7040b51634.json",
 );
 
 const serviceAccount = JSON.parse(fs.readFileSync(serviceAccountPath, "utf-8"));
