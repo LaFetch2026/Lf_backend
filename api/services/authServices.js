@@ -149,6 +149,17 @@ const verifyOtpUser = async (payload) => {
                 tokenData,
               );
             } else if (payload?.type === "updateProfile") {
+              const isNewPhoneTaken = await users.findOne({
+                where: { phone: newPhone },
+              });
+
+              if (isNewPhoneTaken) {
+                return rejectResponse(
+                  statusCode.CLIENT_ERROR.BAD_REQUEST,
+                  "Phone number already in use!",
+                );
+              }
+
               const data = {
                 phone: newPhone,
                 updatedAt: new Date(),
