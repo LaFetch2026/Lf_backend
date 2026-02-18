@@ -98,7 +98,7 @@ const signUpSendOtpUser = async (payload) => {
 
 const verifyOtpUser = async (payload) => {
   try {
-    const { phone, otp } = payload;
+    const { phone, otp, newPhone } = payload;
     if (!phone || !otp) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.NOT_FOUND,
@@ -150,7 +150,7 @@ const verifyOtpUser = async (payload) => {
               );
             } else if (payload?.type === "updateProfile") {
               const data = {
-                phone,
+                phone: newPhone,
                 updatedAt: new Date(),
               };
 
@@ -159,7 +159,7 @@ const verifyOtpUser = async (payload) => {
                 return successResponse(
                   statusCode.SUCCESS.OK,
                   "OTP verified, phone number updated successfully!",
-                  );
+                );
               }
             } else {
               return successResponse(
