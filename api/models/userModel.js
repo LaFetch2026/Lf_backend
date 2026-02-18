@@ -33,6 +33,13 @@ const users = sequelize.define("users", {
     },
     unique: true,
   },
+  pendingPhone: {
+    type: DataTypes.STRING,
+    allowNull: true,
+    validate: {
+      is: /^[0-9\-+\s()]*$/i,
+    },
+  },
   sentOtp: {
     type: DataTypes.INTEGER,
     allowNull: true,

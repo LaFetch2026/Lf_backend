@@ -136,6 +136,7 @@ const verifyOtpUser = async (payload) => {
               if (generateToken) tokenData.token = generateTokenResult;
               if (generateRefreshTokenResult) {
                 const data = {
+                  sentOtp: null,
                   refreshToken: generateRefreshTokenResult,
                 };
                 const updateUser = await isPhoneExist.update(data);
@@ -149,29 +150,37 @@ const verifyOtpUser = async (payload) => {
                 tokenData,
               );
             } else if (payload?.type === "updateProfile") {
+              if (!isPhoneExist.pendingPhone) {
+                return rejectResponse(
+                  statusCode.CLIENT_ERROR.BAD_REQUEST,
+                  "No phone update request found",
+                );
+              }
+
               const isNewPhoneTaken = await users.findOne({
-                where: { phone: newPhone },
+                where: { phone: isPhoneExist.pendingPhone },
               });
 
               if (isNewPhoneTaken) {
                 return rejectResponse(
-                  statusCode.CLIENT_ERROR.BAD_REQUEST,
+                  statusCode.CLIENT_ERROR.CONFLICT,
                   "Phone number already in use!",
                 );
               }
 
               const data = {
-                phone: newPhone,
+                phone: isPhoneExist.pendingPhone,
+                pendingPhone: null,
+                sentOtp: null,
                 updatedAt: new Date(),
               };
 
-              const updateUser = await isPhoneExist.update(data);
-              if (updateUser) {
-                return successResponse(
-                  statusCode.SUCCESS.OK,
-                  "OTP verified, phone number updated successfully!",
-                );
-              }
+              await isPhoneExist.update(data);
+
+              return successResponse(
+                statusCode.SUCCESS.OK,
+                "OTP verified, phone number updated successfully!",
+              );
             } else {
               return successResponse(
                 statusCode.SUCCESS.OK,
@@ -197,48 +206,102 @@ const verifyOtpUser = async (payload) => {
 
 const resendOtpUser = async (payload) => {
   try {
-    const { phone } = payload;
-    if (!phone) {
-      return rejectResponse(
-        statusCode.CLIENT_ERROR.NOT_FOUND,
-        "Phone is required!",
-      );
-    } else {
-      const code = getRandomNumber(otpStartRange, otpEndRange);
+    const { phone, userId, type } = payload;
 
-      const findUser = await users.findOne({
-        where: {
-          phone,
-        },
-      });
-      if (findUser) {
-        if (findUser.isAccountDeleted) {
-          return rejectResponse(
-            statusCode.CLIENT_ERROR.FORBIDDEN,
-            responseMessages.ACCOUNT_DELETED,
-          );
-        } else {
-          const isMessageSent = await sendCodeInNumber(code, phone);
-          if (isMessageSent?.code === 200) {
-            const data = {
-              sentOtp: code,
-              updatedAt: new Date(),
-            };
-            const updateUser = await findUser.update(data);
-            if (updateUser) {
-              return successResponse(
-                statusCode.SUCCESS.OK,
-                responseMessages.OTP_SENT,
-              );
-            }
-          }
-        }
-      } else {
+    const code = getRandomNumber(otpStartRange, otpEndRange);
+
+    // ===============================
+    // 🔹 UPDATE PROFILE FLOW
+    // ===============================
+    if (type === "updateProfile") {
+      if (!userId || !phone) {
         return rejectResponse(
-          statusCode.CLIENT_ERROR.NOT_FOUND,
-          responseMessages.PHONE_NOT_EXIST,
+          statusCode.CLIENT_ERROR.BAD_REQUEST,
+          "UserId and new phone are required!",
         );
       }
+
+      const user = await users.findByPk(userId);
+
+      if (!user) {
+        return rejectResponse(
+          statusCode.CLIENT_ERROR.NOT_FOUND,
+          "User not found",
+        );
+      }
+
+      if (user.isAccountDeleted) {
+        return rejectResponse(
+          statusCode.CLIENT_ERROR.FORBIDDEN,
+          responseMessages.ACCOUNT_DELETED,
+        );
+      }
+
+      // Check if phone already taken
+      const phoneTaken = await users.findOne({
+        where: { phone },
+      });
+
+      if (phoneTaken) {
+        return rejectResponse(
+          statusCode.CLIENT_ERROR.CONFLICT,
+          "Phone already in use",
+        );
+      }
+
+      const isMessageSent = await sendCodeInNumber(code, phone);
+
+      if (isMessageSent?.code === 200) {
+        await user.update({
+          pendingPhone: phone,
+          sentOtp: code,
+          updatedAt: new Date(),
+        });
+
+        return successResponse(
+          statusCode.SUCCESS.OK,
+          responseMessages.OTP_SENT,
+        );
+      }
+    }
+
+    // ===============================
+    // 🔹 LOGIN / SIGNUP FLOW
+    // ===============================
+    if (!phone) {
+      return rejectResponse(
+        statusCode.CLIENT_ERROR.BAD_REQUEST,
+        "Phone is required!",
+      );
+    }
+
+    const findUser = await users.findOne({
+      where: { phone },
+    });
+
+    if (!findUser) {
+      return rejectResponse(
+        statusCode.CLIENT_ERROR.NOT_FOUND,
+        responseMessages.PHONE_NOT_EXIST,
+      );
+    }
+
+    if (findUser.isAccountDeleted) {
+      return rejectResponse(
+        statusCode.CLIENT_ERROR.FORBIDDEN,
+        responseMessages.ACCOUNT_DELETED,
+      );
+    }
+
+    const isMessageSent = await sendCodeInNumber(code, phone);
+
+    if (isMessageSent?.code === 200) {
+      await findUser.update({
+        sentOtp: code,
+        updatedAt: new Date(),
+      });
+
+      return successResponse(statusCode.SUCCESS.OK, responseMessages.OTP_SENT);
     }
   } catch (err) {
     throw rejectResponse(
