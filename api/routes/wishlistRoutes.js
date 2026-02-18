@@ -17,7 +17,7 @@ router.post("/wishlist-board", isAuthorized, addWishlistBoard);
 router.delete("/wishlist-board/:boardId", isAuthorized, deleteWishlistBoard);
 router.patch("/wishlist-board/:boardId", isAuthorized, renameBoard);
 
-router.get("/board-products/:boardId", isAuthorized, getWishlist);
+router.get("/board-products/:boardId", getWishlist);
 router.post("/board-product", isAuthorized, addToWishlist);
 router.delete("/board-product", isAuthorized, removeFromWishlist);
 

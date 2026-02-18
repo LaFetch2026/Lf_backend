@@ -148,6 +148,19 @@ const verifyOtpUser = async (payload) => {
                 responseMessages.OTP_VERIFIED,
                 tokenData,
               );
+            } else if (payload?.type === "updateProfile") {
+              const data = {
+                phone,
+                updatedAt: new Date(),
+              };
+
+              const updateUser = await isPhoneExist.update(data);
+              if (updateUser) {
+                return successResponse(
+                  statusCode.SUCCESS.OK,
+                  "OTP verified, phone number updated successfully!",
+                  );
+              }
             } else {
               return successResponse(
                 statusCode.SUCCESS.OK,
@@ -230,7 +243,7 @@ const updateUserProfileService = async (payload) => {
     if (!phone || !email || !gender || !fullName) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.BAD_REQUEST,
-        "Validation Error!",
+        "Phone, email,  gender, fullName are required!",
       );
     } else {
       const findUser = await users.findOne({
