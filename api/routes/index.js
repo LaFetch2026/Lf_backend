@@ -36,7 +36,7 @@ const TIME_LIMIT = require("../utils/timeLimitConfig");
 router.get("/", (req, res) => {
   res.send("Welcome to la-fetch backend");
 });
-router.use("/auth", apiLimiter(TIME_LIMIT.FIFTEEN_MINUTES, 5), authRoutes);
+router.use("/auth", apiLimiter(TIME_LIMIT.ONE_MINUTE, 60), authRoutes);
 router.use("/profile", userProfileRoutes);
 router.use("/", apiLimiter(TIME_LIMIT.ONE_MINUTE, 120), productRoutes);
 router.use("/", wishlistRoutes);
@@ -53,7 +53,7 @@ router.use("/", serviceIntegrationRoutes);
 router.use("/", shopifyMngRoutes);
 router.use("/", warehouseRoutes);
 router.use("/", blogRoutes);
-router.use("/", apiLimiter(TIME_LIMIT.FIVE_MINUTES, 10), orderMngRoutes);
+router.use("/", apiLimiter(TIME_LIMIT.ONE_MINUTE, 60), orderMngRoutes);
 router.use("/", globalSettingRoutes);
 router.use("/", pushCompaignRoutes);
 router.use("/", collectionBannerRoutes);
