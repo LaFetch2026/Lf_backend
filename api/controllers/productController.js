@@ -1,12 +1,7 @@
 const {
   getProductsUser,
   getProductByIdUser,
-  getBannersUser,
-  addBannerUser,
-  updateBannerUser,
-  deleteBannerUser,
   updateProductUser,
-  getBannerByIdUser,
   syncProductsUser,
   getSizeChartsUser,
   addSizeChartUser,
@@ -89,26 +84,6 @@ const onboardProduct = async (req, res) => {
   }
 };
 
-const getBanners = async (req, res) => {
-  try {
-    const query = req.query;
-    const result = await getBannersUser(query);
-    res.status(result.status).json(result);
-  } catch (err) {
-    res.status(err?.status).json(err);
-  }
-};
-
-const getBannerById = async (req, res) => {
-  try {
-    const params = req.params;
-    const result = await getBannerByIdUser(params);
-    res.status(result.status).json(result);
-  } catch (err) {
-    res.status(err?.status).json(err);
-  }
-};
-
 const updateProductVariant = async (req, res) => {
   try {
     const params = req.params;
@@ -125,39 +100,6 @@ const deleteProductVariant = async (req, res) => {
   try {
     const params = req.params;
     const result = await deleteProductVariantUser(params);
-    res.status(result.status).json(result);
-  } catch (err) {
-    res.status(err?.status).json(err);
-  }
-};
-
-const addBanner = async (req, res) => {
-  try {
-    const payload = req.body;
-    const reqFiles = req.files;
-    const result = await addBannerUser(payload, reqFiles);
-    res.status(result.status).json(result);
-  } catch (err) {
-    res.status(err?.status).json(err);
-  }
-};
-
-const updateBanner = async (req, res) => {
-  try {
-    const params = req.params;
-    const payload = req.body;
-    const reqFiles = req.files;
-    const result = await updateBannerUser(params, payload, reqFiles);
-    res.status(result.status).json(result);
-  } catch (err) {
-    res.status(err?.status).json(err);
-  }
-};
-
-const deleteBanner = async (req, res) => {
-  try {
-    const params = req.params;
-    const result = await deleteBannerUser(params);
     res.status(result.status).json(result);
   } catch (err) {
     res.status(err?.status).json(err);
@@ -291,11 +233,6 @@ module.exports = {
   getProducts,
   getProductById,
   updateProduct,
-  getBanners,
-  getBannerById,
-  addBanner,
-  updateBanner,
-  deleteBanner,
   syncProducts,
   getSizeCharts,
   addSizeChart,

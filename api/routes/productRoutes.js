@@ -5,12 +5,7 @@ const { isAuthorized } = require("../middleware/authMiddleware");
 const {
   getProducts,
   getProductById,
-  getBanners,
-  addBanner,
-  updateBanner,
-  deleteBanner,
   updateProduct,
-  getBannerById,
   syncProducts,
   getSizeCharts,
   addSizeChart,
@@ -52,29 +47,6 @@ router.delete(
   isAuthorized,
   deleteProductVariant,
 );
-
-// banner routes
-router.get("/banners", getBanners);
-router.get("/banner/:bannerId", getBannerById);
-router.post(
-  "/banner",
-  isAuthorized,
-  upload.fields([
-    { name: "image", maxCount: 1 },
-    { name: "mobileImage", maxCount: 1 },
-  ]),
-  addBanner,
-);
-router.put(
-  "/banner/:bannerId",
-  isAuthorized,
-  upload.fields([
-    { name: "image", maxCount: 1 },
-    { name: "mobileImage", maxCount: 1 },
-  ]),
-  updateBanner,
-);
-router.delete("/banner/:bannerId", isAuthorized, deleteBanner);
 
 // sync products
 router.post("/sync-products", isAuthorized, syncProducts);

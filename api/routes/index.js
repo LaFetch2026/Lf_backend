@@ -3,6 +3,7 @@ const router = express.Router();
 const authRoutes = require("./authRoutes");
 const userProfileRoutes = require("./userProfileRoutes");
 const productRoutes = require("./productRoutes");
+const bannerRoutes = require("./bannerRoutes");
 const wishlistRoutes = require("./wishlistRoutes");
 const brandRoutes = require("./brandRoutes");
 const cartRoutes = require("./cartRoutes");
@@ -66,5 +67,6 @@ router.use("/", videoAdRoutes);
 router.use("/", heroTextRoutes);
 router.use("/", productCollectionRoutes);
 router.use("/", productCollectionDisplayRoutes);
+router.use("/", bannerRoutes);
 
 module.exports = router;
