@@ -1,6 +1,7 @@
 const { default: axios } = require("axios");
 const { rejectResponse } = require("../utils/response");
 const { statusCode } = require("../utils/statusCode");
+const endpoints = require("../utils/endpoints");
 
 // Function to send code in mobile number
 const sendCodeInNumber = async (code, phone) => {
@@ -13,7 +14,7 @@ const sendCodeInNumber = async (code, phone) => {
   const templateId = process.env.TEMPLATE_ID;
 
   try {
-    const baseURL = "https://www.bulksmsplans.com/api";
+    const baseURL = endpoints.sendSMS;
     const endPoint = `${baseURL}/send_sms?api_id=${apiId}&api_password=${apiPassword}&sms_type=Transactional&sms_encoding=text&sender=${sender}&number=${number}&message=${message}&template_id=${templateId}`;
     const result = await axios.get(endPoint);
     if (result?.data?.code === 200) {
@@ -22,7 +23,7 @@ const sendCodeInNumber = async (code, phone) => {
   } catch (error) {
     throw rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      error.message
+      error.message,
     );
   }
 };

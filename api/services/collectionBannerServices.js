@@ -1,7 +1,4 @@
-const blogCategoriesModel = require("../models/blogCategoryModel");
-const blogs = require("../models/blogModel");
 const { sequelize } = require("../db/dbConfig");
-const { Op } = require("sequelize");
 const { rejectResponse, successResponse } = require("../utils/response");
 const { statusCode } = require("../utils/statusCode");
 const { uploadToS3 } = require("../utils/s3Uploader");

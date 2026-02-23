@@ -7,6 +7,8 @@ const cors = require("cors");
 const routes = require("./api/routes/index");
 const { testConnection } = require("./api/db/dbConfig");
 const { allowedOrigins } = require("./api/utils/dataUtils");
+const apiLimiter = require("./api/middleware/rateLimit");
+const TIME_LIMIT = require("./api/utils/timeLimitConfig");
 testConnection();
 
 app.use(bodyParser.json());
@@ -28,7 +30,7 @@ const corsOptions = {
 };
 
 app.use(cors(corsOptions));
-app.use("/api", routes);
+app.use("/api", apiLimiter(TIME_LIMIT.ONE_MINUTE, 100), routes);
 console.log("CI DEPLOY:", new Date().toISOString());
 
 app.listen(PORT, () => {

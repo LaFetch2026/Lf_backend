@@ -1,0 +1,10 @@
+const TIME_LIMIT = {
+  TEN_SECONDS: 10 * 1000,
+  ONE_MINUTE: 1 * 60 * 1000,
+  FIVE_MINUTES: 5 * 60 * 1000,
+  TEN_MINUTES: 10 * 60 * 1000,
+  FIFTEEN_MINUTES: 15 * 60 * 1000,
+  ONE_HOUR: 60 * 60 * 1000,
+};
+
+module.exports = TIME_LIMIT;
