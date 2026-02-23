@@ -1,9 +1,10 @@
 const { default: rateLimit } = require("express-rate-limit");
+const TIME_LIMIT = require("../utils/timeLimitConfig");
 
 const apiLimiter = (windowMs, max) => {
   return rateLimit({
-    windowMs: windowMs || 15 * 60 * 1000,
-    max: max || 100,
+    windowMs: windowMs || TIME_LIMIT.ONE_MINUTE,
+    max: max || 350,
     standardHeaders: true,
     legacyHeaders: false, // Disable X-RateLimit-* headers
     message: {

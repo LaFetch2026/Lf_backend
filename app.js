@@ -30,7 +30,7 @@ const corsOptions = {
 };
 
 app.use(cors(corsOptions));
-app.use("/api", apiLimiter(TIME_LIMIT.ONE_MINUTE, 100), routes);
+app.use("/api", apiLimiter(TIME_LIMIT.ONE_MINUTE, 350), routes);
 console.log("CI DEPLOY:", new Date().toISOString());
 
 app.listen(PORT, () => {
