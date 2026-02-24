@@ -1074,26 +1074,19 @@ const filterProductsUser = async (query) => {
     if (subCatId) where.subCatId = subCatId;
     if (brandId) where.brandId = brandId;
 
-    if (key && key.trim()) {
-      where[Op.or] = [
-        { title: { [Op.iLike]: `%${key}%` } },
+if (key && key.trim()) {
+  const searchWords = key.trim().split(/\s+/);
 
-        { "$brand.name$": { [Op.iLike]: `%${key}%` } },
-        { "$subCategory.name$": { [Op.iLike]: `%${key}%` } },
-
-        {
-          "$subCategory.parentCategory.name$": {
-            [Op.iLike]: `%${key}%`,
-          },
-        },
-
-        {
-          "$subCategory.parentCategory.parentCategory.name$": {
-            [Op.iLike]: `%${key}%`,
-          },
-        },
-      ];
-    }
+  where[Op.and] = searchWords.map((word) => ({
+    [Op.or]: [
+      { title: { [Op.iLike]: `%${word}%` } },
+      { "$brand.name$": { [Op.iLike]: `%${word}%` } },
+      { "$subCategory.name$": { [Op.iLike]: `%${word}%` } },
+      { "$subCategory.parentCategory.name$": { [Op.iLike]: `%${word}%` } },
+      { "$subCategory.parentCategory.parentCategory.name$": { [Op.iLike]: `%${word}%` } },
+    ],
+  }));
+}
 
     if (brandIds) {
       const brandArray = Array.isArray(brandIds)
