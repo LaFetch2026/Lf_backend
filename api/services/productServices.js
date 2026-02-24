@@ -910,81 +910,60 @@ const productSuggestionUser = async (query) => {
       );
     }
 
-    const normalizedSearch = `%${search.toLowerCase()}%`;
-
-    const suggestions = await sequelize.query(
-      `
-      SELECT keyword, COUNT(*) as count
-      FROM (
-        -- Product title
-        SELECT lower(p.title) as keyword
-        FROM products p
-        WHERE p.status = true
-        AND lower(p.title) LIKE :search
-
-        UNION ALL
-
-        -- Tags
-        SELECT lower(tag) as keyword
-        FROM products p,
-        unnest(p.tags) as tag
-        WHERE p.status = true
-        AND lower(tag) LIKE :search
-
-        UNION ALL
-
-        -- Brand
-        SELECT lower(b.name) as keyword
-        FROM products p
-        JOIN brands b ON p."brandId" = b.id
-        WHERE p.status = true
-        AND lower(b.name) LIKE :search
-
-        UNION ALL
-
-        -- Sub Category
-        SELECT lower(c.name) as keyword
-        FROM products p
-        JOIN categories c ON p."subCatId" = c.id
-        WHERE p.status = true
-        AND lower(c.name) LIKE :search
-
-        UNION ALL
-
-        -- Parent Category
-        SELECT lower(pc.name) as keyword
-        FROM products p
-        JOIN categories c ON p."subCatId" = c.id
-        JOIN categories pc ON c."parentId" = pc.id
-        WHERE p.status = true
-        AND lower(pc.name) LIKE :search
-
-        UNION ALL
-
-        -- Grand Parent Category
-        SELECT lower(gpc.name) as keyword
-        FROM products p
-        JOIN categories c ON p."subCatId" = c.id
-        JOIN categories pc ON c."parentId" = pc.id
-        JOIN categories gpc ON pc."parentId" = gpc.id
-        WHERE p.status = true
-        AND lower(gpc.name) LIKE :search
-
-      ) as combined
-      GROUP BY keyword
-      ORDER BY count DESC
-      LIMIT 10
-      `,
-      {
-        replacements: { search: normalizedSearch },
-        type: Sequelize.QueryTypes.SELECT,
+    // Fetch matching products
+    const result = await products.findAll({
+      attributes: ["title", "tags"],
+      where: {
+        status: true,
+        [Op.or]: [
+          { title: { [Op.iLike]: `%${search}%` } },
+          sequelize.where(
+            sequelize.literal(
+              `EXISTS (
+                SELECT 1 FROM unnest("products"."tags") AS tag
+                WHERE tag ILIKE '%${search}%'
+              )`,
+            ),
+            true,
+          ),
+        ],
       },
+    });
+
+    // Build keyword count map
+    const suggestionMap = {};
+
+    result.forEach((item) => {
+      // title
+      if (
+        item.title &&
+        item.title.toLowerCase().includes(search.toLowerCase())
+      ) {
+        suggestionMap[item.title] = (suggestionMap[item.title] || 0) + 1;
+      }
+
+      // tags
+      if (item.tags?.length) {
+        item.tags.forEach((tag) => {
+          if (tag.toLowerCase().includes(search.toLowerCase())) {
+            suggestionMap[tag] = (suggestionMap[tag] || 0) + 1;
+          }
+        });
+      }
+    });
+
+    // Convert to array format
+    const suggestions = Object.entries(suggestionMap).map(
+      ([keyword, count]) => ({
+        keyword,
+        count,
+      }),
     );
 
     return successResponse(
       statusCode.SUCCESS.OK,
       "Suggestions fetched successfully!",
-      suggestions,
+      suggestions.slice(0, 10),
     );
   } catch (error) {
     return rejectResponse(
@@ -1075,32 +1054,17 @@ const filterProductsUser = async (query) => {
     if (brandId) where.brandId = brandId;
 
     if (key && key.trim()) {
-      const searchWords = key.trim().toLowerCase().split(/\s+/);
+      const searchConditions = [
+        { title: { [Op.iLike]: `%${key}%` } },
+        { tags: { [Op.contains]: [key] } },
+      ];
 
-      where[Op.and] = searchWords.map((word) => ({
-        [Op.or]: [
-          Sequelize.where(Sequelize.col("products.title"), {
-            [Op.iRegexp]: `\\m${word}\\M`,
-          }),
+      // If key is a number, also search by product ID
+      if (!isNaN(key)) {
+        searchConditions.push({ id: Number(key) });
+      }
 
-          Sequelize.where(Sequelize.col("brand.name"), {
-            [Op.iRegexp]: `\\m${word}\\M`,
-          }),
-
-          Sequelize.where(Sequelize.col("subCategory.name"), {
-            [Op.iRegexp]: `\\m${word}\\M`,
-          }),
-
-          Sequelize.where(Sequelize.col("subCategory->parentCategory.name"), {
-            [Op.iRegexp]: `\\m${word}\\M`,
-          }),
-
-          Sequelize.where(
-            Sequelize.col("subCategory->parentCategory->parentCategory.name"),
-            { [Op.iRegexp]: `\\m${word}\\M` },
-          ),
-        ],
-      }));
+      where[Op.or] = searchConditions;
     }
 
     if (brandIds) {
@@ -1223,25 +1187,6 @@ const filterProductsUser = async (query) => {
           ? { [Op.and]: variantConditions }
           : undefined,
       },
-      {
-        model: category,
-        as: "subCategory",
-        attributes: ["id", "name"],
-        include: [
-          {
-            model: category,
-            as: "parentCategory",
-            attributes: ["id", "name"],
-            include: [
-              {
-                model: category,
-                as: "parentCategory",
-                attributes: ["id", "name"],
-              },
-            ],
-          },
-        ],
-      },
     ];
 
     if (collectionId) {
@@ -1267,7 +1212,6 @@ const filterProductsUser = async (query) => {
     ];
 
     const { rows, count } = await products.findAndCountAll({
-      subQuery: false,
       attributes: productAttributes,
       where,
       include,
@@ -1291,7 +1235,6 @@ const filterProductsUser = async (query) => {
       },
     );
   } catch (error) {
-    console.error("FILTER ERROR:", error); // 👈 ADD THIS
     return rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
       "Something went wrong!",

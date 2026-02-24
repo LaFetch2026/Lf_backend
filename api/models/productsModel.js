@@ -80,21 +80,7 @@ const products = sequelize.define("products", {
 const hsnCodes = require("./hsnCodesModel.js");
 
 products.belongsTo(brands, { foreignKey: "brandId" });
-// products.belongsTo(category, { foreignKey: "superCatId" });
-products.belongsTo(category, {
-  as: "superCategory",
-  foreignKey: "superCatId",
-});
-
-products.belongsTo(category, {
-  as: "category",
-  foreignKey: "catId",
-});
-
-products.belongsTo(category, {
-  as: "subCategory",
-  foreignKey: "subCatId",
-});
+products.belongsTo(category, { foreignKey: "superCatId" });
 products.belongsTo(vendors, { foreignKey: "vendorId" });
 products.belongsTo(hsnCodes, { foreignKey: "hsnCodeId", as: "hsnCodeDetails" });
 
