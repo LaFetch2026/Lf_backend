@@ -4,6 +4,7 @@ const productVariants = require("../models/productVariantModel");
 const { statusCode } = require("../utils/statusCode");
 const { rejectResponse, successResponse } = require("../utils/response");
 const inventories = require("../models/inventoriesModel");
+const productSizeCharts = require("../models/productSizeChartsModel");
 
 async function syncShopifyProducts(SHOPIFY_API_URL, ACCESS_TOKEN, vendorId) {
   try {
@@ -21,7 +22,7 @@ async function syncShopifyProducts(SHOPIFY_API_URL, ACCESS_TOKEN, vendorId) {
 
       const genderLabels =
         node.metafield?.references?.edges?.map(
-          (e) => e.node.fields.find((f) => f.key === "label")?.value
+          (e) => e.node.fields.find((f) => f.key === "label")?.value,
         ) || [];
 
       const colorOptions =
@@ -61,13 +62,77 @@ async function syncShopifyProducts(SHOPIFY_API_URL, ACCESS_TOKEN, vendorId) {
         colorPatterns: colorOptions,
 
         addedFrom: "shopify",
-        vendorId
+        vendorId,
       };
 
       if (!productRecord) {
         productRecord = await products.create(baseProductPayload);
       } else {
         await productRecord.update(baseProductPayload);
+      }
+
+      // ---------------------------------
+      // SIZE CHART SYNC
+      // ---------------------------------
+      if (node.sizeChartMetafield && productRecord.brandId) {
+        try {
+          let sizeChartData = null;
+          const metaType = node.sizeChartMetafield.type || "";
+
+          // Parse JSON, string, or text field
+          if (metaType.includes("json")) {
+            try {
+              sizeChartData = JSON.parse(node.sizeChartMetafield.value);
+            } catch (e) {
+              sizeChartData = { rawValue: node.sizeChartMetafield.value };
+            }
+          } else if (metaType.includes("text") || metaType.includes("string")) {
+            sizeChartData = { value: node.sizeChartMetafield.value };
+          } else if (node.sizeChartMetafield.references?.edges?.length > 0) {
+            // Parse Metaobject reference
+            const fields =
+              node.sizeChartMetafield.references.edges[0].node.fields;
+            sizeChartData = fields.reduce((acc, field) => {
+              acc[field.key] = field.value;
+              return acc;
+            }, {});
+          }
+
+          if (sizeChartData) {
+            const chartTitle = `Size Chart - ${node.title}`;
+            let existingChart = await productSizeCharts.findOne({
+              where: {
+                title: chartTitle,
+                brandId: productRecord.brandId,
+              },
+            });
+
+            const chartPayload = {
+              title: chartTitle,
+              brandId: productRecord.brandId,
+              superCatId: productRecord.superCatId || null,
+              catId: productRecord.catId || null,
+              subCatId: productRecord.subCatId || null,
+              clothingType:
+                productRecord.clothingType || node.productType || null,
+              sizeChartData: sizeChartData,
+              isActive: true,
+            };
+
+            if (!existingChart) {
+              await productSizeCharts.create(chartPayload);
+            } else {
+              await existingChart.update(chartPayload);
+            }
+          }
+        } catch (err) {
+          console.error(
+            "Error syncing size chart for product",
+            node.id,
+            ":",
+            err.message,
+          );
+        }
       }
 
       // ---------------------------------
@@ -140,7 +205,7 @@ async function syncShopifyProducts(SHOPIFY_API_URL, ACCESS_TOKEN, vendorId) {
   } catch (error) {
     throw rejectResponse(
       statusCode.CLIENT_ERROR.CONFLICT,
-      error.response?.data || error.message
+      error.response?.data || error.message,
     );
   }
 }

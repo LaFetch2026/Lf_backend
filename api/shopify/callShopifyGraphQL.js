@@ -47,6 +47,24 @@ const fetchProductQuery = `
               }
             }
           }
+          sizeChartMetafield: metafield(namespace: "custom", key: "size_chart") {
+            type
+            value
+            references(first: 10) {
+              edges {
+                node {
+                  ... on Metaobject {
+                    id
+                    type
+                    fields {
+                      key
+                      value
+                    }
+                  }
+                }
+              }
+            }
+          }
           seo { title description }
           options { id name values }
           variants(first: 10) {
