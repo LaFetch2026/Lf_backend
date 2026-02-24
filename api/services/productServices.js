@@ -901,74 +901,81 @@ const getSizeChartByIdUser = async (params) => {
 
 const productSuggestionUser = async (query) => {
   try {
-    const search = query?.key?.trim();
+    const search = query?.key?.trim().toLowerCase();
 
     if (!search) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.BAD_REQUEST,
-        "Search term is required!",
+        "Search term is required!"
       );
     }
 
-    // Fetch matching products
     const result = await products.findAll({
       attributes: ["title", "tags"],
       where: {
         status: true,
         [Op.or]: [
           { title: { [Op.iLike]: `%${search}%` } },
-          sequelize.where(
-            sequelize.literal(
-              `EXISTS (
-                SELECT 1 FROM unnest("products"."tags") AS tag
-                WHERE tag ILIKE '%${search}%'
-              )`,
-            ),
-            true,
-          ),
         ],
       },
+      include: [
+        {
+          model: brands,
+          attributes: ["name"],
+        },
+        {
+          model: category,
+          attributes: ["name"],
+        },
+      ],
+      limit: 50,
     });
 
-    // Build keyword count map
     const suggestionMap = {};
 
+    const addSuggestion = (value, weight = 1) => {
+      if (!value) return;
+
+      const key = value.toLowerCase();
+
+      if (key.includes(search)) {
+        suggestionMap[value] =
+          (suggestionMap[value] || 0) + weight;
+      }
+    };
+
     result.forEach((item) => {
-      // title
-      if (
-        item.title &&
-        item.title.toLowerCase().includes(search.toLowerCase())
-      ) {
-        suggestionMap[item.title] = (suggestionMap[item.title] || 0) + 1;
+      // Title (highest weight)
+      addSuggestion(item.title, 5);
+
+      // Tags
+      item.tags?.forEach((tag) => addSuggestion(tag, 3));
+
+      // Brand
+      if (item.brand?.name) {
+        addSuggestion(item.brand.name, 4);
       }
 
-      // tags
-      if (item.tags?.length) {
-        item.tags.forEach((tag) => {
-          if (tag.toLowerCase().includes(search.toLowerCase())) {
-            suggestionMap[tag] = (suggestionMap[tag] || 0) + 1;
-          }
-        });
+      // Category
+      if (item.category?.name) {
+        addSuggestion(item.category.name, 2);
       }
     });
 
-    // Convert to array format
-    const suggestions = Object.entries(suggestionMap).map(
-      ([keyword, count]) => ({
-        keyword,
-        count,
-      }),
-    );
+    const suggestions = Object.entries(suggestionMap)
+      .map(([keyword, score]) => ({ keyword, score }))
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 10);
 
     return successResponse(
       statusCode.SUCCESS.OK,
       "Suggestions fetched successfully!",
-      suggestions.slice(0, 10),
+      suggestions
     );
   } catch (error) {
     return rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      "Something went wrong!",
+      "Something went wrong!"
     );
   }
 };
@@ -1053,18 +1060,40 @@ const filterProductsUser = async (query) => {
     if (subCatId) where.subCatId = subCatId;
     if (brandId) where.brandId = brandId;
 
-    if (key && key.trim()) {
-      const searchConditions = [
-        { title: { [Op.iLike]: `%${key}%` } },
-        { tags: { [Op.contains]: [key] } },
-      ];
+    const keywords = key
+      ?.toLowerCase()
+      .split(" ")
+      .map((k) => k.trim())
+      .filter(Boolean);
 
-      // If key is a number, also search by product ID
-      if (!isNaN(key)) {
-        searchConditions.push({ id: Number(key) });
-      }
+    const matchedBrands = await brands.findAll({
+      where: {
+        name: { [Op.iLike]: { [Op.any]: keywords.map((k) => `%${k}%`) } },
+      },
+      attributes: ["id"],
+    });
 
-      where[Op.or] = searchConditions;
+    const matchedCategories = await category.findAll({
+      where: {
+        name: { [Op.iLike]: { [Op.any]: keywords.map((k) => `%${k}%`) } },
+      },
+      attributes: ["id"],
+    });
+
+    const brandIdsFromSearch = matchedBrands.map((b) => b.id);
+    const categoryIdsFromSearch = matchedCategories.map((c) => c.id);
+
+    if (keywords.length) {
+      where[Op.and] = keywords.map((word) => ({
+        [Op.or]: [
+          { title: { [Op.iLike]: `%${word}%` } },
+          { tags: { [Op.contains]: [word] } },
+          { brandId: { [Op.in]: brandIdsFromSearch } },
+          { superCatId: { [Op.in]: categoryIdsFromSearch } },
+          { catId: { [Op.in]: categoryIdsFromSearch } },
+          { subCatId: { [Op.in]: categoryIdsFromSearch } },
+        ],
+      }));
     }
 
     if (brandIds) {
