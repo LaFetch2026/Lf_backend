@@ -906,7 +906,7 @@ const productSuggestionUser = async (query) => {
     if (!search) {
       return rejectResponse(
         statusCode.CLIENT_ERROR.BAD_REQUEST,
-        "Search term is required!"
+        "Search term is required!",
       );
     }
 
@@ -914,9 +914,7 @@ const productSuggestionUser = async (query) => {
       attributes: ["title", "tags"],
       where: {
         status: true,
-        [Op.or]: [
-          { title: { [Op.iLike]: `%${search}%` } },
-        ],
+        [Op.or]: [{ title: { [Op.iLike]: `%${search}%` } }],
       },
       include: [
         {
@@ -939,8 +937,7 @@ const productSuggestionUser = async (query) => {
       const key = value.toLowerCase();
 
       if (key.includes(search)) {
-        suggestionMap[value] =
-          (suggestionMap[value] || 0) + weight;
+        suggestionMap[value] = (suggestionMap[value] || 0) + weight;
       }
     };
 
@@ -970,12 +967,12 @@ const productSuggestionUser = async (query) => {
     return successResponse(
       statusCode.SUCCESS.OK,
       "Suggestions fetched successfully!",
-      suggestions
+      suggestions,
     );
   } catch (error) {
     return rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      "Something went wrong!"
+      "Something went wrong!",
     );
   }
 };
@@ -1049,51 +1046,50 @@ const filterProductsUser = async (query) => {
       limit = 20,
     } = query;
 
-    const pageNumber = Math.max(parseInt(page, 10), 1);
+    const pageNumber = Math.max(parseInt(page, 10) || 1, 1);
     const pageSize = Math.min(parseInt(limit, 10) || 20, 100);
     const offset = (pageNumber - 1) * pageSize;
 
-    const where = { ...(query?.status && { status: true }) };
+    const where = { status: true };
 
     if (superCatId) where.superCatId = superCatId;
     if (catId) where.catId = catId;
     if (subCatId) where.subCatId = subCatId;
     if (brandId) where.brandId = brandId;
 
-    const keywords = key
-      ?.toLowerCase()
-      .split(" ")
-      .map((k) => k.trim())
-      .filter(Boolean);
+    /* --------------------------
+       FULL TEXT SEARCH
+    --------------------------- */
 
-    const matchedBrands = await brands.findAll({
-      where: {
-        name: { [Op.iLike]: { [Op.any]: keywords.map((k) => `%${k}%`) } },
-      },
-      attributes: ["id"],
-    });
+    let searchRankLiteral = null;
 
-    const matchedCategories = await category.findAll({
-      where: {
-        name: { [Op.iLike]: { [Op.any]: keywords.map((k) => `%${k}%`) } },
-      },
-      attributes: ["id"],
-    });
+    if (typeof key === "string" && key.trim()) {
+      const cleanedKey = key
+        .trim()
+        .toLowerCase()
+        .replace(/[':]/g, ""); // prevent tsquery injection
 
-    const brandIdsFromSearch = matchedBrands.map((b) => b.id);
-    const categoryIdsFromSearch = matchedCategories.map((c) => c.id);
+      where[Op.and] = [
+        Sequelize.literal(
+          `products.search_vector @@ plainto_tsquery('english', '${cleanedKey}')`
+        ),
+      ];
 
-    if (keywords.length) {
-      where[Op.and] = keywords.map((word) => ({
-        [Op.or]: [
-          { title: { [Op.iLike]: `%${word}%` } },
-          { tags: { [Op.contains]: [word] } },
-          { brandId: { [Op.in]: brandIdsFromSearch } },
-          { superCatId: { [Op.in]: categoryIdsFromSearch } },
-          { catId: { [Op.in]: categoryIdsFromSearch } },
-          { subCatId: { [Op.in]: categoryIdsFromSearch } },
-        ],
-      }));
+      searchRankLiteral = Sequelize.literal(
+        `ts_rank(products.search_vector, plainto_tsquery('english', '${cleanedKey}'))`
+      );
+    }
+
+    /* --------------------------
+       PRICE FILTER
+    --------------------------- */
+
+    if (minPrice && maxPrice) {
+      where.basePrice = { [Op.between]: [minPrice, maxPrice] };
+    } else if (minPrice) {
+      where.basePrice = { [Op.gte]: minPrice };
+    } else if (maxPrice) {
+      where.basePrice = { [Op.lte]: maxPrice };
     }
 
     if (brandIds) {
@@ -1106,49 +1102,17 @@ const filterProductsUser = async (query) => {
       }
     }
 
-    if (minPrice && maxPrice) {
-      where.basePrice = { [Op.between]: [minPrice, maxPrice] };
-    } else if (minPrice) {
-      where.basePrice = { [Op.gte]: minPrice };
-    } else if (maxPrice) {
-      where.basePrice = { [Op.lte]: maxPrice };
-    }
-
-    let order = [["createdAt", "DESC"]];
-
-    switch (sort) {
-      case "price_asc":
-        order = [[Sequelize.literal('"basePrice"'), "ASC"]];
-        break;
-      case "price_desc":
-        order = [[Sequelize.literal('"basePrice"'), "DESC"]];
-        break;
-      case "rating":
-        order = [[Sequelize.literal("rating"), "DESC"]];
-        break;
-      case "discount":
-        order = [
-          [
-            Sequelize.literal(
-              '((products."mrp" - products."basePrice") / NULLIF(products."mrp", 0)) * 100',
-            ),
-            "DESC",
-          ],
-        ];
-        break;
-      case "whats_new":
-        order = [["createdAt", "DESC"]];
-        break;
-    }
+    /* --------------------------
+       VARIANT FILTER (COLOR / SIZE)
+    --------------------------- */
 
     const normalize = (v) =>
-      v
-        .toLowerCase()
-        .replace(/[\s\-_&/()]/g, "")
-        .trim();
+      v.toLowerCase().replace(/[\s\-_&/()]/g, "").trim();
 
     const toArray = (val) =>
-      typeof val === "string" ? val.split(",").map((v) => normalize(v)) : [];
+      typeof val === "string"
+        ? val.split(",").map((v) => normalize(v))
+        : [];
 
     const colors = toArray(color);
     const sizes = toArray(size);
@@ -1166,15 +1130,15 @@ const filterProductsUser = async (query) => {
                 "lower",
                 Sequelize.cast(
                   Sequelize.col("variants.selectedOptions"),
-                  "text",
-                ),
+                  "text"
+                )
               ),
               normalizeRegex,
               "",
-              "g",
+              "g"
             ),
-            { [Op.like]: `%${c}%` },
-          ),
+            { [Op.like]: `%${c}%` }
+          )
         ),
       });
     }
@@ -1189,18 +1153,22 @@ const filterProductsUser = async (query) => {
                 "lower",
                 Sequelize.cast(
                   Sequelize.col("variants.selectedOptions"),
-                  "text",
-                ),
+                  "text"
+                )
               ),
               normalizeRegex,
               "",
-              "g",
+              "g"
             ),
-            { [Op.like]: `%${s}%` },
-          ),
+            { [Op.like]: `%${s}%` }
+          )
         ),
       });
     }
+
+    /* --------------------------
+       📦 INCLUDE MODELS
+    --------------------------- */
 
     const include = [
       {
@@ -1228,26 +1196,64 @@ const filterProductsUser = async (query) => {
       });
     }
 
-    const productAttributes = [
-      "id",
-      "title",
-      "basePrice",
-      "brandId",
-      "mrp",
-      "imageUrls",
-      "rating",
-      "status",
-      "createdAt",
-    ];
+    /* --------------------------
+       📊 SORTING
+    --------------------------- */
+
+    let order = [["createdAt", "DESC"]];
+
+    if (searchRankLiteral) {
+      order = [[searchRankLiteral, "DESC"]];
+    } else {
+      switch (sort) {
+        case "price_asc":
+          order = [["basePrice", "ASC"]];
+          break;
+        case "price_desc":
+          order = [["basePrice", "DESC"]];
+          break;
+        case "rating":
+          order = [["rating", "DESC"]];
+          break;
+        case "discount":
+          order = [
+            [
+              Sequelize.literal(
+                '((products."mrp" - products."basePrice") / NULLIF(products."mrp", 0))'
+              ),
+              "DESC",
+            ],
+          ];
+          break;
+        case "whats_new":
+          order = [["createdAt", "DESC"]];
+          break;
+      }
+    }
+
+    /* --------------------------
+       🚀 EXECUTE QUERY
+    --------------------------- */
 
     const { rows, count } = await products.findAndCountAll({
-      attributes: productAttributes,
+      attributes: [
+        "id",
+        "title",
+        "basePrice",
+        "brandId",
+        "mrp",
+        "imageUrls",
+        "rating",
+        "status",
+        "createdAt",
+        ...(searchRankLiteral ? [[searchRankLiteral, "rank"]] : []),
+      ],
       where,
       include,
       order,
       limit: pageSize,
       offset,
-      distinct: true, // IMPORTANT when using include
+      distinct: true,
     });
 
     return successResponse(
@@ -1261,12 +1267,12 @@ const filterProductsUser = async (query) => {
           currentPage: pageNumber,
           pageSize,
         },
-      },
+      }
     );
   } catch (error) {
     return rejectResponse(
       statusCode.SERVER_ERROR.INTERNAL_SERVER_ERROR,
-      "Something went wrong!",
+      "Something went wrong!"
     );
   }
 };
