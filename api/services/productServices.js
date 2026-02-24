@@ -1270,60 +1270,56 @@ const filterProductsUser = async (query) => {
     if (key && key.trim()) {
       const searchWords = key.trim().toLowerCase().split(/\s+/); // split by spaces
 
-      // For each word, create OR conditions
       const andConditions = searchWords.map((word) => {
-        const likeWord = `%${word.replace(/'/g, "''")}%`;
+        // Use word-boundary regex: \yword\y
+        const escapedWord = word.replace(/'/g, "''");
         return {
           [Op.or]: [
-            // Title
-            Sequelize.where(
-              Sequelize.fn("lower", Sequelize.col("products.title")),
-              { [Op.like]: likeWord },
-            ),
-            // Tags array
+            // Title exact word match
+            Sequelize.literal(`"products"."title" ~* '\\y${escapedWord}\\y'`),
+            // Tags array exact word match
             Sequelize.literal(
               `EXISTS (
-             SELECT 1 FROM unnest("products"."tags") AS tag
-             WHERE lower(tag) LIKE '${likeWord}'
-           )`,
+            SELECT 1 FROM unnest("products"."tags") AS tag
+            WHERE tag ~* '\\y${escapedWord}\\y'
+          )`,
             ),
-            // Super category
+            // Super category exact word match
             Sequelize.literal(
               `EXISTS (
-             SELECT 1 FROM categories
-             WHERE categories.id = "products"."superCatId"
-               AND lower(categories.name) LIKE '${likeWord}'
-           )`,
+            SELECT 1 FROM categories
+            WHERE categories.id = "products"."superCatId"
+              AND categories.name ~* '\\y${escapedWord}\\y'
+          )`,
             ),
-            // Category
+            // Category exact word match
             Sequelize.literal(
               `EXISTS (
-             SELECT 1 FROM categories
-             WHERE categories.id = "products"."catId"
-               AND lower(categories.name) LIKE '${likeWord}'
-           )`,
+            SELECT 1 FROM categories
+            WHERE categories.id = "products"."catId"
+              AND categories.name ~* '\\y${escapedWord}\\y'
+          )`,
             ),
-            // Sub category
+            // Sub category exact word match
             Sequelize.literal(
               `EXISTS (
-             SELECT 1 FROM categories
-             WHERE categories.id = "products"."subCatId"
-               AND lower(categories.name) LIKE '${likeWord}'
-           )`,
+            SELECT 1 FROM categories
+            WHERE categories.id = "products"."subCatId"
+              AND categories.name ~* '\\y${escapedWord}\\y'
+          )`,
             ),
-            // Brand
+            // Brand exact word match
             Sequelize.literal(
               `EXISTS (
-             SELECT 1 FROM brands
-             WHERE brands.id = "products"."brandId"
-               AND lower(brands.name) LIKE '${likeWord}'
-           )`,
+            SELECT 1 FROM brands
+            WHERE brands.id = "products"."brandId"
+              AND brands.name ~* '\\y${escapedWord}\\y'
+          )`,
             ),
           ],
         };
       });
 
-      // All words must match somewhere
       where[Op.and] = andConditions;
     }
 
