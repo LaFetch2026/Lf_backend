@@ -1268,36 +1268,63 @@ const filterProductsUser = async (query) => {
 
     // Enhanced search across product title/tags, product ID, brands, and categories
     if (key && key.trim()) {
-      const searchKey = key.trim().toLowerCase();
-      const likeKey = `%${searchKey.replace(/'/g, "''")}%`;
+      const searchWords = key.trim().toLowerCase().split(/\s+/); // split by spaces
 
-      where[Op.or] = [
-        // Title
-        Sequelize.where(
-          Sequelize.fn("lower", Sequelize.col("products.title")),
-          { [Op.like]: likeKey },
-        ),
-        // Tags (array)
-        Sequelize.literal(
-          `EXISTS (SELECT 1 FROM unnest("products"."tags") AS tag WHERE lower(tag) LIKE '${likeKey}')`,
-        ),
-        // Product ID if number
-        !isNaN(searchKey) ? { id: Number(searchKey) } : null,
-        // Categories
-        Sequelize.literal(
-          `EXISTS (SELECT 1 FROM categories WHERE categories.id = "products"."superCatId" AND lower(categories.name) LIKE '${likeKey}')`,
-        ),
-        Sequelize.literal(
-          `EXISTS (SELECT 1 FROM categories WHERE categories.id = "products"."catId" AND lower(categories.name) LIKE '${likeKey}')`,
-        ),
-        Sequelize.literal(
-          `EXISTS (SELECT 1 FROM categories WHERE categories.id = "products"."subCatId" AND lower(categories.name) LIKE '${likeKey}')`,
-        ),
-        // Brands
-        Sequelize.literal(
-          `EXISTS (SELECT 1 FROM brands WHERE brands.id = "products"."brandId" AND lower(brands.name) LIKE '${likeKey}')`,
-        ),
-      ].filter(Boolean);
+      // For each word, create OR conditions
+      const andConditions = searchWords.map((word) => {
+        const likeWord = `%${word.replace(/'/g, "''")}%`;
+        return {
+          [Op.or]: [
+            // Title
+            Sequelize.where(
+              Sequelize.fn("lower", Sequelize.col("products.title")),
+              { [Op.like]: likeWord },
+            ),
+            // Tags array
+            Sequelize.literal(
+              `EXISTS (
+             SELECT 1 FROM unnest("products"."tags") AS tag
+             WHERE lower(tag) LIKE '${likeWord}'
+           )`,
+            ),
+            // Super category
+            Sequelize.literal(
+              `EXISTS (
+             SELECT 1 FROM categories
+             WHERE categories.id = "products"."superCatId"
+               AND lower(categories.name) LIKE '${likeWord}'
+           )`,
+            ),
+            // Category
+            Sequelize.literal(
+              `EXISTS (
+             SELECT 1 FROM categories
+             WHERE categories.id = "products"."catId"
+               AND lower(categories.name) LIKE '${likeWord}'
+           )`,
+            ),
+            // Sub category
+            Sequelize.literal(
+              `EXISTS (
+             SELECT 1 FROM categories
+             WHERE categories.id = "products"."subCatId"
+               AND lower(categories.name) LIKE '${likeWord}'
+           )`,
+            ),
+            // Brand
+            Sequelize.literal(
+              `EXISTS (
+             SELECT 1 FROM brands
+             WHERE brands.id = "products"."brandId"
+               AND lower(brands.name) LIKE '${likeWord}'
+           )`,
+            ),
+          ],
+        };
+      });
+
+      // All words must match somewhere
+      where[Op.and] = andConditions;
     }
 
     const productAttributes = [
