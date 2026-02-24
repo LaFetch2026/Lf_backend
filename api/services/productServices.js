@@ -1074,19 +1074,34 @@ const filterProductsUser = async (query) => {
     if (subCatId) where.subCatId = subCatId;
     if (brandId) where.brandId = brandId;
 
-if (key && key.trim()) {
-  const searchWords = key.trim().split(/\s+/);
+    if (key && key.trim()) {
+      const searchWords = key.trim().toLowerCase().split(/\s+/);
 
-  where[Op.and] = searchWords.map((word) => ({
-    [Op.or]: [
-      { title: { [Op.iLike]: `%${word}%` } },
-      { "$brand.name$": { [Op.iLike]: `%${word}%` } },
-      { "$subCategory.name$": { [Op.iLike]: `%${word}%` } },
-      { "$subCategory.parentCategory.name$": { [Op.iLike]: `%${word}%` } },
-      { "$subCategory.parentCategory.parentCategory.name$": { [Op.iLike]: `%${word}%` } },
-    ],
-  }));
-}
+      where[Op.and] = searchWords.map((word) => ({
+        [Op.or]: [
+          Sequelize.where(Sequelize.col("products.title"), {
+            [Op.iRegexp]: `\\m${word}\\M`,
+          }),
+
+          Sequelize.where(Sequelize.col("brand.name"), {
+            [Op.iRegexp]: `\\m${word}\\M`,
+          }),
+
+          Sequelize.where(Sequelize.col("subCategory.name"), {
+            [Op.iRegexp]: `\\m${word}\\M`,
+          }),
+
+          Sequelize.where(Sequelize.col("subCategory->parentCategory.name"), {
+            [Op.iRegexp]: `\\m${word}\\M`,
+          }),
+
+          Sequelize.where(
+            Sequelize.col("subCategory->parentCategory->parentCategory.name"),
+            { [Op.iRegexp]: `\\m${word}\\M` },
+          ),
+        ],
+      }));
+    }
 
     if (brandIds) {
       const brandArray = Array.isArray(brandIds)
