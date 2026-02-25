@@ -101,9 +101,8 @@ const getProductByIdUser = async (params) => {
       whereCondition = { slug: identifier };
     }
     const product = await products.findOne({
-      where: {
-        whereCondition,
-      },
+      where: whereCondition,
+
       include: [brands, category],
     });
 
