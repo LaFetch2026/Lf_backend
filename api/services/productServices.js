@@ -92,9 +92,17 @@ const getProductsUser = async (query) => {
 const getProductByIdUser = async (params) => {
   try {
     const identifier = params?.productId;
+
+    let whereCondition;
+
+    if (!isNaN(identifier) && identifier !== "") {
+      whereCondition = { id: Number(identifier) };
+    } else {
+      whereCondition = { slug: identifier };
+    }
     const product = await products.findOne({
       where: {
-        [Op.or]: [{ id: identifier }, { slug: identifier }],
+        whereCondition,
       },
       include: [brands, category],
     });
