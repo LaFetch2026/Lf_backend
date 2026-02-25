@@ -1276,54 +1276,62 @@ const filterProductsUser = async (query) => {
 
     // Enhanced search across product title/tags, product ID, brands, and categories
     if (key && key.trim()) {
-      const searchWords = key.trim().toLowerCase().split(/\s+/); // split by spaces
+      const trimmedKey = key.trim();
+
+      const searchWords = trimmedKey.toLowerCase().split(/\s+/);
 
       const andConditions = searchWords.map((word) => {
-        // Use word-boundary regex: \yword\y
         const escapedWord = word.replace(/'/g, "''");
+
         return {
           [Op.or]: [
+            // Product ID exact match (only if numeric)
+            ...(/^\d+$/.test(word) ? [{ id: parseInt(word, 10) }] : []),
+
             // Title exact word match
             Sequelize.literal(`"products"."title" ~* '\\y${escapedWord}\\y'`),
-            // Tags array exact word match
-            Sequelize.literal(
-              `EXISTS (
+
+            // Tags exact word match
+            Sequelize.literal(`
+          EXISTS (
             SELECT 1 FROM unnest("products"."tags") AS tag
             WHERE tag ~* '\\y${escapedWord}\\y'
-          )`,
-            ),
-            // Super category exact word match
-            Sequelize.literal(
-              `EXISTS (
+          )
+        `),
+
+            // Categories
+            Sequelize.literal(`
+          EXISTS (
             SELECT 1 FROM categories
             WHERE categories.id = "products"."superCatId"
               AND categories.name ~* '\\y${escapedWord}\\y'
-          )`,
-            ),
-            // Category exact word match
-            Sequelize.literal(
-              `EXISTS (
+          )
+        `),
+
+            Sequelize.literal(`
+          EXISTS (
             SELECT 1 FROM categories
             WHERE categories.id = "products"."catId"
               AND categories.name ~* '\\y${escapedWord}\\y'
-          )`,
-            ),
-            // Sub category exact word match
-            Sequelize.literal(
-              `EXISTS (
+          )
+        `),
+
+            Sequelize.literal(`
+          EXISTS (
             SELECT 1 FROM categories
             WHERE categories.id = "products"."subCatId"
               AND categories.name ~* '\\y${escapedWord}\\y'
-          )`,
-            ),
-            // Brand exact word match
-            Sequelize.literal(
-              `EXISTS (
+          )
+        `),
+
+            // Brand
+            Sequelize.literal(`
+          EXISTS (
             SELECT 1 FROM brands
             WHERE brands.id = "products"."brandId"
               AND brands.name ~* '\\y${escapedWord}\\y'
-          )`,
-            ),
+          )
+        `),
           ],
         };
       });
