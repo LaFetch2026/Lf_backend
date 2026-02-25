@@ -91,9 +91,10 @@ const getProductsUser = async (query) => {
 
 const getProductByIdUser = async (params) => {
   try {
+    const identifier = params?.productId;
     const product = await products.findOne({
       where: {
-        id: params?.productId,
+        [Op.or]: [{ id: identifier }, { slug: identifier }],
       },
       include: [brands, category],
     });
