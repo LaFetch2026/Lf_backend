@@ -4,12 +4,12 @@ const fs = require("fs");
 const path = require("path");
 const { GoogleAuth } = require("google-auth-library");
 const { scopes } = require("./dataUtils");
-// const serviceAccountPath = path.join(
-//   __dirname,
-//   "../../public/lafetch-11b74-firebase-adminsdk-fbsvc-7040b51634.json",
-// );
+const serviceAccountPath = path.join(
+  __dirname,
+  "../../public/lafetch-11b74-firebase-adminsdk-fbsvc-7040b51634.json",
+);
 
-// const serviceAccount = JSON.parse(fs.readFileSync(serviceAccountPath, "utf-8"));
+const serviceAccount = JSON.parse(fs.readFileSync(serviceAccountPath, "utf-8"));
 const {
   SESClient,
   SendEmailCommand,
@@ -67,104 +67,104 @@ const generatePassword = (length = 10) => {
   return password;
 };
 
-// const getAccessToken = async () => {
-//   const auth = new GoogleAuth({
-//     credentials: serviceAccount,
-//     scopes: [scopes],
-//   });
-//   const client = await auth.getClient();
-//   const accessTokenResponse = await client.getAccessToken();
-//   return accessTokenResponse.token;
-// };
+const getAccessToken = async () => {
+  const auth = new GoogleAuth({
+    credentials: serviceAccount,
+    scopes: [scopes],
+  });
+  const client = await auth.getClient();
+  const accessTokenResponse = await client.getAccessToken();
+  return accessTokenResponse.token;
+};
 
-// const sendPushNotification = async (token, title, body, image, data = {}) => {
-//   try {
-//     const accessToken = await getAccessToken();
-//     const projectId = process.env.FB_PROJECT_ID; // "lafetch-11b74"
+const sendPushNotification = async (token, title, body, image, data = {}) => {
+  try {
+    const accessToken = await getAccessToken();
+    const projectId = process.env.FB_PROJECT_ID; // "lafetch-11b74"
 
-//     const url = `https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`; // Ensure all data values are strings (FCM V1 requirement)
+    const url = `https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`; // Ensure all data values are strings (FCM V1 requirement)
 
-//     const stringData = {};
-//     for (const [key, value] of Object.entries(data)) {
-//       stringData[key] = String(value);
-//     }
+    const stringData = {};
+    for (const [key, value] of Object.entries(data)) {
+      stringData[key] = String(value);
+    }
 
-//     const payload = {
-//       message: {
-//         token,
-//         notification: {
-//           title,
-//           body,
-//         },
-//         data: stringData,
-//         android: {
-//           priority: "high",
-//           notification: {
-//             channel_id: "high_importance_channel",
-//             sound: "default",
-//             click_action: "FLUTTER_NOTIFICATION_CLICK",
-//             default_vibrate_timings: true,
-//             default_sound: true,
-//             notification_priority: "PRIORITY_MAX",
-//           },
-//         },
-//         apns: {
-//           headers: {
-//             "apns-priority": "10",
-//           },
-//           payload: {
-//             aps: {
-//               alert: {
-//                 title,
-//                 body,
-//               },
-//               sound: "default",
-//               badge: 1,
-//               "content-available": 1,
-//             },
-//           },
-//         },
-//       },
-//     };
+    const payload = {
+      message: {
+        token,
+        notification: {
+          title,
+          body,
+        },
+        data: stringData,
+        android: {
+          priority: "high",
+          notification: {
+            channel_id: "high_importance_channel",
+            sound: "default",
+            click_action: "FLUTTER_NOTIFICATION_CLICK",
+            default_vibrate_timings: true,
+            default_sound: true,
+            notification_priority: "PRIORITY_MAX",
+          },
+        },
+        apns: {
+          headers: {
+            "apns-priority": "10",
+          },
+          payload: {
+            aps: {
+              alert: {
+                title,
+                body,
+              },
+              sound: "default",
+              badge: 1,
+              "content-available": 1,
+            },
+          },
+        },
+      },
+    };
 
-//     const response = await fetch(url, {
-//       method: "POST",
-//       headers: {
-//         Authorization: `Bearer ${accessToken}`,
-//         "Content-Type": "application/json",
-//       },
-//       body: JSON.stringify(payload),
-//     });
+    const response = await fetch(url, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    });
 
-//     const result = await response.json(); // Log for debugging
+    const result = await response.json(); // Log for debugging
 
-//     if (result.error) {
-//       console.error(
-//         ` FCM Error for token ${token.substring(0, 20)}...:`,
-//         result.error,
-//       ); // Handle invalid/expired tokens
+    if (result.error) {
+      console.error(
+        ` FCM Error for token ${token.substring(0, 20)}...:`,
+        result.error,
+      ); // Handle invalid/expired tokens
 
-//       if (
-//         result.error.code === 404 ||
-//         result.error.code === 400 ||
-//         result.error.details?.some(
-//           (d) =>
-//             d.errorCode === "UNREGISTERED" ||
-//             d.errorCode === "INVALID_ARGUMENT",
-//         )
-//       ) {
-//         console.log(` Token invalid, should be removed from DB`); // TODO: Delete this token from your database
-//       }
-//     } else {
-//       console.log(` Notification sent: ${result.name}`);
-//     }
+      if (
+        result.error.code === 404 ||
+        result.error.code === 400 ||
+        result.error.details?.some(
+          (d) =>
+            d.errorCode === "UNREGISTERED" ||
+            d.errorCode === "INVALID_ARGUMENT",
+        )
+      ) {
+        console.log(` Token invalid, should be removed from DB`); // TODO: Delete this token from your database
+      }
+    } else {
+      console.log(` Notification sent: ${result.name}`);
+    }
 
-//     return result;
-//   } catch (err) {
-//     console.error(" FCM send error:", err);
-//     return { error: err.message };
-//   }
-// };
+    return result;
+  } catch (err) {
+    console.error(" FCM send error:", err);
+    return { error: err.message };
+  }
+};
 
 const generateOrderID = (type = "RETURN") => {
   const prefix = type === "EXCHANGE" ? "EX" : "R";
@@ -260,7 +260,7 @@ module.exports = {
   decryptText,
   generatePassword,
   encryptText,
-  // sendPushNotification,
+  sendPushNotification,
   generateOrderID,
   sendSESEmail,
   generateInvoiceNumber,
